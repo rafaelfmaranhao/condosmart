@@ -3,7 +3,7 @@ import Login from '@/screens/auth/Login';
 
 export default function HomeScreen() {
   return (
-    <Login></Login>
+    <Login/>
   );
 }
 
