@@ -1,9 +1,7 @@
-import * as Device from 'expo-device';
-import Login from '@/screens/auth/Login';
-
+import { Redirect } from 'expo-router';
+import SindicoInicio from './sindico/inicio';
 export default function HomeScreen() {
-  return (
-    <Login/>
-  );
+  return <Redirect href="/sindico/inicio" />;
+  
 }
 

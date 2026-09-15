@@ -18,6 +18,7 @@ import { InicioMorador } from "../morador/inicio";
 import { blue } from "react-native-reanimated/lib/typescript/Colors";
 
 export default function Login(){
+    
     const router = useRouter();
 
     const [id, setId] = useState('');
