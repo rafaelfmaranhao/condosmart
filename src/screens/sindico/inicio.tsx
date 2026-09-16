@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Background } from "expo-router/build/react-navigation";
 import { 
     View,
     Text,
@@ -26,12 +27,9 @@ function corPrioridade( prioridade: string){
 export function SindicoDashboard(){
     const insets = useSafeAreaInsets()
     return(
+        
         <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 12}]}>
-            <View >
-                <Text style={styles.logotitulo}>
-                        CondoSmart
-                </Text>
-            </View>    
+        
             <View style={styles.header}>
                 <View>
                     <Text style={styles.titulo}>
@@ -49,7 +47,7 @@ export function SindicoDashboard(){
                 </TouchableOpacity>
 
             </View>
-            <View style={styles.kpiCard}>
+            <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
                 <Text style={styles.kpiLabel}>
                     Inadimplência
                 </Text>
@@ -58,31 +56,39 @@ export function SindicoDashboard(){
                 </Text>
                 <Text style={styles.verDetalhes}>
                     Ver detalhes
+                    <Ionicons name="chevron-forward-outline"/>
                 </Text>
-            </View>
+            </TouchableOpacity>
             <View style={styles.kpiLinha}>
 
-                <View style={styles.kpiCard}>
+                <TouchableOpacity style={styles.kpiCard}>
                     <Text style={styles.kpiLabel}>
                         Chamados abertos
                     </Text>
                     <Text style={styles.kpiValor}>
                         5
                     </Text>
-                </View>
-                <View style={styles.kpiCard}>
+                    <Text style={styles.verDetalhes}>
+                        Ver detalhes 
+                        <Ionicons name="chevron-forward-outline"/>
+                    </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.kpiCard}>
                     <Text style={styles.kpiLabel}>
-                        Reservas na semana
+                        Reservas na semana 
                     </Text>
                     <Text style={styles.kpiValor}>
                         5
                     </Text>
-                </View>
+                    <Text style={styles.verDetalhes}>
+                        Ver detalhes 
+                        <Ionicons name="chevron-forward-outline"/>
+                    </Text>
+                </TouchableOpacity>
                 
 
             </View>
             <TouchableOpacity style={styles.cardIA}>
-
                 <View style={styles.iaHeader}>
                     <Ionicons name="chatbubble-ellipses-outline" size={25} color="#ffffff" style={styles.icono}/>
                     <View style={styles.columnIA}>
@@ -92,10 +98,10 @@ export function SindicoDashboard(){
                         <Text style={styles.iaTexto}> 
                             Resumo do Mês
                         </Text>
+                        
                     </View>
-                    
+                    <Ionicons name="chevron-forward-outline"/> 
                 </View>
-            
             </TouchableOpacity>
             
             <View style={styles.card}>
@@ -141,9 +147,22 @@ export function SindicoDashboard(){
         </ScrollView>
     )
 }
+
 const styles = StyleSheet.create({
+    headerTop: {
+        // lembra do useSafeAreaInsets que já usamos?
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 16,
+        paddingBottom: 12,
+        backgroundColor: '#a50505',
+        borderBottomWidth: 1,
+        borderBottomColor: '#E2E0DA',
+    },
     verDetalhes:{
-        fontSize: 12
+        fontSize: 12,
+        color: '#67a2d0'
     },
     logotitulo:{
         fontWeight: '700',
@@ -176,11 +195,13 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     titulo: {
-        fontSize: 18,
-        fontWeight: '600',
+        fontFamily: 'Inter_700Bold',
+        fontSize: 24,
+        fontWeight: '800',
         color: '#2B2B29',
     },
     subtitulo: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 12.5,
         color: '#8D8B84',
         marginTop: 2,
@@ -189,13 +210,15 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: '#3A5A8C',
+        backgroundColor: '#67a2d0',
         borderRadius: 8,
         paddingHorizontal: 10,
         paddingVertical: 8,
+        elevation: 2,
     },
     botaoNovoAvisoTexto: {
         color: '#FFFFFF',
+        fontFamily: 'Inter_700Bold',
         fontSize: 12.5,
         fontWeight: '600',
     },
@@ -216,13 +239,16 @@ const styles = StyleSheet.create({
         elevation: 2,
     },
     kpiLabel: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 15.5,
         color: '#8D8B84',
         marginBottom: 4,
     },
     kpiValor: {
-        fontSize: 22,
-        fontWeight: '600',
+        fontFamily: 'Inter_700Bold',
+    
+        fontSize: 28,
+        fontWeight: '700',
         color: '#2B2B29',
     },
     
@@ -236,8 +262,9 @@ const styles = StyleSheet.create({
         elevation: 2,
     },
     cardTitulo: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 14,
-        fontWeight: '600',
+        fontWeight: '700',
         color: '#2B2B29',
         marginBottom: 8,
     },
@@ -250,12 +277,14 @@ const styles = StyleSheet.create({
         borderTopColor: '#EFEEEA',
     },
     itemTexto: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 12.5,
         color: '#2B2B29',
         flex: 1,
         marginRight: 8,
     },
     itemMuted: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 11.5,
         color: '#8D8B84',
     },
@@ -265,6 +294,7 @@ const styles = StyleSheet.create({
         borderRadius: 6,
     },
     badgeTexto: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 11,
         fontWeight: '600',
     },
@@ -273,7 +303,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#1769A9',
         borderWidth: 1,
         borderColor: '#D3DCE1',
-        borderRadius: 12,
+        borderRadius: 18,
         padding: 14,
         marginBottom: 14,
     },
@@ -281,20 +311,23 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        marginBottom: 8,
+        
     },
     iaTitulo: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 18,
         fontWeight: '600',
         color: '#ffffff',
     },
     iaTexto: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 12.5,
         color: '#b4ccf1',
         lineHeight: 18,
         marginBottom: 8,
     },
     iaRodape: {
+        fontFamily: 'Inter_700Bold',
         fontSize: 11,
         color: '#6E7E9A',
     },
