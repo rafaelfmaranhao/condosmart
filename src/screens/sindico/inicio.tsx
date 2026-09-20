@@ -10,6 +10,7 @@ import {
 } from "react-native";
 //dados de exemplos para testes
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ButtonAviso } from "@/components/ButtonAviso";
 const chamadosRecentes = [
     {id: 1, titulo: 'Elevador Bloco A com ruido', prioridade: 'Alta'},
     {id: 2, titulo: 'Lâmpada queimada na garagem', prioridade: 'Média'},
@@ -29,7 +30,7 @@ export function SindicoDashboard(){
     return(
         
         <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 12}]}>
-        
+            
             <View style={styles.header}>
                 <View>
                     <Text style={styles.titulo}>
@@ -39,12 +40,7 @@ export function SindicoDashboard(){
                         Residencial Jardim das Flores
                     </Text>
                 </View>
-                <TouchableOpacity style={styles.botaoNovoAviso}>
-                    <Ionicons name="add" size={16} color="#FFFFFF"/>
-                    <Text style={styles.botaoNovoAvisoTexto}>
-                        Novo aviso
-                    </Text>
-                </TouchableOpacity>
+                <ButtonAviso />
 
             </View>
             <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
@@ -206,22 +202,7 @@ const styles = StyleSheet.create({
         color: '#8D8B84',
         marginTop: 2,
     },
-    botaoNovoAviso: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: '#67a2d0',
-        borderRadius: 8,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
-        elevation: 2,
-    },
-    botaoNovoAvisoTexto: {
-        color: '#FFFFFF',
-        fontFamily: 'Inter_700Bold',
-        fontSize: 12.5,
-        fontWeight: '600',
-    },
+    
     
     kpiLinha: {
         flexDirection: 'row',
@@ -233,14 +214,14 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#c7cfd7',
+        borderColor: '#cadcec',
         borderRadius: 18,
         padding: 10,
         elevation: 2,
     },
     kpiLabel: {
         fontFamily: 'Inter_700Bold',
-        fontSize: 15.5,
+        fontSize: 12.5,
         color: '#8D8B84',
         marginBottom: 4,
     },
@@ -255,7 +236,7 @@ const styles = StyleSheet.create({
     card: {
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#D3DCE1',
+        borderColor: '#cadcec',
         borderRadius: 18,
         padding: 14,
         marginBottom: 14,

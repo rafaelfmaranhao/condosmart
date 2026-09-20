@@ -20,10 +20,12 @@ export default function SindicoLayout() {
       <Tabs.Screen name="reservas" options={{ title: 'Reservas', tabBarIcon: ({color, size})=>(
         <Ionicons name='calendar-number-outline' size={size} color={color}/>
       ) }} />
+      <Tabs.Screen name="comunicacao" options={{ title: 'Comunicação', tabBarIcon: ({color, size})=>(
+        <Ionicons name='chatbubbles-outline' size={size} color={color}/>
+      ) }} />
       <Tabs.Screen name="unidades" options={{ title: 'Menu', tabBarIcon: ({color, size})=>(
         <Ionicons name='menu-outline' size={size} color={color}/>
       ) }} />
-      
     </Tabs>
   );
 }

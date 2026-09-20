@@ -12,10 +12,8 @@ import {
 import { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons } from '@expo/vector-icons'
-import { login } from "@/services/login";
-import { SindicoDashboard } from "../sindico/inicio";
-import { InicioMorador } from "../morador/inicio";
-import { blue } from "react-native-reanimated/lib/typescript/Colors";
+import { login } from "@/services/authService";
+
 
 export default function Login(){
     
@@ -29,19 +27,17 @@ export default function Login(){
     async function handleEntrar() {
         if(!id || !senha){
             setErro('Preencha o campo para continuar')
+            return;
         }
         setErro('')
         setCarregando(true)
 
         try{
-            const usuario = await login(id,senha)
-            if(usuario.perfil == 'sindico'){
-                router.navigate('./sindico/inicio' )
-            }else if( usuario.perfil == 'porteiro'){
-                router.navigate('./morador/inicio')
-            }
-        }catch(e){
-            setErro('Id ou senha invalido, tente novamente.')
+            const response = await login(id,senha)
+            console.log('Login bem-sucedido: ', response.usuario)
+            router.navigate('/sindico/inicio')
+        }catch(e: any){
+            setErro(e.message || 'Id ou senha invalido, tente novamente.')
         }finally{
             setCarregando(false)
         }
