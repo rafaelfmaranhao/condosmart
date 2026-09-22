@@ -1,12 +1,18 @@
 import api from "./api";
-
-export async function login(email :string , senha:string){
+import { salvarTokens } from "./authStorage";
+export async function login(
+    email :string , 
+    senha:string
+){
     try{
         const response = await api.post('/auth/login', {
             email,
             senha
         })
-        return response.data;// data = json
+        const {access_token,refresh_token} = response.data;
+        await salvarTokens(access_token, refresh_token);
+
+        return response.data
     }catch(error: any){
         if(error.response){
             throw new Error(error.response.data.erro || 'Dados indisponiveis')
@@ -21,12 +27,27 @@ export async function cadastro(dados : {
     telefone?: string 
 }) {
     try{
-        const response = await api.post('/auth/cadastro', dados)
+        const response = await api.post('/auth/cadastrar', dados)
         return response.data;
     }catch(error: any){
         if(error.response){
-            throw new Error(error.response.data.error || 'Erro ao cadastrar usuário')
+
+            throw new Error(error.response.data.erro || 'Erro ao cadastrar usuário')
         }
         throw new Error('Não foi possivel conectar ao servidor')
     }
+}
+
+export async function recuperarSenha(email: string) {
+
+    const response = await api.post('/auth/recuperar-senha', { email });
+    return response.data;
+}
+export async function redefinirSenha(email: string, codigo: string, novaSenha: string) {
+    const response = await api.post('/auth/redefinir-senha', {
+        email,
+        codigo,
+        nova_senha: novaSenha
+    });
+    return response.data;
 }

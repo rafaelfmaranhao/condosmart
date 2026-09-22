@@ -3,7 +3,7 @@ import SindicoInicio from './sindico/inicio';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-
+import LoginRoute from './auth/login';
 SplashScreen.preventAutoHideAsync()
 
 export default function HomeScreen() {
@@ -23,7 +23,7 @@ export default function HomeScreen() {
     return null;
   }
 
-  return <Redirect href='/auth/login' />
+  return <Redirect href='./auth/cadastro' />
   
 }
 

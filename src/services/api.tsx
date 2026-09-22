@@ -1,7 +1,85 @@
-import axios from 'axios'
+import axios,{
+    AxiosError,
+    InternalAxiosRequestConfig
+} from 'axios'
+import { 
+    getAccessToken,
+    getRefreshToken,
+    salvarTokens,
+    limparTokens 
+} from './authStorage'
+
+type CustomAxiosRequestConfig =
+    InternalAxiosRequestConfig & {
+        _retry?: boolean
+    }
+
 const api = axios.create({
-    baseURL: 'http://127.0.0.1:5000/',
+    baseURL: 'http://192.168.0.103:5000/',
     timeout: 10000
 })
+//Request 
+api.interceptors.request.use(
+    async (config)=>{
+
+        const token = await getAccessToken();
+
+        if(token){
+            config.headers.Authorization = `Bearer ${token}`
+        }
+
+        return config
+    },
+
+    (erro)=>{
+        return Promise.reject(erro)
+    }
+)
+//Response
+api.interceptors.response.use((response)=>{
+    return response
+},
+    async(error)=>{
+         // Só trata erro 401
+        if (error.response?.status !== 401) {
+            return Promise.reject(error)
+        }
+        const config = error.config as CustomAxiosRequestConfig
+        if (config._retry) {
+            await limparTokens()
+            return Promise.reject(error)
+        }
+
+        config._retry = true
+
+        const refreshToken = await getRefreshToken();
+
+        if(!refreshToken){
+            await limparTokens()
+            return Promise.reject(error)
+        }
+
+        try{
+            const response = await axios.post(
+                'http://192.168.0.103:5000/auth/refresh',
+                {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${refreshToken}`
+                    }
+                }
+            )
+            const novoAccessToken = response.data.access_token;
+            await salvarTokens( novoAccessToken, refreshToken);
+            config.headers.Authorization = `Bearer ${novoAccessToken}`;
+
+            return api.request(config)
+        }catch(refreshError){
+            await limparTokens();
+            return Promise.reject(refreshError)
+        }
+    }
+    
+)
 
 export default api

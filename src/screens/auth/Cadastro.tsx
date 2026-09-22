@@ -6,7 +6,8 @@ import {
     StyleSheet,
     ActivityIndicator,
     KeyboardAvoidingView,
-    Platform
+    Platform,
+    ScrollView
 
 } from "react-native";
 import { cadastro } from "@/services/authService";
@@ -19,32 +20,207 @@ export default function Cadastrar(){
     const [senha, setSenha] = useState('')
     const [telefone, setTelefone] = useState('')
     const [erro, setErro] = useState('')
+    const [carregando, setCarregando] = useState(false)
 
     async function handleCadastro() {
         if(!nome || !email || !senha){
             setErro('Preencha os campos obrigatórios');
             return;
         }
-
+        
         const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if(!regexEmail.test(email)){
-            setErro('Insira um e-mail válido.')
+            setErro('Insira um e-mail válido.');
+            return
         }
-        if(senha.length > 8){
+        if(senha.length < 8){
             setErro('A senha deve conter apenas 8 caracteres.')
+            return
         }
         setErro('')
+        setCarregando(true)
         try{
+            setCarregando(true)
+            
             const response = await cadastro({nome, email, senha, telefone})
             console.log('Cadastro bem-sucedido:', response)
-            router.navigate('/sindico/inicio')
+            router.navigate('/auth/login')
         }catch(e: any){
-            setErro("Não foi possivel cadastrar")
+            console.log("ERRO NO CADASTRO:", e)
+            setErro(e.message)
+        }finally{
+            setCarregando(false)
         }
     }
     return(
-        <View>
+        <KeyboardAvoidingView 
+            style={styles.container} 
+            behavior={Platform.OS === 'ios' ? "padding" : "height"}
+        >
+            <ScrollView 
+                contentContainerStyle={styles.scrollContainer}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+            >
+                <View style={styles.card}>
+                    <Text style={styles.titulo}>Bem-vindo</Text>
+                    <Text style={styles.tagline}>Efetue seu cadastro</Text>
+                    
+                    <Text style={styles.label}>Nome</Text>
+                    <TextInput
+                        value={nome}
+                        style={styles.input}
+                        onChangeText={setNome}
+                        placeholder="O seu nome completo"
+                        placeholderTextColor="#A0A0A0"
+                    />
+                    
+                    <Text style={styles.label}>E-mail</Text>
+                    <TextInput 
+                        style={styles.input}
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                        placeholder="seu@email.com"
+                        placeholderTextColor="#A0A0A0"
+                    />
+                    
+                    <Text style={styles.label}>Senha</Text>
+                    <TextInput 
+                        value={senha}
+                        style={styles.input}
+                        onChangeText={setSenha}
+                        autoCapitalize="none"
+                        secureTextEntry
+                        placeholder="Mínimo 8 caracteres"
+                        placeholderTextColor="#A0A0A0"
+                    />
+                    
+                    <Text style={styles.label}>Telefone</Text>
+                    <TextInput 
+                        value={telefone}
+                        style={styles.input}
+                        onChangeText={setTelefone}
+                        keyboardType="phone-pad"
+                        placeholder="(00) 00000-0000"
+                        placeholderTextColor="#A0A0A0"
+                    />
 
-        </View>
-    )
+                    {erro ? <Text style={styles.erro}>{erro}</Text> : null }
+                    
+                    <TouchableOpacity
+                        style={[styles.botao, carregando && styles.botaoDesativado]}
+                        onPress={handleCadastro}
+                        disabled={carregando}
+                    >
+                        {carregando ? (
+                            <ActivityIndicator color="#FFFFFF"/>
+                        ) : (
+                            <Text style={styles.botaoTexto}>Cadastrar</Text>
+                        )}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={styles.areaLink}
+                        onPress={() => router.navigate('/auth/login')}
+                    >
+                        <Text style={styles.textoLink}>
+                            Já possui uma conta? <Text style={styles.linkDestaque}>Fazer login</Text>
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#FAFAFA',
+    },
+    scrollContainer: {
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    card: {
+        width: '100%',
+        maxWidth: 360,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        padding: 24,
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+        elevation: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+    },
+    titulo: {
+        textAlign: 'center',
+        fontSize: 22,
+        fontWeight: '700',
+        color: '#1769A9',
+        marginBottom: 4,
+    },
+    tagline: {
+        fontSize: 13,
+        color: '#8D8B84',
+        textAlign: 'center',
+        marginBottom: 24,
+    },
+    label: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#2B2B29',
+        marginBottom: 6,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        fontSize: 14,
+        color: '#2B2B29',
+        marginBottom: 16,
+        backgroundColor: '#FAFAFA',
+    },
+    erro: {
+        color: '#B44D4D',
+        fontSize: 12,
+        marginBottom: 12,
+        textAlign: 'center',
+    },
+    botao: {
+        backgroundColor: '#1769A9',
+        borderRadius: 8,
+        paddingVertical: 14,
+        alignItems: 'center',
+        marginTop: 8,
+    },
+    botaoDesativado: {
+        opacity: 0.7,
+    },
+    botaoTexto: {
+        color: '#FFFFFF',
+        fontWeight: '600',
+        fontSize: 15,
+    },
+    areaLink: {
+        marginTop: 20,
+        alignItems: 'center',
+    },
+    textoLink: {
+        fontSize: 13,
+        color: '#8D8B84',
+    },
+    linkDestaque: {
+        color: '#1769A9',
+        fontWeight: '600',
+    },
+});
