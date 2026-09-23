@@ -1,6 +1,6 @@
-import { 
-    View, 
-    Text, 
+import {
+    View,
+    Text,
     TextInput,
     TouchableOpacity,
     StyleSheet,
@@ -14,50 +14,50 @@ import { cadastro } from "@/services/authService";
 import { useState } from "react";
 import { router } from "expo-router";
 
-export default function Cadastrar(){
+export default function Cadastrar() {
     const [nome, setNome] = useState("");
-    const [email,setEmail] = useState('')
+    const [email, setEmail] = useState('')
     const [senha, setSenha] = useState('')
     const [telefone, setTelefone] = useState('')
     const [erro, setErro] = useState('')
     const [carregando, setCarregando] = useState(false)
 
     async function handleCadastro() {
-        if(!nome || !email || !senha){
+        if (!nome || !email || !senha) {
             setErro('Preencha os campos obrigatórios');
             return;
         }
-        
+
         const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if(!regexEmail.test(email)){
+        if (!regexEmail.test(email)) {
             setErro('Insira um e-mail válido.');
             return
         }
-        if(senha.length < 8){
-            setErro('A senha deve conter apenas 8 caracteres.')
+        if (senha.length < 8) {
+            setErro('A senha deve conter no mínimo 8 caracteres.')
             return
         }
         setErro('')
         setCarregando(true)
-        try{
+        try {
             setCarregando(true)
-            
-            const response = await cadastro({nome, email, senha, telefone})
+
+            const response = await cadastro({ nome, email, senha, telefone })
             console.log('Cadastro bem-sucedido:', response)
             router.navigate('/auth/login')
-        }catch(e: any){
+        } catch (e: any) {
             console.log("ERRO NO CADASTRO:", e)
             setErro(e.message)
-        }finally{
+        } finally {
             setCarregando(false)
         }
     }
-    return(
-        <KeyboardAvoidingView 
-            style={styles.container} 
+    return (
+        <KeyboardAvoidingView
+            style={styles.container}
             behavior={Platform.OS === 'ios' ? "padding" : "height"}
         >
-            <ScrollView 
+            <ScrollView
                 contentContainerStyle={styles.scrollContainer}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
@@ -65,7 +65,7 @@ export default function Cadastrar(){
                 <View style={styles.card}>
                     <Text style={styles.titulo}>Bem-vindo</Text>
                     <Text style={styles.tagline}>Efetue seu cadastro</Text>
-                    
+
                     <Text style={styles.label}>Nome</Text>
                     <TextInput
                         value={nome}
@@ -74,9 +74,9 @@ export default function Cadastrar(){
                         placeholder="O seu nome completo"
                         placeholderTextColor="#A0A0A0"
                     />
-                    
+
                     <Text style={styles.label}>E-mail</Text>
-                    <TextInput 
+                    <TextInput
                         style={styles.input}
                         value={email}
                         onChangeText={setEmail}
@@ -85,9 +85,9 @@ export default function Cadastrar(){
                         placeholder="seu@email.com"
                         placeholderTextColor="#A0A0A0"
                     />
-                    
+
                     <Text style={styles.label}>Senha</Text>
-                    <TextInput 
+                    <TextInput
                         value={senha}
                         style={styles.input}
                         onChangeText={setSenha}
@@ -96,9 +96,9 @@ export default function Cadastrar(){
                         placeholder="Mínimo 8 caracteres"
                         placeholderTextColor="#A0A0A0"
                     />
-                    
+
                     <Text style={styles.label}>Telefone</Text>
-                    <TextInput 
+                    <TextInput
                         value={telefone}
                         style={styles.input}
                         onChangeText={setTelefone}
@@ -107,21 +107,21 @@ export default function Cadastrar(){
                         placeholderTextColor="#A0A0A0"
                     />
 
-                    {erro ? <Text style={styles.erro}>{erro}</Text> : null }
-                    
+                    {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+
                     <TouchableOpacity
                         style={[styles.botao, carregando && styles.botaoDesativado]}
                         onPress={handleCadastro}
                         disabled={carregando}
                     >
                         {carregando ? (
-                            <ActivityIndicator color="#FFFFFF"/>
+                            <ActivityIndicator color="#FFFFFF" />
                         ) : (
                             <Text style={styles.botaoTexto}>Cadastrar</Text>
                         )}
                     </TouchableOpacity>
 
-                    <TouchableOpacity 
+                    <TouchableOpacity
                         style={styles.areaLink}
                         onPress={() => router.navigate('/auth/login')}
                     >
