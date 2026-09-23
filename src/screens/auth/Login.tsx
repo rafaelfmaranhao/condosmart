@@ -1,13 +1,13 @@
-import { 
-    View, 
-    Text, 
-    TextInput,
-    TouchableOpacity,
-    StyleSheet,
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView
 
 } from "react-native";
 import { useState, useEffect } from "react";
@@ -16,35 +16,35 @@ import { Ionicons } from '@expo/vector-icons'
 import { login } from "@/services/authService";
 
 
-export default function Login(){
-    
-    const router = useRouter();
+export default function Login() {
 
-    const [id, setId] = useState('');
-    const [senha, setSenha] = useState('');
-    const [carregando, setCarregando] = useState(false);
-    const [erro, setErro] = useState('');
+  const router = useRouter();
 
-    async function handleEntrar() {
-        if(!id || !senha){
-            setErro('Preencha o campo para continuar')
-            return;
-        }
-        setErro('')
-        setCarregando(true)
+  const [id, setId] = useState('');
+  const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState('');
 
-        try{
-            const response = await login(id,senha)
-            console.log('Login bem-sucedido: ', response.usuario)
-            router.navigate('/sindico/inicio')
-        }catch(e: any){
-            setErro(e.message || 'Id ou senha invalido, tente novamente.')
-        }finally{
-            setCarregando(false)
-        }
+  async function handleEntrar() {
+    if (!id || !senha) {
+      setErro('Preencha o campo para continuar')
+      return;
     }
-    return(
-        <KeyboardAvoidingView
+    setErro('')
+    setCarregando(true)
+
+    try {
+      const response = await login(id, senha)
+      console.log('Login bem-sucedido: ', response.usuario)
+      router.navigate('/sindico/inicio')
+    } catch (e: any) {
+      setErro(e.message || 'Id ou senha invalido, tente novamente.')
+    } finally {
+      setCarregando(false)
+    }
+  }
+  return (
+    <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
@@ -59,12 +59,12 @@ export default function Login(){
           Um gerenciamento inteligente para condomínios organizados
         </Text>
 
-        
+
         <View style={styles.card}>
           <Text style={styles.titulo}>Bem-Vindo</Text>
           <Text style={styles.taglineCard}>Efetue o login para acessar a área</Text>
 
-          
+
           <Text style={styles.label}>ID ou E-mail</Text>
           <TextInput
             style={styles.input}
@@ -76,7 +76,7 @@ export default function Login(){
             keyboardType="email-address"
           />
 
-          
+
           <Text style={styles.label}>Senha</Text>
           <TextInput
             style={styles.input}
@@ -89,15 +89,15 @@ export default function Login(){
 
           {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.areaEsqueceuSenha}
-            onPress={() => router.navigate('/auth/recuperar_senha')}
+            onPress={() => router.navigate('/auth/recuperar-senha')}
           >
             <Text style={styles.linkSenha}>Esqueceu a senha?</Text>
           </TouchableOpacity>
 
-          
+
           <TouchableOpacity
             style={[styles.botao, carregando && styles.botaoDesativado]}
             onPress={handleEntrar}
@@ -110,7 +110,7 @@ export default function Login(){
             )}
           </TouchableOpacity>
 
-          
+
           <TouchableOpacity
             style={styles.areaCadastro}
             onPress={() => router.navigate('/auth/cadastro')}

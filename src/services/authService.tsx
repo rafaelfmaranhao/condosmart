@@ -39,10 +39,10 @@ export async function cadastro(dados : {
 }
 
 export async function recuperarSenha(email: string) {
-
     const response = await api.post('/auth/recuperar-senha', { email });
     return response.data;
 }
+
 export async function redefinirSenha(email: string, codigo: string, novaSenha: string) {
     const response = await api.post('/auth/redefinir-senha', {
         email,

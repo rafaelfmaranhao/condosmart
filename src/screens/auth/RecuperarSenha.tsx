@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { recuperarSenha } from "@/services/authService";
-import { 
-View,
+import {
+  View,
   Text,
   TextInput,
   TouchableOpacity,
@@ -10,13 +10,12 @@ View,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  
+
 } from "react-native"
 import { router } from "expo-router";
-import RedefinirSenhaScreen from "./RedefinirSenha";
 
-export function RecuperarSenhaScreen(){
-    const [email, setEmail] = useState('');
+export function RecuperarSenhaScreen() {
+  const [email, setEmail] = useState('');
   const [erro, setErro] = useState('');
   const [mensagemSucesso, setMensagemSucesso] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -42,20 +41,20 @@ export function RecuperarSenhaScreen(){
 
     try {
       const data = await recuperarSenha(email);
-      setMensagemSucesso(data.mensagem);  
+      setMensagemSucesso(data.mensagem);
       setTimeout(() => {
         router.push(`/auth/redefinir-senha?email=${encodeURIComponent(email)}` as any);
       }, 1500);
 
-    } catch (e:any) {
+    } catch (e: any) {
       const mensagemErro = e.response?.data?.erro || 'Falha ao conectar com o servidor.';
       setErro(mensagemErro);
     } finally {
       setCarregando(false);
     }
   }
-    return(
-        <KeyboardAvoidingView
+  return (
+    <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
@@ -114,7 +113,7 @@ export function RecuperarSenhaScreen(){
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
-    )
+  )
 }
 
 const styles = StyleSheet.create({

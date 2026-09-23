@@ -1,12 +1,12 @@
-import axios,{
+import axios, {
     AxiosError,
     InternalAxiosRequestConfig
 } from 'axios'
-import { 
+import {
     getAccessToken,
     getRefreshToken,
     salvarTokens,
-    limparTokens 
+    limparTokens
 } from './authStorage'
 
 type CustomAxiosRequestConfig =
@@ -14,33 +14,35 @@ type CustomAxiosRequestConfig =
         _retry?: boolean
     }
 
+const apiUrl = process.env.EXPO_PUBLIC_API_URL
+
 const api = axios.create({
-    baseURL: 'http://192.168.0.103:5000/',
+    baseURL: apiUrl,
     timeout: 10000
 })
 //Request 
 api.interceptors.request.use(
-    async (config)=>{
+    async (config) => {
 
         const token = await getAccessToken();
 
-        if(token){
+        if (token) {
             config.headers.Authorization = `Bearer ${token}`
         }
 
         return config
     },
 
-    (erro)=>{
+    (erro) => {
         return Promise.reject(erro)
     }
 )
 //Response
-api.interceptors.response.use((response)=>{
+api.interceptors.response.use((response) => {
     return response
 },
-    async(error)=>{
-         // Só trata erro 401
+    async (error) => {
+        // Só trata erro 401
         if (error.response?.status !== 401) {
             return Promise.reject(error)
         }
@@ -54,12 +56,12 @@ api.interceptors.response.use((response)=>{
 
         const refreshToken = await getRefreshToken();
 
-        if(!refreshToken){
+        if (!refreshToken) {
             await limparTokens()
             return Promise.reject(error)
         }
 
-        try{
+        try {
             const response = await axios.post(
                 'http://192.168.0.103:5000/auth/refresh',
                 {},
@@ -70,16 +72,16 @@ api.interceptors.response.use((response)=>{
                 }
             )
             const novoAccessToken = response.data.access_token;
-            await salvarTokens( novoAccessToken, refreshToken);
+            await salvarTokens(novoAccessToken, refreshToken);
             config.headers.Authorization = `Bearer ${novoAccessToken}`;
 
             return api.request(config)
-        }catch(refreshError){
+        } catch (refreshError) {
             await limparTokens();
             return Promise.reject(refreshError)
         }
     }
-    
+
 )
 
 export default api
