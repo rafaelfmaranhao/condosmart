@@ -28,15 +28,14 @@ export function AvisosCard(){
                 {avisosPublicados.map((aviso)=>{
                     return(
                         <TouchableOpacity key={aviso.id} style={styles.linhaComBorda}>
-
-                            <Ionicons name="chatbox-outline" size={20} style={styles.icono}/>
-
-                            <Text>
+                            <View style={styles.textBox}>
+                                <Ionicons name="chatbox-outline" size={20} style={styles.icono}/>
+                                <Text>
+    
+                                    {aviso.titulo}
+                                </Text>
                                 
-                                {aviso.titulo}
-                                
-                            </Text>
-
+                            </View>
                             <Ionicons name="chevron-forward" />
 
                         </TouchableOpacity>
@@ -46,7 +45,12 @@ export function AvisosCard(){
     )
 }
 const styles = StyleSheet.create({
-        card: {
+    textBox:{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10
+    },
+    card: {
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
         borderColor: '#cadcec',

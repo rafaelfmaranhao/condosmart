@@ -1,9 +1,14 @@
-import { View, Text } from "react-native";
+import { 
+    View, 
+    Text,
+    ScrollView,
+    TouchableOpacity,
+} from "react-native";
 
 export function InicioMorador(){
     return(
-        <View>
-            <Text></Text>
-        </View>
+        <ScrollView>
+            
+        </ScrollView>
     )
 }

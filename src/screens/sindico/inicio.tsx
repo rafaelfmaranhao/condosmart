@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Background } from "expo-router/build/react-navigation";
 import { 
     View,
     Text,
@@ -127,7 +126,9 @@ export function SindicoDashboard(){
 
                 <Text style={styles.cardTitulo}>
                     Avisos publicados
-                    {avisosPublicados.map((avisos)=>(
+                    
+                </Text>
+                {avisosPublicados.map((avisos)=>(
                         <View key={avisos.id} style={styles.linhaComBorda}>
                             <Text style={styles.itemTexto}>
                                 {avisos.titulo}
@@ -137,7 +138,6 @@ export function SindicoDashboard(){
                             </Text>
                         </View>
                     ))}
-                </Text>
 
             </View>
         </ScrollView>
@@ -170,10 +170,10 @@ const styles = StyleSheet.create({
         gap: 2
     },
     icono:{
-        borderColor: '#67a2d0',
+        borderColor: '#227dc3',
         borderWidth: 1,
         borderRadius: 11,
-        backgroundColor: '#67a2d0',
+        backgroundColor: '#227dc3',
         padding: 10
     },
     container: {

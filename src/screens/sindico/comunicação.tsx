@@ -8,13 +8,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ButtonAviso } from "@/components/ButtonAviso"
 import { ButtonEnquete } from "@/components/ButtonEnquete"
-import { Ionicons } from "@expo/vector-icons"
+
 import { AvisosCard } from "@/components/CardAvisos"
 import { DocumentCard } from "@/components/DocumentCard"
-const avisosPublicados = [
-    {id: 1, titulo : 'Manutenção da caixa d1água dia 10', leram:  '28/50'},
-    {id: 2, titulo : 'Manutenção da caixa d1água dia 10', leram:  '28/50'},
-]
 
 
 export default function ComunicacaoScreen(){

@@ -7,30 +7,34 @@ import {
     Pressable
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
-import { useState } from "react"
+import { useState } from "react";
+import ModalAvisoComponent from "./ModalNovoAviso";
+
 export function ButtonAviso(){
-    const [modalVisivel, setModalVisivel] = useState(false)
+    const [modalVisivel, setModalVisivel] = useState(false);
+    
+    function handlePublicarAviso(titulo: string, conteudo: string, destinatarios: string) {
+        console.log('Publicando:', { titulo, conteudo, destinatarios });
+        // aqui entra a chamada pro backend, mais pra frente
+        setModalVisivel(false);
+    }
+
     return(
         <View>
             <TouchableOpacity 
-            style={styles.botaoNovoAviso}
-            onPress={()=>setModalVisivel(true)}
+                style={styles.botaoNovoAviso}
+                onPress={()=>setModalVisivel(true)}
             >
             <Ionicons name="add" size={16} color="#FFFFFF"/>
             <Text style={styles.botaoNovoAvisoTexto}>
                 Novo aviso
             </Text>
             </TouchableOpacity>
-            <Modal
-            animationType="slide"
-            transparent={true}
-            visible={modalVisivel}
-            onRequestClose={() => setModalVisivel(false)}
-            >
-                <Text>
-                    ola
-                </Text>
-            </Modal>
+            <ModalAvisoComponent
+            visivel={modalVisivel}
+            onFechar={() => setModalVisivel(false)}
+            onPublicar={handlePublicarAviso}
+             />
         </View>
         
     )
@@ -40,7 +44,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: '#67a2d0',
+        backgroundColor: '#227dc3',
         borderRadius: 8,
         paddingHorizontal: 10,
         paddingVertical: 8,

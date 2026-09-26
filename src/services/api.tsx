@@ -63,7 +63,7 @@ api.interceptors.response.use((response) => {
 
         try {
             const response = await axios.post(
-                'http://192.168.0.103:5000/auth/refresh',
+                `${apiUrl}/auth/refresh`,
                 {},
                 {
                     headers: {
