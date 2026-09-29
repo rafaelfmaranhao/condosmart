@@ -11,12 +11,12 @@ import {
     Platform
 } from 'react-native';
 import { useRouter } from "expo-router";
-
+import { useAuth } from "./AuthContext";
 import { cadastrarCondominio } from "@/services/condominioService";
 
 export default function CriarCondominio(){
     const router = useRouter();
-
+    const {usuario} = useAuth()
     const [nome, setNome] = useState("");
     const [endereco, setEndereco] = useState("");
     const [cnpj, setCnpj] = useState("");
@@ -28,11 +28,15 @@ export default function CriarCondominio(){
             setErro('Nome e endereço são obrigatórios');
             return
         }
+        if (!usuario?.usuarioId) {
+            setErro('Utilizador não autenticado');
+            return;
+        }
         setErro("");
         setCarregando(true);
 
         try{
-            await cadastrarCondominio(nome, endereco, cnpj || undefined);
+            await cadastrarCondominio(usuario.usuarioId,nome, endereco, cnpj || undefined);
             router.replace('/sindico/inicio');
         }catch(erro: any){
             setErro(erro.message || 'Não foi possivel criar o condominio' );
