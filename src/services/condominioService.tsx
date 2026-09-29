@@ -9,23 +9,23 @@ export interface Condominio {
 
 export async function listarCondominios(): Promise<Condominio[]>{
     try{
-        const reponse = await api.get('/condominio/listar');
-        return reponse.data;
+        const response = await api.get('/condominio/listar');
+        return response.data;
     }catch(error: any){
-        if(error.reponse){
-            throw new Error(error.reponse.data.erro || 'Erro ao buscar condomínios')
+        if(error.response){
+            throw new Error(error.response.data.erro || 'Erro ao buscar condomínios')
         }
         throw new Error('Não foi possicel conectar ao servidor')
     }
 }
 
-export async function cadastrarCondominio(nome: string, endereco: string, cnpj?: string):  Promise<Condominio[]>{
+export async function cadastrarCondominio(usuarioId: string, nome: string, endereco: string, cnpj?: string):  Promise<Condominio[]>{
     try{
-        const reponse = await api.get('/condominio/listar');
-        return reponse.data;
+        const response = await api.post('/condominio/listar', {usuario_id: usuarioId, nome, endereco, cnpj });
+        return response.data;
     }catch(error:any){
-        if(error.reponse){
-            throw new Error(error.reponse.data.erro  || 'Erro: Não possivel realizar o cadastro do condominio')
+        if(error.response){
+            throw new Error(error.response.data.erro  || 'Erro: Não possivel realizar o cadastro do condominio')
         }
         throw new Error('Não foi possivel conectar a servidor')
     }
