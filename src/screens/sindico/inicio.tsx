@@ -15,6 +15,7 @@ import { AvisosCard } from "@/components/CardAvisos";
 import { getDashboardData, DashboardData } from "@/services/dashboardsindico";
 import { useState } from "react";
 import { useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
 
 const chamadosRecentes = [
     {id: 1, titulo: 'Elevador Bloco A com ruido', prioridade: 'Alta'},
@@ -38,17 +39,16 @@ const datalimpa = dataFormatada.replace('-feira', '')
 
 export function SindicoDashboard(){
     const insets = useSafeAreaInsets();
+    const {usuario} = useAuth()
 
     const [dados, setDados] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(()=>{
         async function carregarDashboard(){
+            if (!usuario?.condominioId || !usuario?.usuarioId) return;
             try{
-                const condominio = 'SEU_CONDOMINIO_UUID';
-                const usuarioId = 'SEU_USUARIO_UUID';
-
-                const res = await getDashboardData(condominio, usuarioId);
+                const res = await await getDashboardData(usuario.condominioId, usuario.usuarioId);
                 setDados(res)
             }catch(e){
                 console.error('Erro ao buscar métricas do dashboard', e)
@@ -57,7 +57,7 @@ export function SindicoDashboard(){
             }
         }
         carregarDashboard()
-    }, []);
+    }, [usuario]);
 
     if(loading){
         return (

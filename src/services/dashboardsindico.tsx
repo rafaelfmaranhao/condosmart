@@ -8,7 +8,7 @@ export interface DashboardData {
     }
     sindico_nome : string;
     total_blocos: number;
-    total_unidade: number;
+    total_unidades: number;
     unidades_ocupadas: number;
     unidades_vagas: number;
     total_moradores: number;

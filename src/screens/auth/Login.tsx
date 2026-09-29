@@ -15,12 +15,13 @@ import { useRouter } from "expo-router";
 import { login } from "@/services/authService";
 import { salvarTokens } from "@/services/authStorage";
 import { listarCondominios } from "@/services/condominioService";
+import { useAuth } from "./AuthContext";
 
 
 export default function Login() {
 
   const router = useRouter();
-  const {login: salvarSessao} = useAuth();
+  const {login: salvarSessao} = useAuth() ;
 
   const [id, setId] = useState('');
   const [senha, setSenha] = useState('');
@@ -46,6 +47,7 @@ export default function Login() {
           await salvarSessao({
             usuarioId: response.usuario_id, 
             condominioId: condominios[0].id, 
+            nome: response.nome || 'Síndico'
           });
 
           router.navigate('/sindico/inicio');
