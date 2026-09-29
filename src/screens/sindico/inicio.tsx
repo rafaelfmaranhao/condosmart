@@ -5,38 +5,79 @@ import {
     TextInput,
     ScrollView,
     TouchableOpacity,
-    StyleSheet
+    StyleSheet,
+    ActivityIndicator
 } from "react-native";
-//dados de exemplos para testes
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ButtonAviso } from "@/components/ButtonAviso";
+import { AvisosCard } from "@/components/CardAvisos";
+import { getDashboardData, DashboardData } from "@/services/dashboardsindico";
+import { useState } from "react";
+import { useEffect } from "react";
+
 const chamadosRecentes = [
     {id: 1, titulo: 'Elevador Bloco A com ruido', prioridade: 'Alta'},
     {id: 2, titulo: 'Lâmpada queimada na garagem', prioridade: 'Média'},
     {id: 3, titulo: 'Vazamento de água', prioridade: 'Alta'},
 
 ]
-const avisosPublicados = [
-    {id: 1, titulo : 'Manutenção da caixa d1água dia 10', leram:  '28/50'},
-    {id: 2, titulo : 'Manutenção da caixa d1água dia 10', leram:  '28/50'},
-]
+
 function corPrioridade( prioridade: string){
     if(prioridade === 'Alta') return {texto: '#B44D4D', fundo: '#F5E7S7'};
     return {texto: '#A97A2A', fundo: '#F5EEDE'}
 }
+const hoje = new Date()
+const dataFormatada = hoje.toLocaleDateString('pt-br',{
+    weekday: 'long',
+    day: "numeric",
+    month: 'long'
+})
+const datalimpa = dataFormatada.replace('-feira', '')
+
+
 export function SindicoDashboard(){
-    const insets = useSafeAreaInsets()
+    const insets = useSafeAreaInsets();
+
+    const [dados, setDados] = useState<DashboardData | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+
+    useEffect(()=>{
+        async function carregarDashboard(){
+            try{
+                const condominio = 'SEU_CONDOMINIO_UUID';
+                const usuarioId = 'SEU_USUARIO_UUID';
+
+                const res = await getDashboardData(condominio, usuarioId);
+                setDados(res)
+            }catch(e){
+                console.error('Erro ao buscar métricas do dashboard', e)
+            }finally{
+                setLoading(false)
+            }
+        }
+        carregarDashboard()
+    }, []);
+
+    if(loading){
+        return (
+            <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+                <ActivityIndicator size="large" color="#1769A9" />
+            </View>
+        )
+    }
     return(
         
         <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 12}]}>
             
             <View style={styles.header}>
                 <View>
+                    <Text style={styles.dateText}>{dataFormatada}</Text>
                     <Text style={styles.titulo}>
-                        Olá, Rapahel
+                        Olá, {dados?.sindico_nome ?? 'Síndico'}
                     </Text>
                     <Text style={styles.subtitulo}>
-                        Residencial Jardim das Flores
+                        {dados?.condominio.nome ?? 'Condominio'}
                     </Text>
                 </View>
                 <ButtonAviso />
@@ -47,13 +88,22 @@ export function SindicoDashboard(){
                     Inadimplência
                 </Text>
                 <Text style={[styles.kpiValor, {color: '#B44D4D'}]}>
-                    12%
+                    {dados?.inadimplencia?.taxa_percentual ?? 0}%
                 </Text>
                 <Text style={styles.verDetalhes}>
                     Ver detalhes
                     <Ionicons name="chevron-forward-outline"/>
                 </Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.kpiCard}>
+                    <Text style={styles.kpiLabel}>Unidades Ocupadas</Text>
+                    <Text style={styles.kpiValor}>
+                        {dados?.unidades_ocupadas ?? 0}/{dados?.total_unidades ?? 0}
+                    </Text>
+                    <Text style={styles.verDetalhes}>
+                        Ver detalhes <Ionicons name="chevron-forward-outline"/>
+                    </Text>
+                </TouchableOpacity>
             <View style={styles.kpiLinha}>
 
                 <TouchableOpacity style={styles.kpiCard}>
@@ -100,10 +150,16 @@ export function SindicoDashboard(){
             </TouchableOpacity>
             
             <View style={styles.card}>
-
-                <Text style={styles.cardTitulo}>
-                    Chamados recentes
-                </Text>
+                <View style={styles.headerChamadosCard}>
+                    <Text style={styles.cardTitulo}>
+                        Chamados recentes
+                    </Text>
+                    <TouchableOpacity>
+                        <Text style={styles.subtitulo}>
+                            Ver mais
+                        </Text>
+                    </TouchableOpacity>
+                </View>
                 {chamadosRecentes.map((chamado) => {
                     const cor = corPrioridade(chamado.prioridade);
                     return(
@@ -121,32 +177,25 @@ export function SindicoDashboard(){
                 })}
 
             </View>
+            <AvisosCard />
             
-            <View style={styles.card}>
-
-                <Text style={styles.cardTitulo}>
-                    Avisos publicados
-                    
-                </Text>
-                {avisosPublicados.map((avisos)=>(
-                        <View key={avisos.id} style={styles.linhaComBorda}>
-                            <Text style={styles.itemTexto}>
-                                {avisos.titulo}
-                            </Text>
-                            <Text style={styles.itemMuted}>
-                                {avisos.leram}
-                            </Text>
-                        </View>
-                    ))}
-
-            </View>
         </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
+    dateText:{
+        fontFamily: 'Inter_600SemiBold',
+        color: '#8D8B84'
+    }
+    ,
+    headerChamadosCard:{
+        flex: 1,
+        justifyContent: 'space-between',
+        flexDirection: 'row'
+    }
+    ,
     headerTop: {
-        // lembra do useSafeAreaInsets que já usamos?
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -197,7 +246,7 @@ const styles = StyleSheet.create({
         color: '#2B2B29',
     },
     subtitulo: {
-        fontFamily: 'Inter_700Bold',
+        fontFamily: 'Inter_400RegularBold',
         fontSize: 12.5,
         color: '#8D8B84',
         marginTop: 2,
@@ -227,9 +276,7 @@ const styles = StyleSheet.create({
     },
     kpiValor: {
         fontFamily: 'Inter_700Bold',
-    
         fontSize: 28,
-        fontWeight: '700',
         color: '#2B2B29',
     },
     
@@ -258,7 +305,7 @@ const styles = StyleSheet.create({
         borderTopColor: '#EFEEEA',
     },
     itemTexto: {
-        fontFamily: 'Inter_700Bold',
+        fontFamily: 'Inter_600SemiBold',
         fontSize: 12.5,
         color: '#2B2B29',
         flex: 1,

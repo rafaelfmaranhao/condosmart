@@ -12,13 +12,15 @@ import {
 } from "react-native";
 import { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { Ionicons } from '@expo/vector-icons'
 import { login } from "@/services/authService";
+import { salvarTokens } from "@/services/authStorage";
+import { listarCondominios } from "@/services/condominioService";
 
 
 export default function Login() {
 
   const router = useRouter();
+  const {login: salvarSessao} = useAuth();
 
   const [id, setId] = useState('');
   const [senha, setSenha] = useState('');
@@ -34,9 +36,20 @@ export default function Login() {
     setCarregando(true)
 
     try {
-      const response = await login(id, senha)
-      console.log('Login bem-sucedido: ', response.usuario)
-      router.navigate('/sindico/inicio')
+      const response = await login(id, senha);
+      await salvarTokens(response.access_token, response.refresh_token);
+      const condominios = await listarCondominios();
+
+      if(condominios.length === 0){
+        router.navigate('/auth/condominio')
+      }else{
+          await salvarSessao({
+            usuarioId: response.usuario_id, 
+            condominioId: condominios[0].id, 
+          });
+
+          router.navigate('/sindico/inicio');
+        }
     } catch (e: any) {
       setErro(e.message || 'Id ou senha invalido, tente novamente.')
     } finally {

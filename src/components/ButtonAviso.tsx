@@ -12,7 +12,7 @@ import ModalAvisoComponent from "./ModalNovoAviso";
 
 export function ButtonAviso(){
     const [modalVisivel, setModalVisivel] = useState(false);
-    
+
     function handlePublicarAviso(titulo: string, conteudo: string, destinatarios: string) {
         console.log('Publicando:', { titulo, conteudo, destinatarios });
         // aqui entra a chamada pro backend, mais pra frente
@@ -41,15 +41,15 @@ export function ButtonAviso(){
 }
 const styles = StyleSheet.create({
     botaoNovoAviso: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
         backgroundColor: '#227dc3',
         borderRadius: 8,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
+        paddingVertical: 14,
         elevation: 2,
-        width: 160,
+        width: 150,
         justifyContent: 'center'
     },
     botaoNovoAvisoTexto: {
