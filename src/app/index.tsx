@@ -1,9 +1,9 @@
 import { Redirect } from 'expo-router';
-import SindicoInicio from './sindico/inicio';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import LoginRoute from './auth/login';
+import { useEffect, useState } from 'react';
+import { verificarAuth } from '@/services/authService';
+
 SplashScreen.preventAutoHideAsync()
 
 export default function HomeScreen() {
@@ -13,17 +13,25 @@ export default function HomeScreen() {
     Inter_700Bold,
   });
 
+  const [autenticado, setAutenticado] = useState<boolean | null>(null);
   useEffect(() => {
-    if (fontesCarregadas) {
+    async function checarToken() {
+      const logado = await verificarAuth();
+      setAutenticado(logado);
+    }
+
+    checarToken();
+  }, []);
+
+  useEffect(() => {
+    if (fontesCarregadas && autenticado !== null) {
       SplashScreen.hideAsync();
     }
-  }, [fontesCarregadas]);
+  }, [fontesCarregadas, autenticado]);
 
-  if (!fontesCarregadas) {
+  if (!fontesCarregadas || autenticado === null) {
     return null;
   }
 
-  return <Redirect href='/auth/login' />
-  
+  return autenticado ? <Redirect href='/sindico/inicio'/> : <Redirect href='/auth/login'/>
 }
-

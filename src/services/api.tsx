@@ -72,7 +72,9 @@ api.interceptors.response.use((response) => {
                 }
             )
             const novoAccessToken = response.data.access_token;
-            await salvarTokens(novoAccessToken, refreshToken);
+            const novoRefreshToken = response.data.refresh_token;
+
+            await salvarTokens(novoAccessToken, novoRefreshToken);
             config.headers.Authorization = `Bearer ${novoAccessToken}`;
 
             return api.request(config)
