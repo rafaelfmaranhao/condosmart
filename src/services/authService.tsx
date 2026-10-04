@@ -69,19 +69,24 @@ export async function getPerfil() {
     }
 }
 
-export async function verificarAuth(): Promise<boolean> {
+export type AuthStatus = 'autenticado' | 'deslogado' | 'offline';
+
+export async function verificarAuth(): Promise<AuthStatus> {
     try {
         const token = await getAccessToken();
 
-        if (!token) return false;
+        if (!token) return 'deslogado';
 
         const response = await api.get('/auth/perfil');
 
-        if (response.status == 200) {
-            return true;
+        if (response.status === 200) {
+            return 'autenticado';
         }
-        return false;
-    } catch {
-        return false;
+        return 'deslogado';
+    } catch (error: any) {
+        if (!error.response) {
+            return 'offline';
+        }
+        return 'deslogado';
     }
 }
