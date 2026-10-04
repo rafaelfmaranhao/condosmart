@@ -63,9 +63,9 @@ export async function getPerfil() {
         return perfil.data;
     } catch (error: any) {
         if (error.response) {
-            throw new Error(error.response.data.erro || 'Dados indisponiveis')
+            throw new Error(error.response.data.erro || 'Dados indisponíveis')
         }
-        throw new Error("Não foi possivel conectar ao servidor")
+        throw new Error("Não foi possível se conectar ao servidor")
     }
 }
 
@@ -79,9 +79,8 @@ export async function verificarAuth(): Promise<boolean> {
 
         if (response.status == 200) {
             return true;
-        } else {
-            return false;
         }
+        return false;
     } catch {
         return false;
     }
