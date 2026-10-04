@@ -1,320 +1,536 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
     View, 
     Text, 
     ScrollView, 
     TouchableOpacity, 
-    StyleSheet 
+    StyleSheet,
+    ActivityIndicator,
+    RefreshControl,
+    Alert
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../auth/AuthContext";
+import { 
+    getResumoFinanceiro, 
+    listarDespesas, 
+    listarCobrancas, 
+    listarCategorias, 
+    registrarPagamentoDespesa,
+    registrarPagamentoCobranca,
+    ResumoFinanceiro,
+    DespesaItem,
+    CobrancaItem,
+    CategoriaItem
+} from "@/services/financeiroService";
+import { ModalNovaDespesa } from "@/components/ModalNovaDespesa";
 
-// Dados simulados para estruturar e validar o layout
-const despesasExemplo = [
-    { 
-        id: "1", 
-        descricao: "Energia Elétrica - Áreas Comuns", 
-        categoria: "Luz", 
-        icone: "flash-outline", 
-        valor: 1840.50, 
-        vencimento: "15/10/2026", 
-        status: "pago" 
-    },
-    { 
-        id: "2", 
-        descricao: "Manutenção Preventiva dos Elevadores", 
-        categoria: "Manutenção", 
-        icone: "construct-outline", 
-        valor: 1250.00, 
-        vencimento: "20/10/2026", 
-        status: "pendente" 
-    },
-    { 
-        id: "3", 
-        descricao: "Produtos de Limpeza e Portaria", 
-        categoria: "Suprimentos", 
-        icone: "cube-outline", 
-        valor: 620.00, 
-        vencimento: "25/10/2026", 
-        status: "pendente" 
-    },
-    { 
-        id: "4", 
-        descricao: "Serviço de Segurança e Monitoramento", 
-        categoria: "Segurança", 
-        icone: "shield-checkmark-outline", 
-        valor: 2340.00, 
-        vencimento: "05/10/2026", 
-        status: "pago" 
-    }
-];
-
-const cobrancasExemplo = [
-    { id: "1", unidade: "Apto 101", bloco: "Bloco A", morador: "Carlos Silva", valor: 450.00, vencimento: "10/10/2026", status: "pago" },
-    { id: "2", unidade: "Apto 102", bloco: "Bloco A", morador: "Mariana Souza", valor: 450.00, vencimento: "10/10/2026", status: "pago" },
-    { id: "3", unidade: "Apto 201", bloco: "Bloco A", morador: "Lucas Ramos", valor: 450.00, vencimento: "10/10/2026", status: "atrasado" },
-    { id: "4", unidade: "Apto 202", bloco: "Bloco B", morador: "Juliana Mendes", valor: 450.00, vencimento: "10/10/2026", status: "pendente" },
-    { id: "5", unidade: "Apto 301", bloco: "Bloco B", morador: "Roberto Alves", valor: 450.00, vencimento: "10/10/2026", status: "pago" }
+const NOMES_MESES = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
 export function FinancasSindico() {
     const insets = useSafeAreaInsets();
+    const { usuario } = useAuth();
 
+    // Estado da data selecionada
+    const dataAtual = new Date();
+    const [mes, setMes] = useState<number>(dataAtual.getMonth() + 1);
+    const [ano, setAno] = useState<number>(dataAtual.getFullYear());
+
+    // Abas e Filtros
     const [abaAtiva, setAbaAtiva] = useState<"despesas" | "cobrancas">("despesas");
     const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "pagos">("todos");
 
+    // Dados do Backend
+    const [resumo, setResumo] = useState<ResumoFinanceiro | null>(null);
+    const [despesas, setDespesas] = useState<DespesaItem[]>([]);
+    const [cobrancas, setCobrancas] = useState<CobrancaItem[]>([]);
+    const [categorias, setCategorias] = useState<CategoriaItem[]>([]);
+
+    // Estados de Carregamento
+    const [carregando, setCarregando] = useState<boolean>(true);
+    const [refreshing, setRefreshing] = useState<boolean>(false);
+
+    // Modal Nova Despesa
+    const [modalNovaDespesaVisivel, setModalNovaDespesaVisivel] = useState(false);
+
+    // Função de carregamento dos dados da API
+    const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
+        if (!usuario?.condominioId) return;
+
+        if (isRefresh) {
+            setRefreshing(true);
+        } else {
+            setCarregando(true);
+        }
+
+        try {
+            const [resumoRes, despesasRes, cobrancasRes, categoriasRes] = await Promise.all([
+                getResumoFinanceiro(usuario.condominioId, mes, ano),
+                listarDespesas(usuario.condominioId, { mes, ano }),
+                listarCobrancas(usuario.condominioId, { mes, ano }),
+                listarCategorias("despesa")
+            ]);
+
+            setResumo(resumoRes);
+            setDespesas(despesasRes || []);
+            setCobrancas(cobrancasRes || []);
+            setCategorias(categoriasRes || []);
+        } catch (error) {
+            console.error("Erro ao buscar dados financeiros:", error);
+        } finally {
+            setCarregando(false);
+            setRefreshing(false);
+        }
+    }, [usuario?.condominioId, mes, ano]);
+
+    useEffect(() => {
+        carregarDadosFinanceiros();
+    }, [carregarDadosFinanceiros]);
+
+    // Navegação entre meses
+    function handleMesAnterior() {
+        if (mes === 1) {
+            setMes(12);
+            setAno(a => a - 1);
+        } else {
+            setMes(m => m - 1);
+        }
+    }
+
+    function handleProximoMes() {
+        if (mes === 12) {
+            setMes(1);
+            setAno(a => a + 1);
+        } else {
+            setMes(m => m + 1);
+        }
+    }
+
+    // Ações de confirmação de pagamento
+    function confirmarPagamentoDespesa(item: DespesaItem) {
+        if (item.status === "pago") return;
+
+        Alert.alert(
+            "Registrar Pagamento",
+            `Deseja marcar a despesa "${item.descricao}" no valor de ${formatarMoeda(item.valor)} como Paga?`,
+            [
+                { text: "Cancelar", style: "cancel" },
+                {
+                    text: "Confirmar Pagamento",
+                    onPress: async () => {
+                        try {
+                            await registrarPagamentoDespesa(item.id);
+                            Alert.alert("Sucesso", "Pagamento registrado com sucesso!");
+                            carregarDadosFinanceiros(true);
+                        } catch (err: any) {
+                            Alert.alert("Erro", "Não foi possível registrar o pagamento.");
+                        }
+                    }
+                }
+            ]
+        );
+    }
+
+    function confirmarPagamentoCobranca(item: CobrancaItem) {
+        if (item.status === "pago") return;
+
+        Alert.alert(
+            "Registrar Pagamento",
+            `Deseja marcar a taxa de ${item.unidade} (${item.bloco}) como Paga?`,
+            [
+                { text: "Cancelar", style: "cancel" },
+                {
+                    text: "Confirmar Pagamento",
+                    onPress: async () => {
+                        try {
+                            await registrarPagamentoCobranca(item.id);
+                            Alert.alert("Sucesso", "Pagamento da unidade registrado com sucesso!");
+                            carregarDadosFinanceiros(true);
+                        } catch (err: any) {
+                            Alert.alert("Erro", "Não foi possível registrar o pagamento da cobrança.");
+                        }
+                    }
+                }
+            ]
+        );
+    }
+
+    // Helper de formatação de moeda
+    function formatarMoeda(valor?: number | null) {
+        const num = valor ?? 0;
+        return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    // Helper de formatação de data ISO para legível (DD/MM/AAAA)
+    function formatarDataIso(dataIso: string) {
+        if (!dataIso) return "";
+        const partes = dataIso.split("-");
+        if (partes.length === 3) {
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+        return dataIso;
+    }
+
+    // Helper de ícone por categoria
+    function obterIconeCategoria(categoriaNome: string): keyof typeof Ionicons.glyphMap {
+        const cat = (categoriaNome || "").toLowerCase();
+        if (cat.includes("luz") || cat.includes("energia") || cat.includes("elétr")) return "flash-outline";
+        if (cat.includes("água") || cat.includes("agua") || cat.includes("saneamento")) return "water-outline";
+        if (cat.includes("manuten") || cat.includes("reparo") || cat.includes("elevador")) return "construct-outline";
+        if (cat.includes("seguran") || cat.includes("portaria") || cat.includes("vigil")) return "shield-checkmark-outline";
+        if (cat.includes("limp") || cat.includes("zelad")) return "sparkles-outline";
+        if (cat.includes("inter") || cat.includes("ti") || cat.includes("soft")) return "wifi-outline";
+        return "receipt-outline";
+    }
+
     // Filtragem de despesas
-    const despesasFiltradas = despesasExemplo.filter(item => {
+    const despesasFiltradas = despesas.filter(item => {
         if (filtroStatus === "pendentes") return item.status === "pendente";
         if (filtroStatus === "pagos") return item.status === "pago";
         return true;
     });
 
     // Filtragem de cobranças
-    const cobrancasFiltradas = cobrancasExemplo.filter(item => {
+    const cobrancasFiltradas = cobrancas.filter(item => {
         if (filtroStatus === "pendentes") return item.status === "pendente" || item.status === "atrasado";
         if (filtroStatus === "pagos") return item.status === "pago";
         return true;
     });
 
-    function formatarMoeda(valor: number) {
-        return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    if (carregando && !refreshing) {
+        return (
+            <View style={[styles.container, styles.loadingCenter]}>
+                <ActivityIndicator size="large" color="#227dc3" />
+                <Text style={styles.loadingTexto}>Carregando finanças...</Text>
+            </View>
+        );
     }
 
     return (
-        <ScrollView 
-            style={styles.container} 
-            contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
-            showsVerticalScrollIndicator={false}
-        >
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.titulo}>Finanças</Text>
-                    <Text style={styles.subtitulo}>Gestão financeira e fluxo de caixa</Text>
-                </View>
-                <View style={styles.seletorMes}>
-                    <Ionicons name="chevron-back" size={16} color="#2B2B29" />
-                    <Text style={styles.mesTexto}>Outubro, 2026</Text>
-                    <Ionicons name="chevron-forward" size={16} color="#2B2B29" />
-                </View>
-            </View>
-
-            <View style={styles.cardSaldo}>
-                <Text style={styles.cardSaldoLabel}>Saldo em Caixa do Condomínio</Text>
-                <Text style={styles.cardSaldoValor}>R$ 18.450,00</Text>
-
-                <View style={styles.saldoDivisor} />
-
-                <View style={styles.resumoLinha}>
-                    {/* Receitas */}
-                    <View style={styles.resumoColuna}>
-                        <View style={styles.iconeRotulo}>
-                            <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
-                                <Ionicons name="arrow-up" size={12} color="#2E7D32" />
-                            </View>
-                            <Text style={styles.resumoRotulo}>Entradas (Pagas)</Text>
-                        </View>
-                        <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>+ R$ 24.500,00</Text>
+        <>
+            <ScrollView 
+                style={styles.container} 
+                contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={() => carregarDadosFinanceiros(true)}
+                        colors={["#227dc3"]}
+                        tintColor="#227dc3"
+                    />
+                }
+            >
+                {/* Header com Seletor de Mês Dinâmico */}
+                <View style={styles.header}>
+                    <View>
+                        <Text style={styles.titulo}>Finanças</Text>
+                        <Text style={styles.subtitulo}>Gestão financeira e fluxo de caixa</Text>
                     </View>
-
-                    <View style={styles.divisorVertical} />
-
-                    {/* Despesas */}
-                    <View style={styles.resumoColuna}>
-                        <View style={styles.iconeRotulo}>
-                            <View style={[styles.miniBadgeIcon, { backgroundColor: "#FCE8E8" }]}>
-                                <Ionicons name="arrow-down" size={12} color="#B44D4D" />
-                            </View>
-                            <Text style={styles.resumoRotulo}>Saídas (Pagas)</Text>
-                        </View>
-                        <Text style={[styles.resumoValor, { color: "#B44D4D" }]}>- R$ 6.050,00</Text>
+                    <View style={styles.seletorMes}>
+                        <TouchableOpacity onPress={handleMesAnterior} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                            <Ionicons name="chevron-back" size={18} color="#2B2B29" />
+                        </TouchableOpacity>
+                        <Text style={styles.mesTexto}>
+                            {NOMES_MESES[mes - 1]}, {ano}
+                        </Text>
+                        <TouchableOpacity onPress={handleProximoMes} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                            <Ionicons name="chevron-forward" size={18} color="#2B2B29" />
+                        </TouchableOpacity>
                     </View>
                 </View>
-            </View>
 
-            <View style={styles.kpiLinha}>
-                <View style={styles.kpiCard}>
-                    <Text style={styles.kpiLabel}>Inadimplência</Text>
-                    <Text style={[styles.kpiValor, { color: "#B44D4D" }]}>8.5%</Text>
-                    <Text style={styles.kpiSub}>1 unidade com atraso</Text>
-                </View>
-
-                <View style={styles.kpiCard}>
-                    <Text style={styles.kpiLabel}>A Pagar no Mês</Text>
-                    <Text style={[styles.kpiValor, { color: "#A97A2A" }]}>R$ 1.870,00</Text>
-                    <Text style={styles.kpiSub}>2 contas pendentes</Text>
-                </View>
-            </View>
-
-            <View style={styles.botoesAcao}>
-                <TouchableOpacity style={styles.botaoPrincipal} activeOpacity={0.8}>
-                    <Ionicons name="add" size={18} color="#FFFFFF" />
-                    <Text style={styles.botaoPrincipalTexto}>Nova Despesa</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={styles.botaoSecundario} activeOpacity={0.8}>
-                    <Ionicons name="receipt-outline" size={16} color="#227dc3" />
-                    <Text style={styles.botaoSecundarioTexto}>Gerar Cobrança</Text>
-                </TouchableOpacity>
-            </View>
-
-            <View style={styles.containerAbas}>
-                <TouchableOpacity 
-                    style={[styles.abaItem, abaAtiva === "despesas" && styles.abaItemAtiva]}
-                    onPress={() => setAbaAtiva("despesas")}
-                    activeOpacity={0.7}
-                >
-                    <Ionicons 
-                        name="arrow-down-circle-outline" 
-                        size={16} 
-                        color={abaAtiva === "despesas" ? "#227dc3" : "#8D8B84"} 
-                    />
-                    <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
-                        Despesas ({despesasExemplo.length})
+                {/* Card Saldo e Fluxo de Caixa do Mês */}
+                <View style={styles.cardSaldo}>
+                    <Text style={styles.cardSaldoLabel}>Saldo em Caixa do Condomínio</Text>
+                    <Text style={styles.cardSaldoValor}>
+                        {formatarMoeda(resumo?.saldo_mes)}
                     </Text>
-                </TouchableOpacity>
 
-                <TouchableOpacity 
-                    style={[styles.abaItem, abaAtiva === "cobrancas" && styles.abaItemAtiva]}
-                    onPress={() => setAbaAtiva("cobrancas")}
-                    activeOpacity={0.7}
-                >
-                    <Ionicons 
-                        name="people-outline" 
-                        size={16} 
-                        color={abaAtiva === "cobrancas" ? "#227dc3" : "#8D8B84"} 
-                    />
-                    <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
-                        Cobranças ({cobrancasExemplo.length})
-                    </Text>
-                </TouchableOpacity>
-            </View>
+                    <View style={styles.saldoDivisor} />
 
-            <View style={styles.filtrosLinha}>
-                <TouchableOpacity 
-                    style={[styles.chip, filtroStatus === "todos" && styles.chipAtivo]}
-                    onPress={() => setFiltroStatus("todos")}
-                >
-                    <Text style={[styles.chipTexto, filtroStatus === "todos" && styles.chipTextoAtivo]}>
-                        Todos
-                    </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                    style={[styles.chip, filtroStatus === "pendentes" && styles.chipAtivo]}
-                    onPress={() => setFiltroStatus("pendentes")}
-                >
-                    <Text style={[styles.chipTexto, filtroStatus === "pendentes" && styles.chipTextoAtivo]}>
-                        Pendentes
-                    </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                    style={[styles.chip, filtroStatus === "pagos" && styles.chipAtivo]}
-                    onPress={() => setFiltroStatus("pagos")}
-                >
-                    <Text style={[styles.chipTexto, filtroStatus === "pagos" && styles.chipTextoAtivo]}>
-                        Pagos
-                    </Text>
-                </TouchableOpacity>
-            </View>
-
-            {abaAtiva === "despesas" && (
-                <View style={styles.cardLista}>
-                    <Text style={styles.listaTitulo}>Contas a Pagar do Condomínio</Text>
-                    {despesasFiltradas.map((item, index) => {
-                        const isPago = item.status === "pago";
-                        return (
-                            <View 
-                                key={item.id} 
-                                style={[
-                                    styles.itemLinha, 
-                                    index === 0 && { borderTopWidth: 0 }
-                                ]}
-                            >
-                                <View style={styles.itemIconeContainer}>
-                                    <Ionicons name={item.icone as any} size={20} color="#227dc3" />
+                    <View style={styles.resumoLinha}>
+                        {/* Receitas pagas */}
+                        <View style={styles.resumoColuna}>
+                            <View style={styles.iconeRotulo}>
+                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
+                                    <Ionicons name="arrow-up" size={12} color="#2E7D32" />
                                 </View>
-
-                                <View style={styles.itemInfo}>
-                                    <Text style={styles.itemTitulo} numberOfLines={1}>{item.descricao}</Text>
-                                    <Text style={styles.itemSubtitulo}>
-                                        {item.categoria} • Vence {item.vencimento}
-                                    </Text>
-                                </View>
-
-                                <View style={styles.itemValorContainer}>
-                                    <Text style={styles.itemValor}>{formatarMoeda(item.valor)}</Text>
-                                    <View style={[
-                                        styles.statusBadge, 
-                                        { backgroundColor: isPago ? "#E8F5E9" : "#F5EEDE" }
-                                    ]}>
-                                        <Text style={[
-                                            styles.statusBadgeTexto, 
-                                            { color: isPago ? "#2E7D32" : "#A97A2A" }
-                                        ]}>
-                                            {isPago ? "Pago" : "A Pagar"}
-                                        </Text>
-                                    </View>
-                                </View>
+                                <Text style={styles.resumoRotulo}>Entradas (Pagas)</Text>
                             </View>
-                        );
-                    })}
-                </View>
-            )}
+                            <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>
+                                + {formatarMoeda(resumo?.receitas_pagas)}
+                            </Text>
+                        </View>
 
-            {abaAtiva === "cobrancas" && (
-                <View style={styles.cardLista}>
-                    <Text style={styles.listaTitulo}>Taxas das Unidades / Moradores</Text>
-                    {cobrancasFiltradas.map((item, index) => {
-                        const isPago = item.status === "pago";
-                        const isAtrasado = item.status === "atrasado";
+                        <View style={styles.divisorVertical} />
 
-                        let badgeBg = "#E8F5E9";
-                        let badgeColor = "#2E7D32";
-                        let statusNome = "Pago";
-
-                        if (isAtrasado) {
-                            badgeBg = "#FCE8E8";
-                            badgeColor = "#B44D4D";
-                            statusNome = "Atrasado";
-                        } else if (!isPago) {
-                            badgeBg = "#F5EEDE";
-                            badgeColor = "#A97A2A";
-                            statusNome = "Pendente";
-                        }
-
-                        return (
-                            <View 
-                                key={item.id} 
-                                style={[
-                                    styles.itemLinha, 
-                                    index === 0 && { borderTopWidth: 0 }
-                                ]}
-                            >
-                                <View style={[styles.itemIconeContainer, { backgroundColor: "#EBF3FA" }]}>
-                                    <Ionicons name="home-outline" size={18} color="#227dc3" />
+                        {/* Despesas pagas */}
+                        <View style={styles.resumoColuna}>
+                            <View style={styles.iconeRotulo}>
+                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#FCE8E8" }]}>
+                                    <Ionicons name="arrow-down" size={12} color="#B44D4D" />
                                 </View>
-
-                                <View style={styles.itemInfo}>
-                                    <Text style={styles.itemTitulo}>{item.unidade} - {item.bloco}</Text>
-                                    <Text style={styles.itemSubtitulo}>{item.morador}</Text>
-                                </View>
-
-                                <View style={styles.itemValorContainer}>
-                                    <Text style={styles.itemValor}>{formatarMoeda(item.valor)}</Text>
-                                    <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
-                                        <Text style={[styles.statusBadgeTexto, { color: badgeColor }]}>
-                                            {statusNome}
-                                        </Text>
-                                    </View>
-                                </View>
+                                <Text style={styles.resumoRotulo}>Saídas (Pagas)</Text>
                             </View>
-                        );
-                    })}
+                            <Text style={[styles.resumoValor, { color: "#B44D4D" }]}>
+                                - {formatarMoeda(resumo?.despesas_pagas)}
+                            </Text>
+                        </View>
+                    </View>
                 </View>
+
+                {/* Indicadores / KPIs */}
+                <View style={styles.kpiLinha}>
+                    <View style={styles.kpiCard}>
+                        <Text style={styles.kpiLabel}>Inadimplência</Text>
+                        <Text style={[styles.kpiValor, { color: "#B44D4D" }]}>
+                            {resumo?.inadimplencia.taxa_percentual.toFixed(1) ?? "0.0"}%
+                        </Text>
+                        <Text style={styles.kpiSub}>
+                            {resumo?.inadimplencia.unidades_atrasadas ?? 0} {resumo?.inadimplencia.unidades_atrasadas === 1 ? "unidade em atraso" : "unidades em atraso"}
+                        </Text>
+                    </View>
+
+                    <View style={styles.kpiCard}>
+                        <Text style={styles.kpiLabel}>A Pagar no Mês</Text>
+                        <Text style={[styles.kpiValor, { color: "#A97A2A" }]}>
+                            {formatarMoeda(resumo?.despesas_pendentes)}
+                        </Text>
+                        <Text style={styles.kpiSub}>
+                            {despesas.filter(d => d.status === "pendente").length} contas pendentes
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Botões de Ação */}
+                <View style={styles.botoesAcao}>
+                    <TouchableOpacity 
+                        style={styles.botaoPrincipal} 
+                        activeOpacity={0.8}
+                        onPress={() => setModalNovaDespesaVisivel(true)}
+                    >
+                        <Ionicons name="add" size={18} color="#FFFFFF" />
+                        <Text style={styles.botaoPrincipalTexto}>Nova Despesa</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={styles.botaoSecundario} 
+                        activeOpacity={0.8}
+                        onPress={() => setAbaAtiva("cobrancas")}
+                    >
+                        <Ionicons name="receipt-outline" size={16} color="#227dc3" />
+                        <Text style={styles.botaoSecundarioTexto}>Ver Cobranças</Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Seletor de Abas */}
+                <View style={styles.containerAbas}>
+                    <TouchableOpacity 
+                        style={[styles.abaItem, abaAtiva === "despesas" && styles.abaItemAtiva]}
+                        onPress={() => setAbaAtiva("despesas")}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons 
+                            name="arrow-down-circle-outline" 
+                            size={16} 
+                            color={abaAtiva === "despesas" ? "#227dc3" : "#8D8B84"} 
+                        />
+                        <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
+                            Despesas ({despesas.length})
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={[styles.abaItem, abaAtiva === "cobrancas" && styles.abaItemAtiva]}
+                        onPress={() => setAbaAtiva("cobrancas")}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons 
+                            name="people-outline" 
+                            size={16} 
+                            color={abaAtiva === "cobrancas" ? "#227dc3" : "#8D8B84"} 
+                        />
+                        <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
+                            Cobranças ({cobrancas.length})
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Chips de Filtro */}
+                <View style={styles.filtrosLinha}>
+                    <TouchableOpacity 
+                        style={[styles.chip, filtroStatus === "todos" && styles.chipAtivo]}
+                        onPress={() => setFiltroStatus("todos")}
+                    >
+                        <Text style={[styles.chipTexto, filtroStatus === "todos" && styles.chipTextoAtivo]}>
+                            Todos
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={[styles.chip, filtroStatus === "pendentes" && styles.chipAtivo]}
+                        onPress={() => setFiltroStatus("pendentes")}
+                    >
+                        <Text style={[styles.chipTexto, filtroStatus === "pendentes" && styles.chipTextoAtivo]}>
+                            Pendentes
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={[styles.chip, filtroStatus === "pagos" && styles.chipAtivo]}
+                        onPress={() => setFiltroStatus("pagos")}
+                    >
+                        <Text style={[styles.chipTexto, filtroStatus === "pagos" && styles.chipTextoAtivo]}>
+                            Pagos
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Conteúdo Aba Despesas */}
+                {abaAtiva === "despesas" && (
+                    <View style={styles.cardLista}>
+                        <Text style={styles.listaTitulo}>Contas a Pagar do Condomínio</Text>
+                        
+                        {despesasFiltradas.length === 0 ? (
+                            <View style={styles.estadoVazio}>
+                                <Ionicons name="receipt-outline" size={36} color="#CADCEC" />
+                                <Text style={styles.estadoVazioTitulo}>Nenhuma despesa para este período</Text>
+                                <Text style={styles.estadoVazioSub}>
+                                    Toque em "Nova Despesa" acima para lançar uma nova conta do condomínio.
+                                </Text>
+                            </View>
+                        ) : (
+                            despesasFiltradas.map((item, index) => {
+                                const isPago = item.status === "pago";
+                                const iconeNome = obterIconeCategoria(item.categoria_nome);
+
+                                return (
+                                    <TouchableOpacity 
+                                        key={item.id} 
+                                        style={[
+                                            styles.itemLinha, 
+                                            index === 0 && { borderTopWidth: 0 }
+                                        ]}
+                                        activeOpacity={isPago ? 1 : 0.7}
+                                        onPress={() => confirmarPagamentoDespesa(item)}
+                                    >
+                                        <View style={styles.itemIconeContainer}>
+                                            <Ionicons name={iconeNome} size={20} color="#227dc3" />
+                                        </View>
+
+                                        <View style={styles.itemInfo}>
+                                            <Text style={styles.itemTitulo} numberOfLines={1}>{item.descricao}</Text>
+                                            <Text style={styles.itemSubtitulo}>
+                                                {item.categoria_nome} • Vence {formatarDataIso(item.data_vencimento)}
+                                            </Text>
+                                        </View>
+
+                                        <View style={styles.itemValorContainer}>
+                                            <Text style={styles.itemValor}>{formatarMoeda(item.valor)}</Text>
+                                            <View style={[
+                                                styles.statusBadge, 
+                                                { backgroundColor: isPago ? "#E8F5E9" : "#F5EEDE" }
+                                            ]}>
+                                                <Text style={[
+                                                    styles.statusBadgeTexto, 
+                                                    { color: isPago ? "#2E7D32" : "#A97A2A" }
+                                                ]}>
+                                                    {isPago ? "Pago" : "A Pagar"}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    </TouchableOpacity>
+                                );
+                            })
+                        )}
+                    </View>
+                )}
+
+                {/* Conteúdo Aba Cobranças */}
+                {abaAtiva === "cobrancas" && (
+                    <View style={styles.cardLista}>
+                        <Text style={styles.listaTitulo}>Taxas das Unidades / Moradores</Text>
+                        
+                        {cobrancasFiltradas.length === 0 ? (
+                            <View style={styles.estadoVazio}>
+                                <Ionicons name="people-outline" size={36} color="#CADCEC" />
+                                <Text style={styles.estadoVazioTitulo}>Nenhuma cobrança encontrada</Text>
+                                <Text style={styles.estadoVazioSub}>
+                                    Não há cobranças registradas para este período ou filtro.
+                                </Text>
+                            </View>
+                        ) : (
+                            cobrancasFiltradas.map((item, index) => {
+                                const isPago = item.status === "pago";
+                                const isAtrasado = item.status === "atrasado";
+
+                                let badgeBg = "#E8F5E9";
+                                let badgeColor = "#2E7D32";
+                                let statusNome = "Pago";
+
+                                if (isAtrasado) {
+                                    badgeBg = "#FCE8E8";
+                                    badgeColor = "#B44D4D";
+                                    statusNome = "Atrasado";
+                                } else if (!isPago) {
+                                    badgeBg = "#F5EEDE";
+                                    badgeColor = "#A97A2A";
+                                    statusNome = "Pendente";
+                                }
+
+                                return (
+                                    <TouchableOpacity 
+                                        key={item.id} 
+                                        style={[
+                                            styles.itemLinha, 
+                                            index === 0 && { borderTopWidth: 0 }
+                                        ]}
+                                        activeOpacity={isPago ? 1 : 0.7}
+                                        onPress={() => confirmarPagamentoCobranca(item)}
+                                    >
+                                        <View style={[styles.itemIconeContainer, { backgroundColor: "#EBF3FA" }]}>
+                                            <Ionicons name="home-outline" size={18} color="#227dc3" />
+                                        </View>
+
+                                        <View style={styles.itemInfo}>
+                                            <Text style={styles.itemTitulo}>
+                                                Unid. {item.unidade} - {item.bloco}
+                                            </Text>
+                                            <Text style={styles.itemSubtitulo}>{item.morador}</Text>
+                                        </View>
+
+                                        <View style={styles.itemValorContainer}>
+                                            <Text style={styles.itemValor}>{formatarMoeda(item.valor)}</Text>
+                                            <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
+                                                <Text style={[styles.statusBadgeTexto, { color: badgeColor }]}>
+                                                    {statusNome}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    </TouchableOpacity>
+                                );
+                            })
+                        )}
+                    </View>
+                )}
+            </ScrollView>
+
+            {/* Modal de Nova Despesa */}
+            {usuario?.condominioId && (
+                <ModalNovaDespesa
+                    visivel={modalNovaDespesaVisivel}
+                    onFechar={() => setModalNovaDespesaVisivel(false)}
+                    onCadastrada={() => carregarDadosFinanceiros(true)}
+                    condominioId={usuario.condominioId}
+                    categorias={categorias}
+                />
             )}
-        </ScrollView>
+        </>
     );
 }
 
@@ -322,6 +538,16 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: "#F7F9FC",
+    },
+    loadingCenter: {
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 12,
+    },
+    loadingTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 14,
+        color: "#8D8B84",
     },
     conteudo: {
         padding: 16,
@@ -354,7 +580,7 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         paddingHorizontal: 10,
         paddingVertical: 6,
-        gap: 4,
+        gap: 6,
     },
     mesTexto: {
         fontFamily: "Inter_600SemiBold",
@@ -623,5 +849,24 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
         fontSize: 10.5,
         fontWeight: "600",
+    },
+    estadoVazio: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 32,
+        gap: 8,
+    },
+    estadoVazioTitulo: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 14,
+        color: "#2B2B29",
+        marginTop: 4,
+    },
+    estadoVazioSub: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 12,
+        color: "#8D8B84",
+        textAlign: "center",
+        paddingHorizontal: 20,
     },
 });
