@@ -48,6 +48,7 @@ export default function Cadastrar() {
         } catch (e: any) {
             console.log("ERRO NO CADASTRO:", e)
             setErro(e.message)
+            
         } finally {
             setCarregando(false)
         }

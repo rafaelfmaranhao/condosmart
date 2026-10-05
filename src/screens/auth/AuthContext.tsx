@@ -5,7 +5,6 @@ interface UserData{
     usuarioId: string;
     condominioId: string;
     nome: string;
-
 }
 
 interface AuthContextData {
@@ -41,6 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const login = async (dadosLogin: UserData) => {
         setUsuario(dadosLogin);
         await AsyncStorage.setItem('@app_condominio:user', JSON.stringify(dadosLogin));
+        
     };
 
     

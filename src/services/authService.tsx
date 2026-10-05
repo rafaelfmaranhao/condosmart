@@ -5,10 +5,12 @@ export async function login(
     senha:string
 ){
     try{
+        
         const response = await api.post('/auth/login', {
             email,
             senha
         })
+        
         const {access_token,refresh_token} = response.data;
         await salvarTokens(access_token, refresh_token);
 

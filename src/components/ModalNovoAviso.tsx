@@ -6,29 +6,58 @@ import {
     TextInput,
     ScrollView,
     StyleSheet,
-    TouchableOpacity
+    TouchableOpacity,
+    Alert
 
  } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets} from "react-native-safe-area-context";
+import { criarAviso } from "@/services/avisoService";
 
 interface ModalAvisoComponentProps {
-    visivel : boolean,
-    onFechar: ()=> void,
-    onPublicar: (titulo: string, conteudo: string, destinatarios: string) => void;
-
+    visivel : boolean;
+    condominioId: string;
+    onFechar: ()=> void;
+    onSucesso: ()=> void;
 }
-export default function ModalAvisoComponent({ visivel, onFechar, onPublicar }: ModalAvisoComponentProps){
+export default function ModalAvisoComponent({ visivel,condominioId, onFechar, onSucesso }: ModalAvisoComponentProps){
     const insets = useSafeAreaInsets();
 
     const [titulo, setTitulo] = useState('');
     const [conteudo, setConteudo] = useState('');
+    const [carregando, setCarregando] = useState(false)
     const destinatarios = 'Todos os moradores';
 
-    function handlePublicarAviso(){
-        onPublicar(titulo, conteudo, destinatarios);
-        setTitulo('')
-        setConteudo('')
+    async function handlePublicarAviso(){
+        if (!condominioId || condominioId === 'undefined') {
+            Alert.alert('Sessão Inválida', 'Não foi possível identificar o condomínio. Por favor, faça logout e entre novamente.');
+            return;
+        }
+        if(!titulo.trim() || !conteudo.trim()){
+            Alert.alert('Campos obrigatórios', 'Por favor, preencha o título e o conteúdo do aviso.')
+            return;
+        }
+        try{
+            console.log("Cadastrando aviso para condominio_id:", condominioId);
+            setCarregando(true);
+            await criarAviso({
+                titulo, 
+                conteudo,
+                condominio_id: condominioId,
+                prioridade: 'normal'
+            })
+
+            setTitulo("");
+            setConteudo('');
+            if(onSucesso) onSucesso();
+            if(onFechar) onFechar();
+            
+            
+        }catch(error: any){
+            Alert.alert("Erro", error.message || 'Não foi possível publicar o aviso')
+        }finally{
+            setCarregando(false)
+        }
     }
     return(
         <Modal

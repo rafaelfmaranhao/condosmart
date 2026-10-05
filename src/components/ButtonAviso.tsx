@@ -8,33 +8,24 @@ import {
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { useState } from "react";
-import ModalAvisoComponent from "./ModalNovoAviso";
 
-export function ButtonAviso(){
-    const [modalVisivel, setModalVisivel] = useState(false);
-
-    function handlePublicarAviso(titulo: string, conteudo: string, destinatarios: string) {
-        console.log('Publicando:', { titulo, conteudo, destinatarios });
-        // aqui entra a chamada pro backend, mais pra frente
-        setModalVisivel(false);
-    }
-
+interface ButtonAvisoProps {
+    onPress: () => void;
+}  
+export function ButtonAviso({onPress}: ButtonAvisoProps ){
+ 
+     
     return(
         <View>
             <TouchableOpacity 
                 style={styles.botaoNovoAviso}
-                onPress={()=>setModalVisivel(true)}
+                onPress={onPress}
             >
             <Ionicons name="add" size={16} color="#FFFFFF"/>
             <Text style={styles.botaoNovoAvisoTexto}>
                 Novo aviso
             </Text>
             </TouchableOpacity>
-            <ModalAvisoComponent
-            visivel={modalVisivel}
-            onFechar={() => setModalVisivel(false)}
-            onPublicar={handlePublicarAviso}
-             />
         </View>
         
     )

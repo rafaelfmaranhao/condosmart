@@ -24,6 +24,7 @@ export default function CriarCondominio(){
     const [erro, setErro] = useState("");
 
     async function handleCriar(){
+        console.log('CONTEUDO DO USUARIO:', usuario)
         if(!nome || !endereco){
             setErro('Nome e endereço são obrigatórios');
             return
@@ -62,7 +63,7 @@ export default function CriarCondominio(){
                     style={styles.input}
                     placeholder="Ex.: Residencial Jardim das Flores"
                     placeholderTextColor="#9C9A94"
-                    value="nome"
+                    value={nome}
                     onChangeText={setNome}
                 />
 

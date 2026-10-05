@@ -6,7 +6,8 @@ import {
     ScrollView,
     TouchableOpacity,
     StyleSheet,
-    ActivityIndicator
+    ActivityIndicator,
+    Alert
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +17,11 @@ import { getDashboardData, DashboardData } from "@/services/dashboardsindico";
 import { useState } from "react";
 import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { listarAviso, Aviso } from "@/services/avisoService";
+import ModalAvisoComponent from "@/components/ModalNovoAviso";
+import { deletarAviso } from "@/services/avisoService";
+
+
 
 const chamadosRecentes = [
     {id: 1, titulo: 'Elevador Bloco A com ruido', prioridade: 'Alta'},
@@ -38,18 +44,59 @@ const datalimpa = dataFormatada.replace('-feira', '')
 
 
 export function SindicoDashboard(){
+    
     const insets = useSafeAreaInsets();
     const {usuario} = useAuth()
-
+    const [avisos, setAvisos] = useState<Aviso[]>([]);
+    const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false);
     const [dados, setDados] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
+    async function carregarAvisos() {
+        if (!usuario?.condominioId) return;
+        try {
+            const lista = await listarAviso(usuario.condominioId);
+            setAvisos(lista);
+        } catch (e) {
+            console.error('Erro ao buscar avisos no backend:', e);
+        }
+    }
+    function handleSelecionarAviso(aviso: Aviso){
+    Alert.alert(
+        aviso.titulo,
+        `${aviso.conteudo}\n\nPublicado em: ${aviso.criado_em || 'Data indisponível'}`,
+        [
+            {text: 'Fechar', style: 'cancel'},
+            {
+                text: 'Deletar',
+                style: 'destructive',
+                onPress: ()=> confirmarExclusao(aviso.id)
+            }
+        ]
+    )
+}
+    async function confirmarExclusao(id: string){
+        try{
+            await deletarAviso(id)
+            Alert.alert('Sucesso', 'Aviso apagado com sucesso.')
+            carregarAvisos()
+        }catch(error:any){
+            Alert.alert('Erro', error.message)
+        }
+    }
     useEffect(()=>{
         async function carregarDashboard(){
-            if (!usuario?.condominioId || !usuario?.usuarioId) return;
+            if (!usuario?.condominioId || !usuario?.usuarioId){
+                console.log("Condomínio ID ainda não está pronto...");
+                return;
+            }
             try{
-                const res = await await getDashboardData(usuario.condominioId, usuario.usuarioId);
-                setDados(res)
+                setLoading(true);
+                const [resDashboard] = await Promise.all([
+                    getDashboardData(usuario.condominioId, usuario.usuarioId),
+                    carregarAvisos()
+                ]);
+                setDados(resDashboard);
             }catch(e){
                 console.error('Erro ao buscar métricas do dashboard', e)
             }finally{
@@ -57,7 +104,7 @@ export function SindicoDashboard(){
             }
         }
         carregarDashboard()
-    }, [usuario]);
+    }, [usuario?.condominioId, usuario?.usuarioId]);
 
     if(loading){
         return (
@@ -80,7 +127,7 @@ export function SindicoDashboard(){
                         {dados?.condominio.nome ?? 'Condominio'}
                     </Text>
                 </View>
-                <ButtonAviso />
+                <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
 
             </View>
             <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
@@ -177,8 +224,16 @@ export function SindicoDashboard(){
                 })}
 
             </View>
-            <AvisosCard />
+            <AvisosCard avisos={avisos} onSelecionarAviso={handleSelecionarAviso}/>
             
+            {usuario?.condominioId && (
+                <ModalAvisoComponent
+                    visivel={modalAvisoVisivel}
+                    condominioId={usuario.condominioId as string}
+                    onFechar={() => setModalAvisoVisivel(false)}
+                    onSucesso={()=>carregarAvisos()} // Atualiza a lista na hora que criar um aviso!
+                />
+            )}
         </ScrollView>
     )
 }

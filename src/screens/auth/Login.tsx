@@ -10,7 +10,7 @@ import {
   ScrollView
 
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState, } from "react";
 import { useRouter } from "expo-router";
 import { login } from "@/services/authService";
 import { salvarTokens } from "@/services/authStorage";
@@ -37,20 +37,29 @@ export default function Login() {
     setCarregando(true)
 
     try {
+
       const response = await login(id, senha);
       await salvarTokens(response.access_token, response.refresh_token);
       const condominios = await listarCondominios();
+      const temCondominio = condominios.length > 0;
+      const idCondominioEncontrado = (temCondominio && (condominios[0].id || (condominios[0] as any).condominio_id)) ||
+      (response.usuario as any)?.condominio_id ||
+      response.usuario?.condominioId ||
+      '';
+      await salvarSessao({
+        usuarioId: response.usuario.id, 
+        condominioId: idCondominioEncontrado,
+        nome: response.nome || 'Síndico'
+      });
 
       if(condominios.length === 0){
-        router.navigate('/auth/condominio')
+
+        router.navigate('/auth/condominio');
+
       }else{
-          await salvarSessao({
-            usuarioId: response.usuario_id, 
-            condominioId: condominios[0].id, 
-            nome: response.nome || 'Síndico'
-          });
 
           router.navigate('/sindico/inicio');
+
         }
     } catch (e: any) {
       setErro(e.message || 'Id ou senha invalido, tente novamente.')

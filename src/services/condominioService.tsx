@@ -19,13 +19,15 @@ export async function listarCondominios(): Promise<Condominio[]>{
     }
 }
 
-export async function cadastrarCondominio(usuarioId: string, nome: string, endereco: string, cnpj?: string):  Promise<Condominio[]>{
+export async function cadastrarCondominio(usuarioId: string, nome: string, endereco: string, cnpj?: string):  Promise<Condominio>{
     try{
-        const response = await api.post('/condominio/listar', {usuario_id: usuarioId, nome, endereco, cnpj });
+        const response = await api.post('/condominio/cadastrar', {usuario_id: usuarioId, nome, endereco, cnpj });
         return response.data;
     }catch(error:any){
         if(error.response){
+            
             throw new Error(error.response.data.erro  || 'Erro: Não possivel realizar o cadastro do condominio')
+            
         }
         throw new Error('Não foi possivel conectar a servidor')
     }

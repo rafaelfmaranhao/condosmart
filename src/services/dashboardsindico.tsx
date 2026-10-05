@@ -19,7 +19,10 @@ export interface DashboardData {
     };
 }
 export async function getDashboardData(condominioId: string, usuarioId: string) {
-    const response = await api.get<DashboardData>('/dashboard', {
+    if (!condominioId || !usuarioId) {
+        throw new Error("Parâmetros 'condominioId' e 'usuarioId' são obrigatórios.");
+    }
+    const response = await api.get<DashboardData>(`/condominio/${condominioId}/dashboard`, {
         params: {
             condominio_id: condominioId,
             usuario_id: usuarioId

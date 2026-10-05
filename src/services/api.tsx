@@ -20,7 +20,7 @@ const api = axios.create({
     baseURL: apiUrl,
     timeout: 10000
 })
-//Request 
+ 
 api.interceptors.request.use(
     async (config) => {
 
@@ -37,12 +37,12 @@ api.interceptors.request.use(
         return Promise.reject(erro)
     }
 )
-//Response
+
 api.interceptors.response.use((response) => {
     return response
 },
     async (error) => {
-        // Só trata erro 401
+       
         if (error.response?.status !== 401) {
             return Promise.reject(error)
         }
