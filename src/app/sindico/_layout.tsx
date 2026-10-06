@@ -14,7 +14,7 @@ export default function SindicoLayout() {
       <Tabs.Screen name="inicio" options={{ title: 'Inicio', tabBarIcon: ({color, size})=>(
         <Ionicons name='home-outline' size={size} color={color}/>
       )}} />
-      <Tabs.Screen name="finaceiro" options={{ title: 'Financeiro', tabBarIcon: ({color, size})=>(
+      <Tabs.Screen name="financeiro" options={{ title: 'Financeiro', tabBarIcon: ({color, size})=>(
         <Ionicons name='receipt-outline' size={size} color={color}/>
       ) }} />
       <Tabs.Screen name="reservas" options={{ title: 'Reservas', tabBarIcon: ({color, size})=>(
