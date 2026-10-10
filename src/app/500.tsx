@@ -17,7 +17,7 @@ export default function OfflineScreen() {
     const [testando, setTestando] = useState(false);
     const [mensagemErro, setMensagemErro] = useState("");
 
-    async function handleTentarNovamente() {
+    async function tentarNovamente() {
         setTestando(true);
         setMensagemErro("");
 
@@ -65,7 +65,7 @@ export default function OfflineScreen() {
             <View style={styles.rodape}>
                 <TouchableOpacity 
                     style={[styles.botaoRecarregar, testando && styles.botaoDesabilitado]} 
-                    onPress={handleTentarNovamente}
+                    onPress={tentarNovamente}
                     disabled={testando}
                     activeOpacity={0.8}
                 >

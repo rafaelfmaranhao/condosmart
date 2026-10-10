@@ -19,14 +19,14 @@ export default function TabLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontesCarregadas])
-  
+
   if (!fontesCarregadas) {
     return null;
   }
 
   return (
     <AuthProvider>
-      <Stack />
+      <Stack screenOptions={{ headerShown: false }} />
     </AuthProvider>
   );
 }

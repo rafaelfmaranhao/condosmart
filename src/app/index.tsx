@@ -19,7 +19,7 @@ export default function HomeScreen() {
   }
 
   if (status === 'offline') {
-    return <Redirect href='/404' />;
+    return <Redirect href='/500' />;
   }
 
   return status === 'autenticado' ? <Redirect href='/sindico/inicio' /> : <Redirect href='/auth/login' />;
