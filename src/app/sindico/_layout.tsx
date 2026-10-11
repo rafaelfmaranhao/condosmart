@@ -4,8 +4,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 
 export default function SindicoLayout() {
   const { width } = useWindowDimensions();
-  // Espaço vazio nas laterais apenas no desktop (web); mobile não é afetado
-  const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.1 : 0;
+  const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.11 : 0;
 
   return (
     <Tabs
