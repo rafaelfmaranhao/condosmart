@@ -1,13 +1,23 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Platform, useWindowDimensions } from 'react-native';
 
 export default function SindicoLayout() {
+  const { width } = useWindowDimensions();
+  // Espaço vazio nas laterais apenas no desktop (web); mobile não é afetado
+  const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.1 : 0;
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneStyle: {
+          paddingHorizontal: espacoLateral,
+          backgroundColor: '#F7F9FC',
+        },
         tabBarStyle: {
           height: 80,
+          paddingHorizontal: espacoLateral,
         },
       }}
     >

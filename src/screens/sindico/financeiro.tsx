@@ -315,7 +315,7 @@ export function FinancasSindico() {
                         onPress={() => setModalNovaDespesaVisivel(true)}
                     >
                         <Ionicons name="add" size={18} color="#FFFFFF" />
-                        <Text style={styles.botaoPrincipalTexto}>Nova Despesa</Text>
+                        <Text style={styles.botaoPrincipalTexto}>Lançar Despesa</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity 
@@ -341,7 +341,7 @@ export function FinancasSindico() {
                             color={abaAtiva === "despesas" ? "#227dc3" : "#8D8B84"} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
-                            Despesas ({despesas.length})
+                            Contas a Pagar (Despesas) ({despesas.length})
                         </Text>
                     </TouchableOpacity>
 
@@ -356,7 +356,7 @@ export function FinancasSindico() {
                             color={abaAtiva === "cobrancas" ? "#227dc3" : "#8D8B84"} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
-                            Cobranças ({cobrancas.length})
+                            Contas a Receber (Cobranças) ({cobrancas.length})
                         </Text>
                     </TouchableOpacity>
                 </View>

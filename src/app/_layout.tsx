@@ -1,3 +1,4 @@
+import '@/global.css';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import { AuthProvider } from '@/screens/auth/AuthContext';
