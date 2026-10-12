@@ -119,20 +119,16 @@ export function SindicoDashboard(){
         <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 16}]}>
             
             <View style={styles.header}>
-                <View>
-                    <Text>
-                        <Text style={styles.titulo}>
-                            Olá, {dados?.sindico_nome ?? 'Síndico'}  
-                        </Text>
-                        <Text style={styles.subtitulo}>
-                            {dados?.condominio.nome ?? 'Condominio'}
-                        </Text>
-                        
+                <View style={styles.headerInfo}>
+                    <Text style={styles.titulo} numberOfLines={1}>
+                        Olá, {dados?.sindico_nome ?? 'Síndico'}  
+                    </Text>            
+                    <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
+                        {dados?.condominio.nome ?? 'Condominio'}
                     </Text>
                     <Text style={styles.dateText}>{datalimpa}</Text>                    
                 </View>
                 <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
-
             </View>
             <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
                 <Text style={styles.kpiLabel}>
@@ -298,17 +294,21 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         marginBottom: 16,
+        gap: 12,
+    },
+    headerInfo: {
+        flex: 1,
+        minWidth: 0,
     },
     titulo: {
         fontFamily: 'Inter_700Bold',
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: '800',
         color: '#2B2B29',
-        marginRight: 20
     },
     subtitulo: {
         fontFamily: 'Inter_600SemiBold',
-        fontSize: 19,
+        fontSize: 16,
         fontWeight: '700',
         color: '#8D8B84',
     },

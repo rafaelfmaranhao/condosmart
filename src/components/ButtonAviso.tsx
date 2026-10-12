@@ -1,47 +1,39 @@
 import { 
-    View,
     TouchableOpacity,
     Text,
-    StyleSheet,
-    Modal,
-    Pressable
-} from "react-native"
-import { Ionicons } from "@expo/vector-icons"
-import { useState } from "react";
+    StyleSheet
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 interface ButtonAvisoProps {
     onPress: () => void;
 }  
 export function ButtonAviso({onPress}: ButtonAvisoProps ){
- 
-     
     return(
-        <View>
-            <TouchableOpacity 
-                style={styles.botaoNovoAviso}
-                onPress={onPress}
-            >
+        <TouchableOpacity 
+            style={styles.botaoNovoAviso}
+            onPress={onPress}
+            activeOpacity={0.8}
+        >
             <Ionicons name="add" size={16} color="#FFFFFF"/>
             <Text style={styles.botaoNovoAvisoTexto}>
                 Novo aviso
             </Text>
-            </TouchableOpacity>
-        </View>
-        
+        </TouchableOpacity>
     )
 }
 const styles = StyleSheet.create({
     botaoNovoAviso: {
-        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
+        gap: 5,
         backgroundColor: '#227dc3',
         borderRadius: 8,
-        paddingVertical: 14,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
         elevation: 2,
-        width: 150,
-        justifyContent: 'center'
+        justifyContent: 'center',
+        flexShrink: 0,
     },
     botaoNovoAvisoTexto: {
         color: '#FFFFFF',
