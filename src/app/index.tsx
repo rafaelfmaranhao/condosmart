@@ -1,8 +1,10 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { verificarAuth, AuthStatus } from '@/services/authService';
+import { useAuth } from '@/screens/auth/AuthContext';
 
 export default function HomeScreen() {
+  const { usuario, loadingAuth } = useAuth();
   const [status, setStatus] = useState<AuthStatus | null>(null);
 
   useEffect(() => {
@@ -14,7 +16,7 @@ export default function HomeScreen() {
     checarToken();
   }, []);
 
-  if (status === null) {
+  if (status === null || loadingAuth) {
     return null;
   }
 
@@ -22,5 +24,17 @@ export default function HomeScreen() {
     return <Redirect href='/500' />;
   }
 
-  return status === 'autenticado' ? <Redirect href='/sindico/inicio' /> : <Redirect href='/auth/login' />;
+  if (status === 'deslogado') {
+    return <Redirect href='/auth/login' />;
+  }
+
+  if (!usuario?.condominioId) {
+    return <Redirect href='/auth/condominio' />;
+  }
+
+  if (usuario.papel === 'morador') {
+    return <Redirect href='/morador/inicio' />;
+  }
+
+  return <Redirect href='/sindico/inicio' />;
 }
