@@ -1,5 +1,4 @@
-import { useState } from "react";
-
+import { useState, useEffect } from "react";
 import {
     View,
     Text,
@@ -13,22 +12,46 @@ import {
 import { useRouter } from "expo-router";
 import { useAuth } from "./AuthContext";
 import { cadastrarCondominio } from "@/services/condominioService";
+import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
 
-export default function CriarCondominio(){
+export default function CriarCondominio() {
     const router = useRouter();
-    const {usuario} = useAuth()
+    const { usuario, atualizarSessao, loadingAuth } = useAuth();
     const [nome, setNome] = useState("");
     const [endereco, setEndereco] = useState("");
     const [cnpj, setCnpj] = useState("");
-    const [carregado, setCarregando] = useState(false);
+    const [carregando, setCarregando] = useState(false);
     const [erro, setErro] = useState("");
 
-    async function handleCriar(){
-        console.log('CONTEUDO DO USUARIO:', usuario)
-        if(!nome || !endereco){
-            setErro('Nome e endereço são obrigatórios');
-            return
+    useEffect(() => {
+        if (!loadingAuth && !usuario) {
+            router.replace('/auth/login');
         }
+    }, [usuario, loadingAuth]);
+
+    if (loadingAuth) {
+        return (
+            <View style={styles.container}>
+                <ActivityIndicator size="large" color="#3A5A8C" />
+            </View>
+        );
+    }
+
+    if (!usuario) {
+        return null;
+    }
+
+    async function handleCriar() {
+        if (!nome.trim() || !endereco.trim()) {
+            setErro('Nome e endereço são obrigatórios');
+            return;
+        }
+
+        if (cnpj.trim() && !validarTamanhoCNPJ(cnpj.trim())) {
+            setErro('O CNPJ deve ter 14 dígitos (tamanho de CNPJ real).');
+            return;
+        }
+        
         if (!usuario?.usuarioId) {
             setErro('Utilizador não autenticado');
             return;
@@ -36,22 +59,44 @@ export default function CriarCondominio(){
         setErro("");
         setCarregando(true);
 
-        try{
-            await cadastrarCondominio(usuario.usuarioId,nome, endereco, cnpj || undefined);
+        try {
+            const novoCondo = await cadastrarCondominio(
+                usuario.usuarioId,
+                nome.trim(),
+                endereco.trim(),
+                cnpj.trim() || undefined
+            );
+
+            await atualizarSessao({
+                condominioId: novoCondo.id,
+                condominioNome: novoCondo.nome,
+                papel: 'sindico',
+                vinculos: [
+                    ...(usuario.vinculos || []),
+                    {
+                        condominio_id: novoCondo.id,
+                        condominio_nome: novoCondo.nome,
+                        papel: 'sindico',
+                        tipo: 'condominio'
+                    }
+                ]
+            });
+
             router.replace('/sindico/inicio');
-        }catch(erro: any){
-            setErro(erro.message || 'Não foi possivel criar o condominio' );
-        }finally{
-            setCarregando(false)
+        } catch (erro: any) {
+            setErro(erro.message || 'Não foi possível criar o condomínio');
+        } finally {
+            setCarregando(false);
         }
     }
-    return(
+
+    return (
         <KeyboardAvoidingView
-            style={styles.card}
-            behavior={Platform.OS == 'ios'? 'padding': undefined}
+            style={styles.container}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
             <View style={styles.card}>
-                <Text style={styles.titulo}>Vamos cadastrar seu condominio</Text>
+                <Text style={styles.titulo}>Vamos cadastrar seu condomínio</Text>
                 <Text style={styles.subtitulo}>
                     Você ainda não está vinculado a nenhum condomínio.
                     Preencha os dados abaixo para criar o seu - você será
@@ -81,86 +126,91 @@ export default function CriarCondominio(){
                     style={styles.input}
                     placeholder="00.000.000/0000-00"
                     placeholderTextColor="#9C9A94"
+                    keyboardType="numeric"
+                    maxLength={18}
                     value={cnpj}
-                    onChangeText={setCnpj}
+                    onChangeText={(txt) => setCnpj(formatarCNPJ(txt))}
                 />
-                {erro? <Text style={styles.erro}>{erro}</Text> : null}
+                {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
                 <TouchableOpacity
-                    style={styles.botao}
+                    style={[styles.botao, carregando && { opacity: 0.7 }]}
                     onPress={handleCriar}
-                    disabled={carregado}
+                    disabled={carregando}
+                    activeOpacity={0.8}
                 >
-                    {carregado? (
+                    {carregando ? (
                         <ActivityIndicator color='#ffffff' />
-                    ): (
-                        <Text>Criar condominio</Text>
+                    ) : (
+                        <Text style={styles.botaoTexto}>Criar condomínio</Text>
                     )}
                 </TouchableOpacity>
             </View>
         </KeyboardAvoidingView>
     );
 }
+
 const styles = StyleSheet.create({
-container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FAFAF8',
-    padding: 24,
-},
-card: {
-    width: '100%',
-    maxWidth: 340,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E0DA',
-},
-titulo: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#2B2B29',
-    marginBottom: 8,
-},
-subtitulo: {
-    fontSize: 12.5,
-    color: '#8D8B84',
-    marginBottom: 20,
-    lineHeight: 18,
-},
-label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#2B2B29',
-    marginBottom: 6,
-},
-input: {
-    borderWidth: 1,
-    borderColor: '#E2E0DA',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#2B2B29',
-    marginBottom: 14,
-},
-erro: {
-    color: '#B44D4D',
-    fontSize: 12,
-    marginBottom: 10,
-},
-botao: {
-    backgroundColor: '#3A5A8C',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 6,
-},
-botaoTexto: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 14,
-},
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#FAFAF8',
+        padding: 24,
+    },
+    card: {
+        width: '100%',
+        maxWidth: 340,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        padding: 24,
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+    },
+    titulo: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#2B2B29',
+        marginBottom: 8,
+    },
+    subtitulo: {
+        fontSize: 12.5,
+        color: '#8D8B84',
+        marginBottom: 20,
+        lineHeight: 18,
+    },
+    label: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#2B2B29',
+        marginBottom: 6,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 14,
+        color: '#2B2B29',
+        marginBottom: 14,
+    },
+    erro: {
+        color: '#B44D4D',
+        fontSize: 12,
+        marginBottom: 10,
+    },
+    botao: {
+        backgroundColor: '#3A5A8C',
+        borderRadius: 8,
+        paddingVertical: 12,
+        alignItems: 'center',
+        marginTop: 6,
+        ...(Platform.OS === 'web' ? { cursor: 'pointer' as any } : {}),
+    },
+    botaoTexto: {
+        color: '#FFFFFF',
+        fontWeight: '600',
+        fontSize: 14,
+    },
 });
