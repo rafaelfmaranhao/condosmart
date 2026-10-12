@@ -341,7 +341,7 @@ export function FinancasSindico() {
                             color={abaAtiva === "despesas" ? "#227dc3" : "#8D8B84"} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
-                            Contas a Pagar (Despesas) ({despesas.length})
+                            Contas a Pagar ({despesas.length})
                         </Text>
                     </TouchableOpacity>
 
@@ -356,7 +356,7 @@ export function FinancasSindico() {
                             color={abaAtiva === "cobrancas" ? "#227dc3" : "#8D8B84"} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
-                            Contas a Receber (Cobranças) ({cobrancas.length})
+                            Contas a Receber ({cobrancas.length})
                         </Text>
                     </TouchableOpacity>
                 </View>

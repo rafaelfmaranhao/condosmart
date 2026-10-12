@@ -12,9 +12,8 @@ import {
 } from "react-native";
 import { useState, } from "react";
 import { useRouter } from "expo-router";
-import { login } from "@/services/authService";
+import { login, getPerfil } from "@/services/authService";
 import { salvarTokens } from "@/services/authStorage";
-import { listarCondominios } from "@/services/condominioService";
 import { useAuth } from "./AuthContext";
 
 
@@ -37,30 +36,37 @@ export default function Login() {
     setCarregando(true)
 
     try {
-
       const response = await login(id, senha);
       await salvarTokens(response.access_token, response.refresh_token);
-      const condominios = await listarCondominios();
-      const temCondominio = condominios.length > 0;
-      const idCondominioEncontrado = (temCondominio && (condominios[0].id || (condominios[0] as any).condominio_id)) ||
-      (response.usuario as any)?.condominio_id ||
-      response.usuario?.condominioId ||
-      '';
+
+      const perfil = await getPerfil();
+      const vinculos = perfil.vinculos || [];
+
+      const vinculoAtivo = 
+        vinculos.find(v => v.papel === 'sindico' || v.papel === 'administrador') || 
+        vinculos[0];
+
+      const condominioIdAtivo = vinculoAtivo?.condominio_id || '';
+      const condominioNomeAtivo = vinculoAtivo?.condominio_nome || '';
+      const papelAtivo = vinculoAtivo?.papel || '';
+
       await salvarSessao({
-        usuarioId: response.usuario.id, 
-        condominioId: idCondominioEncontrado,
-        nome: response.nome || 'Síndico'
+        usuarioId: perfil.id,
+        condominioId: condominioIdAtivo,
+        condominioNome: condominioNomeAtivo,
+        nome: perfil.nome,
+        email: perfil.email,
+        papel: papelAtivo,
+        vinculos: vinculos
       });
 
-      if(condominios.length === 0){
-
+      if (vinculos.length === 0) {
         router.navigate('/auth/condominio');
-
-      }else{
-
-          router.navigate('/sindico/inicio');
-
-        }
+      } else if (papelAtivo === 'sindico') {
+        router.navigate('/sindico/inicio');
+      } else {
+        router.navigate('/morador/inicio');
+      }
     } catch (e: any) {
       setErro(e.message || 'Id ou senha invalido, tente novamente.')
     } finally {

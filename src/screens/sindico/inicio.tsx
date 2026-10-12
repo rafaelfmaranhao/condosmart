@@ -40,7 +40,8 @@ const dataFormatada = hoje.toLocaleDateString('pt-br',{
     day: "numeric",
     month: 'long'
 })
-const datalimpa = dataFormatada.replace('-feira', '')
+let datalimpa = dataFormatada.replace('-feira', '')
+datalimpa = datalimpa.replace(datalimpa.charAt(0), datalimpa.charAt(0).toUpperCase())
 
 
 export function SindicoDashboard(){
@@ -115,17 +116,20 @@ export function SindicoDashboard(){
     }
     return(
         
-        <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 12}]}>
+        <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 16}]}>
             
             <View style={styles.header}>
                 <View>
-                    <Text style={styles.dateText}>{dataFormatada}</Text>
-                    <Text style={styles.titulo}>
-                        Olá, {dados?.sindico_nome ?? 'Síndico'}
+                    <Text>
+                        <Text style={styles.titulo}>
+                            Olá, {dados?.sindico_nome ?? 'Síndico'}  
+                        </Text>
+                        <Text style={styles.subtitulo}>
+                            {dados?.condominio.nome ?? 'Condominio'}
+                        </Text>
+                        
                     </Text>
-                    <Text style={styles.subtitulo}>
-                        {dados?.condominio.nome ?? 'Condominio'}
-                    </Text>
+                    <Text style={styles.dateText}>{datalimpa}</Text>                    
                 </View>
                 <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
 
@@ -241,6 +245,7 @@ export function SindicoDashboard(){
 const styles = StyleSheet.create({
     dateText:{
         fontFamily: 'Inter_600SemiBold',
+        fontSize: 13,
         color: '#8D8B84'
     }
     ,
@@ -299,20 +304,21 @@ const styles = StyleSheet.create({
         fontSize: 24,
         fontWeight: '800',
         color: '#2B2B29',
+        marginRight: 20
     },
     subtitulo: {
-        fontFamily: 'Inter_400RegularBold',
-        fontSize: 12.5,
+        fontFamily: 'Inter_600SemiBold',
+        fontSize: 19,
+        fontWeight: '700',
         color: '#8D8B84',
-        marginTop: 2,
     },
     
     
     kpiLinha: {
         flexDirection: 'row',
         gap: 8,
+        marginTop: 14,
         marginBottom: 14,
-
     },
     kpiCard: {
         flex: 1,

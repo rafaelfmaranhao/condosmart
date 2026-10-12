@@ -55,20 +55,39 @@ export async function redefinirSenha(email: string, codigo: string, novaSenha: s
     return response.data;
 }
 
-export async function getPerfil() {
+export interface VinculoUsuario {
+    condominio_id: string;
+    condominio_nome: string;
+    papel: 'sindico' | 'porteiro' | 'administrador' | 'proprietario' | 'morador' | string;
+    tipo: 'condominio' | 'unidade';
+    unidade_id?: string;
+    unidade?: string;
+    bloco?: string;
+}
+
+export interface PerfilUsuario {
+    id: string;
+    nome: string;
+    email: string;
+    telefone?: string | null;
+    vinculos: VinculoUsuario[];
+}
+
+export async function getPerfil(): Promise<PerfilUsuario> {
     try {
         const token = await getAccessToken();
 
-        if (!token) return;
+        if (!token) {
+            throw new Error("Token de acesso não encontrado");
+        }
 
-        const perfil = await api.get('/auth/perfil')
-
+        const perfil = await api.get<PerfilUsuario>('/auth/perfil');
         return perfil.data;
     } catch (error: any) {
         if (error.response) {
-            throw new Error(error.response.data.erro || 'Dados indisponíveis')
+            throw new Error(error.response.data.erro || 'Dados indisponíveis');
         }
-        throw new Error("Não foi possível se conectar ao servidor")
+        throw new Error("Não foi possível se conectar ao servidor");
     }
 }
 
