@@ -55,7 +55,7 @@ export interface NovaDespesaPayload {
     categoria_id: string;
     descricao: string;
     valor: number;
-    data_vencimento: string; // formato YYYY-MM-DD
+    data_vencimento: string;
     data_pagamento?: string | null;
 }
 
@@ -63,7 +63,7 @@ export interface NovaCobrancaPayload {
     unidade_id: string;
     categoria_id: string;
     valor: number;
-    data_vencimento: string; // formato YYYY-MM-DD
+    data_vencimento: string;
 }
 
 // 1. Resumo financeiro do mês (saldo, entradas, saídas, inadimplência)

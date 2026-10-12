@@ -45,7 +45,6 @@ export function ModalNovaDespesa({
     const [jaFoiPaga, setJaFoiPaga] = useState(false);
     const [salvando, setSalvando] = useState(false);
 
-    // Seleciona a primeira categoria disponível por padrão se nenhuma estiver selecionada
     const categoriaSelecionada = categoriaId || (categorias.length > 0 ? categorias[0].id : "");
 
     async function handleSalvar() {

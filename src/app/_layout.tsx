@@ -1,5 +1,6 @@
 import '@/global.css';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import Head from 'expo-router/head'
 import { useColorScheme } from 'react-native';
 import { AuthProvider } from '@/screens/auth/AuthContext';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
@@ -26,8 +27,14 @@ export default function TabLayout() {
   }
 
   return (
-    <AuthProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-    </AuthProvider>
+    <>
+      <Head>
+        <title>CondoSmart</title>
+        <meta name="description" content="Sistema de Gestão de Condomínio" />
+      </Head>
+      <AuthProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AuthProvider>
+    </>
   );
 }

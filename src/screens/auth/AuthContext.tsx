@@ -32,7 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } finally {
             setLoadingAuth(false);
         }
-        }
+    }
 
         carregarDadosSalvos();
     }, []);
