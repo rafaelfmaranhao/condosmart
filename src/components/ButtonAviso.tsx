@@ -6,7 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 
 interface ButtonAvisoProps {
-    onPress: () => void;
+    onPress?: () => void;
 }  
 export function ButtonAviso({onPress}: ButtonAvisoProps ){
     return(

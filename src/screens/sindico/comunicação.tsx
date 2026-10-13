@@ -2,50 +2,179 @@ import {
     ScrollView,
     View,
     Text,
-    TouchableOpacity,
-    StyleSheet
+    StyleSheet,
+    ActivityIndicator,
+    RefreshControl
 } from "react-native"
+import { useState, useEffect, useCallback } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ButtonAviso } from "@/components/ButtonAviso"
 import { ButtonEnquete } from "@/components/ButtonEnquete"
-
 import { AvisosCard } from "@/components/CardAvisos"
-import { DocumentCard } from "@/components/DocumentCard"
-
+import { CardEnquetes } from "@/components/CardEnquetes"
+import ModalAvisoComponent from "@/components/ModalNovoAviso"
+import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso"
+import { ModalNovaEnquete } from "@/components/ModalNovaEnquete"
+import { useAuth } from "../auth/AuthContext"
+import { listarAviso, deletarAviso, Aviso } from "@/services/avisoService"
+import { listarEnquetes, votarEnquete, deletarEnquete, EnqueteItem } from "@/services/enqueteService"
 
 export default function ComunicacaoScreen(){
     const insets = useSafeAreaInsets()
-    return(
-        <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop: insets.top + 12}]}>
+    const { usuario } = useAuth()
+    const [avisos, setAvisos] = useState<Aviso[]>([])
+    const [enquetes, setEnquetes] = useState<EnqueteItem[]>([])
+    const [loading, setLoading] = useState<boolean>(true)
+    const [loadingEnquetes, setLoadingEnquetes] = useState<boolean>(true)
+    const [refreshing, setRefreshing] = useState<boolean>(false)
+    const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false)
+    const [modalEnqueteVisivel, setModalEnqueteVisivel] = useState<boolean>(false)
+    const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null)
+
+    async function carregarAvisos() {
+        if (!usuario?.condominioId) {
+            setLoading(false);
+            return;
+        }
+        try {
+            const lista = await listarAviso(usuario.condominioId);
+            setAvisos(lista || []);
+        } catch (e) {
+            console.error('Erro ao buscar avisos no backend:', e);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    async function carregarEnquetes() {
+        if (!usuario?.condominioId) {
+            setLoadingEnquetes(false);
+            return;
+        }
+        try {
+            const lista = await listarEnquetes(usuario.condominioId);
+            setEnquetes(lista || []);
+        } catch (e) {
+            console.error('Erro ao buscar enquetes no backend:', e);
+        } finally {
+            setLoadingEnquetes(false);
+        }
+    }
+
+    useEffect(() => {
+        carregarAvisos();
+        carregarEnquetes();
+    }, [usuario?.condominioId]);
+
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await Promise.all([carregarAvisos(), carregarEnquetes()]);
+        setRefreshing(false);
+    }, [usuario?.condominioId]);
+
+    function handleSelecionarAviso(aviso: Aviso) {
+        setAvisoSelecionado(aviso);
+    }
+
+    async function confirmarExclusaoAviso(id: string) {
+        try {
+            await deletarAviso(id);
+            setAvisoSelecionado(null);
+            await carregarAvisos();
+        } catch (error: any) {
+            console.error('Erro ao apagar aviso:', error);
+            throw error;
+        }
+    }
+
+    async function handleVotarEnquete(enqueteId: string, opcaoId: string) {
+        await votarEnquete(enqueteId, opcaoId);
+        await carregarEnquetes();
+    }
+
+    async function handleDeletarEnquete(enqueteId: string) {
+        await deletarEnquete(enqueteId);
+        await carregarEnquetes();
+    }
+
+    return (
+        <ScrollView 
+            style={styles.container} 
+            contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
+            refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+        >
             <View>
                 <Text style={styles.titulo}>
                     Comunicação
                 </Text>
                 <Text style={styles.subtitulo}>
-                    Avisos, enquetes e documentos
+                    Avisos, enquetes e comunicados
                 </Text>
             </View>
-            <View style={styles.containerButton}>
-                <ButtonAviso/>
-                <ButtonEnquete />
+            <View style={[styles.containerButton, { marginTop: 16, marginBottom: 22 }]}>
+                <ButtonAviso onPress={() => setModalAvisoVisivel(true)} />
+                <ButtonEnquete onPress={() => setModalEnqueteVisivel(true)} />
             </View>
-            <AvisosCard />
-            <DocumentCard />
+            {loading ? (
+                <ActivityIndicator size="small" color="#1769A9" style={{ marginVertical: 16 }} />
+            ) : (
+                <AvisosCard 
+                    avisos={avisos} 
+                    onSelecionarAviso={handleSelecionarAviso}
+                />
+            )}
+
+            {/* Seção de Enquetes e Votações */}
+            <CardEnquetes
+                enquetes={enquetes}
+                loading={loadingEnquetes}
+                onVotar={handleVotarEnquete}
+                onDeletar={handleDeletarEnquete}
+            />
+
+            {/* Modal para criar novo aviso */}
+            {usuario?.condominioId && (
+                <ModalAvisoComponent
+                    visivel={modalAvisoVisivel}
+                    condominioId={usuario.condominioId as string}
+                    onFechar={() => setModalAvisoVisivel(false)}
+                    onSucesso={() => carregarAvisos()}
+                />
+            )}
+
+            {/* Modal para criar nova enquete */}
+            {usuario?.condominioId && (
+                <ModalNovaEnquete
+                    visivel={modalEnqueteVisivel}
+                    condominioId={usuario.condominioId as string}
+                    onFechar={() => setModalEnqueteVisivel(false)}
+                    onSucesso={() => carregarEnquetes()}
+                />
+            )}
+
+            {/* Modal para visualizar detalhes e excluir aviso selecionado */}
+            <ModalDetalhesAviso
+                visivel={!!avisoSelecionado}
+                aviso={avisoSelecionado}
+                onFechar={() => setAvisoSelecionado(null)}
+                onExcluir={confirmarExclusaoAviso}
+            />
         </ScrollView>
     )
 }
+
 const styles = StyleSheet.create({
     containerButton: {
         justifyContent: 'center',
         flexDirection: 'row',
         gap: 5,
         padding: 10,
-        
     },
     container: {
         flex: 1,
         backgroundColor: '#F7F9FC',
-        
     },
     conteudo: {
         padding: 16,
@@ -63,46 +192,4 @@ const styles = StyleSheet.create({
         color: '#8D8B84',
         marginTop: 2,
     },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    card: {
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#cadcec',
-        borderRadius: 18,
-        padding: 14,
-        marginBottom: 14,
-        elevation: 2,
-    },
-    linhaComBorda: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingVertical: 8,
-        borderTopWidth: 1,
-        borderTopColor: '#EFEEEA',
-    },
-    cardTitulo: {
-        fontFamily: 'Inter_700Bold',
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#2B2B29',
-        marginBottom: 8,
-    },
-    icono:{
-        borderColor: '#d1e6f7',
-        borderWidth: 1,
-        borderRadius: 11,
-        backgroundColor: '#d1e6f7',
-        color: '#1769A9',
-        padding: 10
-    },
-    headerCard:{
-        flexDirection: 'row',
-        justifyContent: 'space-between'
-    }
 })

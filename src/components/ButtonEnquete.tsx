@@ -7,10 +7,18 @@ import {
 import { Ionicons } from "@expo/vector-icons"
 
 
-export function ButtonEnquete(){
+interface ButtonEnqueteProps {
+    onPress?: () => void;
+}
+
+export function ButtonEnquete({ onPress }: ButtonEnqueteProps){
     return(
-        <TouchableOpacity style={styles.botaoNovoAviso}>
-            <Ionicons name="list-outline" size={16} color='#67a2d0'/>
+        <TouchableOpacity 
+            style={styles.botaoNovoAviso}
+            onPress={onPress}
+            activeOpacity={0.8}
+        >
+            <Ionicons name="list-outline" size={16} color='#227dc3'/>
             <Text style={styles.botaoNovoAvisoTexto}>
                 Nova Enquete
             </Text>

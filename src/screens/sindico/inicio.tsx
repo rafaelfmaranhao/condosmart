@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { listarAviso, Aviso } from "@/services/avisoService";
 import ModalAvisoComponent from "@/components/ModalNovoAviso";
+import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 import { deletarAviso } from "@/services/avisoService";
 
 
@@ -50,6 +51,7 @@ export function SindicoDashboard(){
     const {usuario} = useAuth()
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false);
+    const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null);
     const [dados, setDados] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
@@ -63,26 +65,16 @@ export function SindicoDashboard(){
         }
     }
     function handleSelecionarAviso(aviso: Aviso){
-    Alert.alert(
-        aviso.titulo,
-        `${aviso.conteudo}\n\nPublicado em: ${aviso.criado_em || 'Data indisponível'}`,
-        [
-            {text: 'Fechar', style: 'cancel'},
-            {
-                text: 'Deletar',
-                style: 'destructive',
-                onPress: ()=> confirmarExclusao(aviso.id)
-            }
-        ]
-    )
-}
+        setAvisoSelecionado(aviso);
+    }
     async function confirmarExclusao(id: string){
         try{
-            await deletarAviso(id)
-            Alert.alert('Sucesso', 'Aviso apagado com sucesso.')
-            carregarAvisos()
+            await deletarAviso(id);
+            setAvisoSelecionado(null);
+            carregarAvisos();
         }catch(error:any){
-            Alert.alert('Erro', error.message)
+            console.error('Erro ao apagar aviso:', error);
+            throw error;
         }
     }
     useEffect(()=>{
@@ -114,117 +106,116 @@ export function SindicoDashboard(){
             </View>
         )
     }
-    return(
-        
-        <ScrollView style={styles.container} contentContainerStyle={[styles.conteudo,{paddingTop:insets.top + 16}]}>
-            
-            <View style={styles.header}>
-                <View style={styles.headerInfo}>
-                    <Text style={styles.titulo} numberOfLines={1}>
-                        Olá, {dados?.sindico_nome ?? 'Síndico'}  
-                    </Text>            
-                    <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
-                        {dados?.condominio.nome ?? 'Condominio'}
-                    </Text>
-                    <Text style={styles.dateText}>{datalimpa}</Text>                    
-                </View>
-                <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
-            </View>
-            <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
-                <Text style={styles.kpiLabel}>
-                    Inadimplência
-                </Text>
-                <Text style={[styles.kpiValor, {color: '#B44D4D'}]}>
-                    {dados?.inadimplencia?.taxa_percentual ?? 0}%
-                </Text>
-                <Text style={styles.verDetalhes}>
-                    Ver detalhes
-                    <Ionicons name="chevron-forward-outline"/>
-                </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.kpiCard}>
-                    <Text style={styles.kpiLabel}>Unidades Ocupadas</Text>
-                    <Text style={styles.kpiValor}>
-                        {dados?.unidades_ocupadas ?? 0}/{dados?.total_unidades ?? 0}
-                    </Text>
-                    <Text style={styles.verDetalhes}>
-                        Ver detalhes <Ionicons name="chevron-forward-outline"/>
-                    </Text>
-                </TouchableOpacity>
-            <View style={styles.kpiLinha}>
-
-                <TouchableOpacity style={styles.kpiCard}>
-                    <Text style={styles.kpiLabel}>
-                        Chamados abertos
-                    </Text>
-                    <Text style={styles.kpiValor}>
-                        5
-                    </Text>
-                    <Text style={styles.verDetalhes}>
-                        Ver detalhes 
-                        <Ionicons name="chevron-forward-outline"/>
-                    </Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.kpiCard}>
-                    <Text style={styles.kpiLabel}>
-                        Reservas na semana 
-                    </Text>
-                    <Text style={styles.kpiValor}>
-                        5
-                    </Text>
-                    <Text style={styles.verDetalhes}>
-                        Ver detalhes 
-                        <Ionicons name="chevron-forward-outline"/>
-                    </Text>
-                </TouchableOpacity>
-                
-
-            </View>
-            <TouchableOpacity style={styles.cardIA}>
-                <View style={styles.iaHeader}>
-                    <Ionicons name="chatbubble-ellipses-outline" size={25} color="#ffffff" style={styles.icono}/>
-                    <View style={styles.columnIA}>
-                        <Text style={styles.iaTitulo}>
-                            Assistende de IA
+    return (
+        <View style={styles.container}>
+            <ScrollView 
+                style={styles.container} 
+                contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 16, paddingBottom: 95 }]}
+                showsVerticalScrollIndicator={false}
+            >
+                <View style={styles.header}>
+                    <View style={styles.headerInfo}>
+                        <Text style={styles.titulo} numberOfLines={1}>
+                            Olá, {dados?.sindico_nome ?? 'Síndico'}  
+                        </Text>            
+                        <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
+                            {dados?.condominio.nome ?? 'Condominio'}
                         </Text>
-                        <Text style={styles.iaTexto}> 
-                            Resumo do Mês
-                        </Text>
-                        
+                        <Text style={styles.dateText}>{datalimpa}</Text>                    
                     </View>
-                    <Ionicons name="chevron-forward-outline"/> 
+                    <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
                 </View>
-            </TouchableOpacity>
-            
-            <View style={styles.card}>
-                <View style={styles.headerChamadosCard}>
-                    <Text style={styles.cardTitulo}>
-                        Chamados recentes
+                <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
+                    <Text style={styles.kpiLabel}>
+                        Inadimplência
                     </Text>
-                    <TouchableOpacity>
-                        <Text style={styles.subtitulo}>
-                            Ver mais
+                    <Text style={[styles.kpiValor, {color: '#56b44dff'}]}>
+                        {dados?.inadimplencia?.taxa_percentual ?? 0}%
+                    </Text>
+                    <Text style={styles.verDetalhes}>
+                        Ver detalhes
+                        <Ionicons name="chevron-forward-outline"/>
+                    </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.kpiCard}>
+                        <Text style={styles.kpiLabel}>Unidades Ocupadas</Text>
+                        <Text style={styles.kpiValor}>
+                            {dados?.unidades_ocupadas ?? 0}/{dados?.total_unidades ?? 0}
+                        </Text>
+                        <Text style={styles.verDetalhes}>
+                            Ver detalhes <Ionicons name="chevron-forward-outline"/>
+                        </Text>
+                    </TouchableOpacity>
+                <View style={styles.kpiLinha}>
+
+                    <TouchableOpacity style={styles.kpiCard}>
+                        <Text style={styles.kpiLabel}>
+                            Chamados abertos
+                        </Text>
+                        <Text style={styles.kpiValor}>
+                            5
+                        </Text>
+                        <Text style={styles.verDetalhes}>
+                            Ver detalhes 
+                            <Ionicons name="chevron-forward-outline"/>
+                        </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.kpiCard}>
+                        <Text style={styles.kpiLabel}>
+                            Reservas na semana 
+                        </Text>
+                        <Text style={styles.kpiValor}>
+                            5
+                        </Text>
+                        <Text style={styles.verDetalhes}>
+                            Ver detalhes 
+                            <Ionicons name="chevron-forward-outline"/>
                         </Text>
                     </TouchableOpacity>
                 </View>
-                {chamadosRecentes.map((chamado) => {
-                    const cor = corPrioridade(chamado.prioridade);
-                    return(
-                        <View key={chamado.id} style={styles.linhaComBorda}>
-                            <Text style={styles.itemTexto}>
-                                {chamado.titulo}
+                
+                <View style={styles.card}>
+                    <View style={styles.headerChamadosCard}>
+                        <Text style={styles.cardTitulo}>
+                            Chamados recentes
+                        </Text>
+                        <TouchableOpacity>
+                            <Text style={styles.subtitulo}>
+                                Ver mais
                             </Text>
-                            <View  style={[styles.badge, {backgroundColor: cor.fundo}]}>
-                                <Text>
-                                    {chamado.prioridade}
+                        </TouchableOpacity>
+                    </View>
+                    {chamadosRecentes.map((chamado) => {
+                        const cor = corPrioridade(chamado.prioridade);
+                        return(
+                            <View key={chamado.id} style={styles.linhaComBorda}>
+                                <Text style={styles.itemTexto}>
+                                    {chamado.titulo}
                                 </Text>
+                                <View  style={[styles.badge, {backgroundColor: cor.fundo}]}>
+                                    <Text>
+                                        {chamado.prioridade}
+                                    </Text>
+                                </View>
                             </View>
-                        </View>
-                    )
-                })}
+                        )
+                    })}
 
-            </View>
-            <AvisosCard avisos={avisos} onSelecionarAviso={handleSelecionarAviso}/>
+                </View>
+                <AvisosCard avisos={avisos} onSelecionarAviso={handleSelecionarAviso}/>
+            </ScrollView>
+
+            {/* Botão Flutuante (FAB) do Assistente de IA */}
+            <TouchableOpacity 
+                style={styles.botaoFlutuanteIA}
+                activeOpacity={0.85}
+                onPress={() => {
+                    // Ação do Assistente de IA
+                }}
+            >
+                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+                <Text style={styles.botaoFlutuanteTexto}>Assistente IA</Text>
+            </TouchableOpacity>
             
             {usuario?.condominioId && (
                 <ModalAvisoComponent
@@ -234,8 +225,15 @@ export function SindicoDashboard(){
                     onSucesso={()=>carregarAvisos()} // Atualiza a lista na hora que criar um aviso!
                 />
             )}
-        </ScrollView>
-    )
+
+            <ModalDetalhesAviso
+                visivel={!!avisoSelecionado}
+                aviso={avisoSelecionado}
+                onFechar={() => setAvisoSelecionado(null)}
+                onExcluir={confirmarExclusao}
+            />
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
@@ -312,8 +310,6 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         color: '#8D8B84',
     },
-    
-    
     kpiLinha: {
         flexDirection: 'row',
         gap: 8,
@@ -388,36 +384,28 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     
-    cardIA: {
-        backgroundColor: '#1769A9',
-        borderWidth: 1,
-        borderColor: '#D3DCE1',
-        borderRadius: 18,
-        padding: 14,
-        marginBottom: 14,
-    },
-    iaHeader: {
+    botaoFlutuanteIA: {
+        position: 'absolute',
+        bottom: 18,
+        right: 18,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        
+        backgroundColor: '#1769A9',
+        paddingVertical: 12,
+        paddingHorizontal: 18,
+        borderRadius: 26,
+        gap: 8,
+        elevation: 6,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 5,
+        zIndex: 99,
     },
-    iaTitulo: {
+    botaoFlutuanteTexto: {
         fontFamily: 'Inter_700Bold',
-        fontSize: 18,
-        fontWeight: '600',
-        color: '#ffffff',
-    },
-    iaTexto: {
-        fontFamily: 'Inter_700Bold',
-        fontSize: 12.5,
-        color: '#b4ccf1',
-        lineHeight: 18,
-        marginBottom: 8,
-    },
-    iaRodape: {
-        fontFamily: 'Inter_700Bold',
-        fontSize: 11,
-        color: '#6E7E9A',
+        fontSize: 13.5,
+        color: '#FFFFFF',
+        fontWeight: '700',
     },
 });

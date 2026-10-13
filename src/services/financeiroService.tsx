@@ -66,6 +66,14 @@ export interface NovaCobrancaPayload {
     data_vencimento: string;
 }
 
+export interface NovaReceitaPayload {
+    condominio_id: string;
+    categoria_id?: string | null;
+    descricao: string;
+    valor: number;
+    data_recebimento: string;
+}
+
 // 1. Resumo financeiro do mês (saldo, entradas, saídas, inadimplência)
 export async function getResumoFinanceiro(condominioId: string, mes?: number, ano?: number) {
     const response = await api.get<ResumoFinanceiro>(`/financeiro/condominio/${condominioId}/resumo`, {
@@ -129,5 +137,11 @@ export async function listarCategorias(tipo?: "despesa" | "receita") {
     const response = await api.get<CategoriaItem[]>("/financeiro/categorias", {
         params: { tipo }
     });
+    return response.data;
+}
+
+// 9. Adicionar saldo / aporte ao caixa do condomínio
+export async function cadastrarReceita(dados: NovaReceitaPayload) {
+    const response = await api.post("/financeiro/receitas", dados);
     return response.data;
 }

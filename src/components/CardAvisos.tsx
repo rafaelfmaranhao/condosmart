@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { StyleSheet } from "react-native"
 import {  Aviso } from "@/services/avisoService"
 interface AvisosCardPropos{
-    avisos:  Aviso[];
+    avisos?:  Aviso[];
     onVerMais?: () => void;
     onSelecionarAviso?: (aviso: Aviso) => void;
 }
@@ -26,21 +26,21 @@ function formatarData(dataString?: string) {
         return dataString;
     }
 }
-export function AvisosCard({avisos, onSelecionarAviso}: AvisosCardPropos){
+export function AvisosCard({avisos = [], onVerMais, onSelecionarAviso}: AvisosCardPropos){
     return(
         <View style={styles.card}>
                 <View style={styles.headerCard}>
                     <Text style={styles.cardTitulo}>
                         Avisos Publicados
                     </Text>
-                    <TouchableOpacity>
+                    <TouchableOpacity onPress={onVerMais}>
                         <Text style={styles.subtitulo}>
-                            ver mais
+                            
                         </Text>
                     </TouchableOpacity>
                 </View>
-                
-                {avisos.length === 0 ? (
+
+                {(!avisos || avisos.length === 0) ? (
                 <Text style={styles.subtitulo}>Nenhum aviso publicado até o momento.</Text>
             ) : (
                 avisos.map((aviso) => (

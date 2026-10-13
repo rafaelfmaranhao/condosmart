@@ -25,6 +25,8 @@ import {
     CategoriaItem
 } from "@/services/financeiroService";
 import { ModalNovaDespesa } from "@/components/ModalNovaDespesa";
+import { ModalDetalhesFinanceiro } from "@/components/ModalDetalhesFinanceiro";
+import { ModalAdicionarSaldo } from "@/components/ModalAdicionarSaldo";
 
 const NOMES_MESES = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -57,6 +59,15 @@ export function FinancasSindico() {
     // Modal Nova Despesa
     const [modalNovaDespesaVisivel, setModalNovaDespesaVisivel] = useState(false);
 
+    // Modal Adicionar Saldo ao Caixa
+    const [modalAdicionarSaldoVisivel, setModalAdicionarSaldoVisivel] = useState(false);
+
+    // Modal Detalhes e Ações Financeiras
+    const [itemFinanceiroSelecionado, setItemFinanceiroSelecionado] = useState<{
+        tipo: "despesa" | "cobranca";
+        item: DespesaItem | CobrancaItem;
+    } | null>(null);
+
     // Função de carregamento dos dados da API
     const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
         if (!usuario?.condominioId) return;
@@ -72,7 +83,7 @@ export function FinancasSindico() {
                 getResumoFinanceiro(usuario.condominioId, mes, ano),
                 listarDespesas(usuario.condominioId, { mes, ano }),
                 listarCobrancas(usuario.condominioId, { mes, ano }),
-                listarCategorias("despesa")
+                listarCategorias()
             ]);
 
             setResumo(resumoRes);
@@ -110,53 +121,23 @@ export function FinancasSindico() {
         }
     }
 
-    // Ações de confirmação de pagamento
+    // Ações de seleção e confirmação de pagamento via Modal
     function confirmarPagamentoDespesa(item: DespesaItem) {
-        if (item.status === "pago") return;
-
-        Alert.alert(
-            "Registrar Pagamento",
-            `Deseja marcar a despesa "${item.descricao}" no valor de ${formatarMoeda(item.valor)} como Paga?`,
-            [
-                { text: "Cancelar", style: "cancel" },
-                {
-                    text: "Confirmar Pagamento",
-                    onPress: async () => {
-                        try {
-                            await registrarPagamentoDespesa(item.id);
-                            Alert.alert("Sucesso", "Pagamento registrado com sucesso!");
-                            carregarDadosFinanceiros(true);
-                        } catch (err: any) {
-                            Alert.alert("Erro", "Não foi possível registrar o pagamento.");
-                        }
-                    }
-                }
-            ]
-        );
+        setItemFinanceiroSelecionado({ tipo: "despesa", item });
     }
 
     function confirmarPagamentoCobranca(item: CobrancaItem) {
-        if (item.status === "pago") return;
+        setItemFinanceiroSelecionado({ tipo: "cobranca", item });
+    }
 
-        Alert.alert(
-            "Registrar Pagamento",
-            `Deseja marcar a taxa de ${item.unidade} (${item.bloco}) como Paga?`,
-            [
-                { text: "Cancelar", style: "cancel" },
-                {
-                    text: "Confirmar Pagamento",
-                    onPress: async () => {
-                        try {
-                            await registrarPagamentoCobranca(item.id);
-                            Alert.alert("Sucesso", "Pagamento da unidade registrado com sucesso!");
-                            carregarDadosFinanceiros(true);
-                        } catch (err: any) {
-                            Alert.alert("Erro", "Não foi possível registrar o pagamento da cobrança.");
-                        }
-                    }
-                }
-            ]
-        );
+    async function handleConfirmarPagamento(id: string) {
+        if (!itemFinanceiroSelecionado) return;
+        if (itemFinanceiroSelecionado.tipo === "despesa") {
+            await registrarPagamentoDespesa(id);
+        } else {
+            await registrarPagamentoCobranca(id);
+        }
+        await carregarDadosFinanceiros(true);
     }
 
     // Helper de formatação de moeda
@@ -319,12 +300,12 @@ export function FinancasSindico() {
                     </TouchableOpacity>
 
                     <TouchableOpacity 
-                        style={styles.botaoSecundario} 
+                        style={styles.botaoAdicionarSaldo} 
                         activeOpacity={0.8}
-                        onPress={() => setAbaAtiva("cobrancas")}
+                        onPress={() => setModalAdicionarSaldoVisivel(true)}
                     >
-                        <Ionicons name="receipt-outline" size={16} color="#227dc3" />
-                        <Text style={styles.botaoSecundarioTexto}>Ver Cobranças</Text>
+                        <Ionicons name="add-circle-outline" size={18} color="#2E7D32" />
+                        <Text style={styles.botaoAdicionarSaldoTexto}>Adicionar Saldo</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -416,7 +397,7 @@ export function FinancasSindico() {
                                             styles.itemLinha, 
                                             index === 0 && { borderTopWidth: 0 }
                                         ]}
-                                        activeOpacity={isPago ? 1 : 0.7}
+                                        activeOpacity={0.7}
                                         onPress={() => confirmarPagamentoDespesa(item)}
                                     >
                                         <View style={styles.itemIconeContainer}>
@@ -490,7 +471,7 @@ export function FinancasSindico() {
                                             styles.itemLinha, 
                                             index === 0 && { borderTopWidth: 0 }
                                         ]}
-                                        activeOpacity={isPago ? 1 : 0.7}
+                                        activeOpacity={0.7}
                                         onPress={() => confirmarPagamentoCobranca(item)}
                                     >
                                         <View style={[styles.itemIconeContainer, { backgroundColor: "#EBF3FA" }]}>
@@ -527,9 +508,29 @@ export function FinancasSindico() {
                     onFechar={() => setModalNovaDespesaVisivel(false)}
                     onCadastrada={() => carregarDadosFinanceiros(true)}
                     condominioId={usuario.condominioId}
-                    categorias={categorias}
+                    categorias={categorias.filter(c => c.tipo === "despesa")}
                 />
             )}
+
+            {/* Modal de Adicionar Saldo ao Caixa */}
+            {usuario?.condominioId && (
+                <ModalAdicionarSaldo
+                    visivel={modalAdicionarSaldoVisivel}
+                    onFechar={() => setModalAdicionarSaldoVisivel(false)}
+                    onSaldoAdicionado={() => carregarDadosFinanceiros(true)}
+                    condominioId={usuario.condominioId}
+                    categoriasReceita={categorias.filter(c => c.tipo === "receita")}
+                />
+            )}
+
+            {/* Modal de Detalhes da Despesa / Cobrança */}
+            <ModalDetalhesFinanceiro
+                visivel={!!itemFinanceiroSelecionado}
+                tipo={itemFinanceiroSelecionado?.tipo || "despesa"}
+                item={itemFinanceiroSelecionado?.item || null}
+                onFechar={() => setItemFinanceiroSelecionado(null)}
+                onConfirmarPagamento={handleConfirmarPagamento}
+            />
         </>
     );
 }
@@ -723,6 +724,25 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_700Bold",
         fontSize: 13,
         color: "#227dc3",
+        fontWeight: "700",
+    },
+    botaoAdicionarSaldo: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#E8F5E9",
+        borderWidth: 1,
+        borderColor: "#C8E6C9",
+        borderRadius: 10,
+        paddingVertical: 12,
+        gap: 6,
+        elevation: 1,
+    },
+    botaoAdicionarSaldoTexto: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 13,
+        color: "#2E7D32",
         fontWeight: "700",
     },
     containerAbas: {
