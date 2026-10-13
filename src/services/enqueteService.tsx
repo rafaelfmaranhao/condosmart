@@ -28,19 +28,18 @@ export interface CriarEnquetePayload {
     opcoes: string[];
 }
 
-// 1. Listar todas as enquetes do condomínio
+
 export async function listarEnquetes(condominioId: string): Promise<EnqueteItem[]> {
     try {
         const response = await api.get<EnqueteItem[]>(`/comunicacao/enquetes/listar/${condominioId}`);
         return response.data;
     } catch {
-        // Fallback para rota direta
         const fallback = await api.get<EnqueteItem[]>(`/enquetes/listar/${condominioId}`);
         return fallback.data;
     }
 }
 
-// 2. Criar uma nova enquete com opções
+
 export async function criarEnquete(dados: CriarEnquetePayload): Promise<any> {
     try {
         const response = await api.post("/comunicacao/enquetes/cadastrar", dados);
@@ -56,7 +55,7 @@ export async function criarEnquete(dados: CriarEnquetePayload): Promise<any> {
     }
 }
 
-// 3. Registrar voto do usuário
+
 export async function votarEnquete(enqueteId: string, opcaoId: string): Promise<any> {
     try {
         const response = await api.post("/comunicacao/enquetes/votar", {
@@ -78,7 +77,6 @@ export async function votarEnquete(enqueteId: string, opcaoId: string): Promise<
     }
 }
 
-// 4. Deletar enquete
 export async function deletarEnquete(enqueteId: string): Promise<any> {
     try {
         const response = await api.delete(`/comunicacao/enquetes/deletar/${enqueteId}`);
