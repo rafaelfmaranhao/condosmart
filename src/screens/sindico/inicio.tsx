@@ -209,9 +209,7 @@ export function SindicoDashboard(){
             <TouchableOpacity 
                 style={styles.botaoFlutuanteIA}
                 activeOpacity={0.85}
-                onPress={() => {
-                    // Ação do Assistente de IA
-                }}
+                onPress={() => {}}
             >
                 <Ionicons name="sparkles" size={18} color="#FFFFFF" />
                 <Text style={styles.botaoFlutuanteTexto}>Assistente IA</Text>
