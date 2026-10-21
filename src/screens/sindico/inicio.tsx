@@ -7,7 +7,8 @@ import {
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator,
-    Alert
+    Alert,
+    Image
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -115,13 +116,20 @@ export function SindicoDashboard(){
             >
                 <View style={styles.header}>
                     <View style={styles.headerInfo}>
-                        <Text style={styles.titulo} numberOfLines={1}>
-                            Olá, {dados?.sindico_nome ?? 'Síndico'}  
-                        </Text>            
-                        <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
-                            {dados?.condominio.nome ?? 'Condominio'}
-                        </Text>
-                        <Text style={styles.dateText}>{datalimpa}</Text>                    
+                        <Image
+                            source={require('@/assets/images/icon-192.png')}
+                            style={styles.logoHeader}
+                            resizeMode="contain"
+                        />
+                        <View style={styles.headerText}>
+                            <Text style={styles.titulo} numberOfLines={1}>
+                                Olá, {dados?.sindico_nome ?? 'Síndico'}  
+                            </Text>            
+                            <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
+                                {dados?.condominio.nome ?? 'Condominio'}
+                            </Text>
+                            <Text style={styles.dateText}>{datalimpa}</Text> 
+                        </View>            
                     </View>
                     <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
                 </View>
@@ -257,6 +265,18 @@ const styles = StyleSheet.create({
         borderBottomWidth: 1,
         borderBottomColor: '#E2E0DA',
     },
+    headerEsquerda: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        gap: 12,
+    },
+    logoHeader: {
+        width: 46,
+        height: 46,
+        borderRadius: 12,
+        marginRight: 14
+    },
     verDetalhes:{
         fontSize: 12,
         color: '#67a2d0'
@@ -294,7 +314,11 @@ const styles = StyleSheet.create({
     },
     headerInfo: {
         flex: 1,
+        flexDirection: 'row',
         minWidth: 0,
+    },
+    headerText: {
+        flexDirection: 'column'
     },
     titulo: {
         fontFamily: 'Inter_700Bold',
