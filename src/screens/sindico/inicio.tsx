@@ -34,7 +34,7 @@ const chamadosRecentes = [
 ]
 
 function corPrioridade( prioridade: string){
-    if(prioridade === 'Alta') return {texto: '#B44D4D', fundo: '#F5E7S7'};
+    if(prioridade === 'Alta') return {texto: '#B44D4D', fundo: '#F5E757'};
     return {texto: '#A97A2A', fundo: '#F5EEDE'}
 }
 const hoje = new Date()
@@ -130,7 +130,7 @@ export function SindicoDashboard(){
                             <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
                                 {dados?.condominio.nome ?? 'Condominio'}
                             </Text>
-                            <Text style={styles.dateText}>{datalimpa}</Text> 
+                            {/* <Text style={styles.dateText}>{datalimpa}</Text>  */}
                         </View>            
                     </View>
                     <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
@@ -160,7 +160,7 @@ export function SindicoDashboard(){
 
                     <TouchableOpacity style={styles.kpiCard}>
                         <Text style={styles.kpiLabel}>
-                            Chamados abertos
+                            Ocorrências abertas
                         </Text>
                         <Text style={styles.kpiValor}>
                             5
@@ -187,7 +187,7 @@ export function SindicoDashboard(){
                 <View style={styles.card}>
                     <View style={styles.headerChamadosCard}>
                         <Text style={styles.cardTitulo}>
-                            Chamados recentes
+                            Ocorrências recentes
                         </Text>
                         <TouchableOpacity>
                             <Text style={styles.subtitulo}>
@@ -203,7 +203,7 @@ export function SindicoDashboard(){
                                     {chamado.titulo}
                                 </Text>
                                 <View  style={[styles.badge, {backgroundColor: cor.fundo}]}>
-                                    <Text>
+                                    <Text style={{color: cor.texto}}>
                                         {chamado.prioridade}
                                     </Text>
                                 </View>
@@ -373,7 +373,6 @@ const styles = StyleSheet.create({
     cardTitulo: {
         fontFamily: 'Inter_700Bold',
         fontSize: 14,
-        fontWeight: '700',
         color: '#2B2B29',
         marginBottom: 8,
     },
