@@ -22,6 +22,7 @@ import { listarAviso, Aviso } from "@/services/avisoService";
 import ModalAvisoComponent from "@/components/ModalNovoAviso";
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 import { deletarAviso } from "@/services/avisoService";
+import { useRouter } from "expo-router";
 
 
 
@@ -49,6 +50,7 @@ datalimpa = datalimpa.replace(datalimpa.charAt(0), datalimpa.charAt(0).toUpperCa
 export function SindicoDashboard(){
     
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const {usuario} = useAuth()
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false);
@@ -133,7 +135,7 @@ export function SindicoDashboard(){
                     </View>
                     <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
                 </View>
-                <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
+                <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]} onPress={() => router.push("/sindico/financeiro")}>
                     <Text style={styles.kpiLabel}>
                         Inadimplência
                     </Text>
@@ -145,7 +147,7 @@ export function SindicoDashboard(){
                         <Ionicons name="chevron-forward-outline"/>
                     </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.kpiCard}>
+                <TouchableOpacity style={styles.kpiCard} onPress={() => router.push("/sindico/unidades")}>
                         <Text style={styles.kpiLabel}>Unidades Ocupadas</Text>
                         <Text style={styles.kpiValor}>
                             {dados?.unidades_ocupadas ?? 0}/{dados?.total_unidades ?? 0}
@@ -168,7 +170,7 @@ export function SindicoDashboard(){
                             <Ionicons name="chevron-forward-outline"/>
                         </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.kpiCard}>
+                    <TouchableOpacity style={styles.kpiCard} onPress={() => router.push("/sindico/reservas")}>
                         <Text style={styles.kpiLabel}>
                             Reservas na semana 
                         </Text>
