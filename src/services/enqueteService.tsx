@@ -71,7 +71,7 @@ export async function votarEnquete(enqueteId: string, opcaoId: string): Promise<
             });
             return fallback.data;
         } catch (fallbackErr: any) {
-            const msg = fallbackErr?.response?.data?.erro || err?.response?.data?.erro || "Erro ao registrar voto.";
+            const msg = "Erro ao registrar voto.";
             throw new Error(msg);
         }
     }

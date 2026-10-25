@@ -7,7 +7,8 @@ import {
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator,
-    Alert
+    Alert,
+    Image
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +25,9 @@ import { deletarAviso } from "@/services/avisoService";
 import { CardEnquetes } from "@/components/CardEnquetes";
 import { listarEnquetes } from "@/services/enqueteService";
 
+import { useRouter } from "expo-router";
+
+
 
 const chamadosRecentes = [
     {id: 1, titulo: 'Elevador Bloco A com ruido', prioridade: 'Alta'},
@@ -33,7 +37,7 @@ const chamadosRecentes = [
 ]
 
 function corPrioridade( prioridade: string){
-    if(prioridade === 'Alta') return {texto: '#B44D4D', fundo: '#F5E7S7'};
+    if(prioridade === 'Alta') return {texto: '#B44D4D', fundo: '#F5E757'};
     return {texto: '#A97A2A', fundo: '#F5EEDE'}
 }
 const hoje = new Date()
@@ -49,6 +53,7 @@ datalimpa = datalimpa.replace(datalimpa.charAt(0), datalimpa.charAt(0).toUpperCa
 export function SindicoDashboard(){
     
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const {usuario} = useAuth()
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false);
@@ -116,17 +121,24 @@ export function SindicoDashboard(){
             >
                 <View style={styles.header}>
                     <View style={styles.headerInfo}>
-                        <Text style={styles.titulo} numberOfLines={1}>
-                            Olá, {dados?.sindico_nome ?? 'Síndico'}  
-                        </Text>            
-                        <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
-                            {dados?.condominio.nome ?? 'Condominio'}
-                        </Text>
-                        <Text style={styles.dateText}>{datalimpa}</Text>                    
+                        <Image
+                            source={require('@/assets/images/icon-192.png')}
+                            style={styles.logoHeader}
+                            resizeMode="contain"
+                        />
+                        <View style={styles.headerText}>
+                            <Text style={styles.titulo} numberOfLines={1}>
+                                Olá, {dados?.sindico_nome ?? 'Síndico'}  
+                            </Text>            
+                            <Text style={styles.subtitulo} numberOfLines={1} ellipsizeMode="tail">
+                                {dados?.condominio.nome ?? 'Condominio'}
+                            </Text>
+                            {/* <Text style={styles.dateText}>{datalimpa}</Text>  */}
+                        </View>            
                     </View>
                     <ButtonAviso onPress={()=> setModalAvisoVisivel(true)}/>
                 </View>
-                <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]}>
+                <TouchableOpacity style={[styles.kpiCard,{ marginBottom: 12 } ]} onPress={() => router.push("/sindico/financeiro")}>
                     <Text style={styles.kpiLabel}>
                         Inadimplência
                     </Text>
@@ -138,7 +150,7 @@ export function SindicoDashboard(){
                         <Ionicons name="chevron-forward-outline"/>
                     </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.kpiCard}>
+                <TouchableOpacity style={styles.kpiCard} onPress={() => router.push("/sindico/unidades")}>
                         <Text style={styles.kpiLabel}>Unidades Ocupadas</Text>
                         <Text style={styles.kpiValor}>
                             {dados?.unidades_ocupadas ?? 0}/{dados?.total_unidades ?? 0}
@@ -151,7 +163,7 @@ export function SindicoDashboard(){
 
                     <TouchableOpacity style={styles.kpiCard}>
                         <Text style={styles.kpiLabel}>
-                            Chamados abertos
+                            Ocorrências abertas
                         </Text>
                         <Text style={styles.kpiValor}>
                             5
@@ -161,7 +173,7 @@ export function SindicoDashboard(){
                             <Ionicons name="chevron-forward-outline"/>
                         </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.kpiCard}>
+                    <TouchableOpacity style={styles.kpiCard} onPress={() => router.push("/sindico/reservas")}>
                         <Text style={styles.kpiLabel}>
                             Reservas na semana 
                         </Text>
@@ -177,7 +189,7 @@ export function SindicoDashboard(){
                 <View style={styles.card}>
                     <View style={styles.headerChamadosCard}>
                         <Text style={styles.cardTitulo}>
-                            Chamados recentes
+                            Ocorrências recentes
                         </Text>
                         <TouchableOpacity>
                             <Text style={styles.subtitulo}>
@@ -193,7 +205,7 @@ export function SindicoDashboard(){
                                     {chamado.titulo}
                                 </Text>
                                 <View  style={[styles.badge, {backgroundColor: cor.fundo}]}>
-                                    <Text>
+                                    <Text style={{color: cor.texto}}>
                                         {chamado.prioridade}
                                     </Text>
                                 </View>
@@ -209,9 +221,7 @@ export function SindicoDashboard(){
             <TouchableOpacity 
                 style={styles.botaoFlutuanteIA}
                 activeOpacity={0.85}
-                onPress={() => {
-                    // Ação do Assistente de IA
-                }}
+                onPress={() => {}}
             >
                 <Ionicons name="sparkles" size={18} color="#FFFFFF" />
                 <Text style={styles.botaoFlutuanteTexto}>Assistente IA</Text>
@@ -259,6 +269,18 @@ const styles = StyleSheet.create({
         borderBottomWidth: 1,
         borderBottomColor: '#E2E0DA',
     },
+    headerEsquerda: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        gap: 12,
+    },
+    logoHeader: {
+        width: 46,
+        height: 46,
+        borderRadius: 12,
+        marginRight: 14
+    },
     verDetalhes:{
         fontSize: 12,
         color: '#67a2d0'
@@ -296,7 +318,11 @@ const styles = StyleSheet.create({
     },
     headerInfo: {
         flex: 1,
+        flexDirection: 'row',
         minWidth: 0,
+    },
+    headerText: {
+        flexDirection: 'column'
     },
     titulo: {
         fontFamily: 'Inter_700Bold',
@@ -349,7 +375,6 @@ const styles = StyleSheet.create({
     cardTitulo: {
         fontFamily: 'Inter_700Bold',
         fontSize: 14,
-        fontWeight: '700',
         color: '#2B2B29',
         marginBottom: 8,
     },

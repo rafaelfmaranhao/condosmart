@@ -96,7 +96,6 @@ const styles = StyleSheet.create({
     cardTitulo: {
         fontFamily: 'Inter_700Bold',
         fontSize: 14,
-        fontWeight: '700',
         color: '#2B2B29',
         marginBottom: 8,
     },
