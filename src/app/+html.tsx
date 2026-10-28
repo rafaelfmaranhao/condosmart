@@ -1,4 +1,4 @@
-import {ScrollViewStyleReset } from 'expo-router/html'
+import { ScrollViewStyleReset } from 'expo-router/html'
 import { PropsWithChildren } from "react";
 
 export default function Root({ children }: PropsWithChildren) {

@@ -20,9 +20,11 @@ import {
     obterEstruturaCondominio,
     removerVinculoMorador
 } from "@/services/unidadeService";
+import { CategoriaItem, listarCategorias } from "@/services/financeiroService";
 import { ModalNovoBloco } from "@/components/ModalNovoBloco";
 import { ModalNovaUnidade } from "@/components/ModalNovaUnidade";
 import { ModalVincularMorador } from "@/components/ModalVincularMorador";
+import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
 
 export function UnidadesScreen() {
     const insets = useSafeAreaInsets();
@@ -30,6 +32,7 @@ export function UnidadesScreen() {
     const condominioId = usuario?.condominioId;
 
     const [estrutura, setEstrutura] = useState<BlocoItem[]>([]);
+    const [categoriasReceita, setCategoriasReceita] = useState<CategoriaItem[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
     const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -45,6 +48,14 @@ export function UnidadesScreen() {
     const [modalVinculoVisivel, setModalVinculoVisivel] = useState<boolean>(false);
     const [unidadeParaVinculo, setUnidadeParaVinculo] = useState<{ unidade: UnidadeItem; nomeBloco: string } | null>(null);
 
+    // Modal Nova Cobrança da Unidade
+    const [modalCobrancaVisivel, setModalCobrancaVisivel] = useState<boolean>(false);
+    const [unidadeParaCobranca, setUnidadeParaCobranca] = useState<{
+        unidade: UnidadeItem;
+        blocoId: string;
+        nomeBloco: string;
+    } | null>(null);
+
     const carregarDados = useCallback(async (isRefresh = false) => {
         if (!condominioId) return;
 
@@ -55,8 +66,12 @@ export function UnidadesScreen() {
         }
 
         try {
-            const dados = await obterEstruturaCondominio(condominioId);
+            const [dados, cats] = await Promise.all([
+                obterEstruturaCondominio(condominioId),
+                listarCategorias("receita")
+            ]);
             setEstrutura(dados);
+            setCategoriasReceita(cats || []);
         } catch (error: any) {
             console.error("Erro ao carregar blocos e unidades:", error);
             const msg = error.message || "Não foi possível carregar a estrutura do condomínio.";
@@ -118,6 +133,11 @@ export function UnidadesScreen() {
     function handleAbrirVincular(unidade: UnidadeItem, nomeBloco: string) {
         setUnidadeParaVinculo({ unidade, nomeBloco });
         setModalVinculoVisivel(true);
+    }
+
+    function handleAbrirCobrancaUnidade(unidade: UnidadeItem, blocoId: string, nomeBloco: string) {
+        setUnidadeParaCobranca({ unidade, blocoId, nomeBloco });
+        setModalCobrancaVisivel(true);
     }
 
     async function executarRemoverVinculo(vinculoId: string) {
@@ -443,33 +463,59 @@ export function UnidadesScreen() {
                                                             );
                                                         })}
 
-                                                        {/* Botão para adicionar mais vínculos à mesma unidade */}
-                                                        <TouchableOpacity
-                                                            style={styles.botaoAdicionarMaisVinculo}
-                                                            onPress={() => handleAbrirVincular(unidade, bloco.nome)}
-                                                            activeOpacity={0.7}
-                                                        >
-                                                            <Ionicons name="add" size={14} color="#227dc3" />
-                                                            <Text style={styles.botaoAdicionarMaisVinculoTexto}>
-                                                                Adicionar Morador / Proprietário
-                                                            </Text>
-                                                        </TouchableOpacity>
+                                                        {/* Botões de ação da unidade */}
+                                                        <View style={styles.acoesUnidadeLinha}>
+                                                            <TouchableOpacity
+                                                                style={[styles.botaoAdicionarMaisVinculo, { flex: 1 }]}
+                                                                onPress={() => handleAbrirVincular(unidade, bloco.nome)}
+                                                                activeOpacity={0.7}
+                                                            >
+                                                                <Ionicons name="person-add-outline" size={13} color="#227dc3" />
+                                                                <Text style={styles.botaoAdicionarMaisVinculoTexto}>
+                                                                    Vincular Pessoa
+                                                                </Text>
+                                                            </TouchableOpacity>
+
+                                                            <TouchableOpacity
+                                                                style={[styles.botaoGerarTaxaUnidade, { flex: 1 }]}
+                                                                onPress={() => handleAbrirCobrancaUnidade(unidade, bloco.id, bloco.nome)}
+                                                                activeOpacity={0.7}
+                                                            >
+                                                                <Ionicons name="receipt-outline" size={13} color="#2E7D32" />
+                                                                <Text style={styles.botaoGerarTaxaUnidadeTexto}>
+                                                                    Gerar Taxa
+                                                                </Text>
+                                                            </TouchableOpacity>
+                                                        </View>
                                                     </View>
                                                 ) : (
                                                     <View style={styles.unidadeVagaAcao}>
                                                         <Text style={styles.unidadeVagaTexto}>
                                                             Nenhum morador / proprietário
                                                         </Text>
-                                                        <TouchableOpacity
-                                                            style={styles.botaoVincularMorador}
-                                                            onPress={() => handleAbrirVincular(unidade, bloco.nome)}
-                                                            activeOpacity={0.7}
-                                                        >
-                                                            <Ionicons name="person-add-outline" size={14} color="#227dc3" />
-                                                            <Text style={styles.botaoVincularMoradorTexto}>
-                                                                Vincular Pessoa
-                                                            </Text>
-                                                        </TouchableOpacity>
+                                                        <View style={{ flexDirection: "row", gap: 6 }}>
+                                                            <TouchableOpacity
+                                                                style={styles.botaoVincularMorador}
+                                                                onPress={() => handleAbrirVincular(unidade, bloco.nome)}
+                                                                activeOpacity={0.7}
+                                                            >
+                                                                <Ionicons name="person-add-outline" size={14} color="#227dc3" />
+                                                                <Text style={styles.botaoVincularMoradorTexto}>
+                                                                    Vincular
+                                                                </Text>
+                                                            </TouchableOpacity>
+
+                                                            <TouchableOpacity
+                                                                style={styles.botaoGerarTaxaVaga}
+                                                                onPress={() => handleAbrirCobrancaUnidade(unidade, bloco.id, bloco.nome)}
+                                                                activeOpacity={0.7}
+                                                            >
+                                                                <Ionicons name="receipt-outline" size={14} color="#2E7D32" />
+                                                                <Text style={styles.botaoGerarTaxaUnidadeTexto}>
+                                                                    Taxa
+                                                                </Text>
+                                                            </TouchableOpacity>
+                                                        </View>
                                                     </View>
                                                 )}
                                             </View>
@@ -511,6 +557,19 @@ export function UnidadesScreen() {
                         condominioId={condominioId}
                         unidade={unidadeParaVinculo?.unidade || null}
                         nomeBloco={unidadeParaVinculo?.nomeBloco}
+                    />
+
+                    <ModalNovaCobranca
+                        visivel={modalCobrancaVisivel}
+                        onFechar={() => {
+                            setModalCobrancaVisivel(false);
+                            setUnidadeParaCobranca(null);
+                        }}
+                        onCadastrada={() => carregarDados(true)}
+                        condominioId={condominioId}
+                        categoriasReceita={categoriasReceita}
+                        blocos={estrutura}
+                        unidadePreSelecionada={unidadeParaCobranca}
                     />
                 </>
             )}
@@ -913,13 +972,44 @@ const styles = StyleSheet.create({
         borderColor: "#CADCEC",
         borderRadius: 8,
         paddingVertical: 7,
-        marginTop: 6,
         gap: 4,
     },
     botaoAdicionarMaisVinculoTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 11.5,
         color: "#227dc3",
+    },
+    acoesUnidadeLinha: {
+        flexDirection: "row",
+        gap: 8,
+        marginTop: 6,
+    },
+    botaoGerarTaxaUnidade: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#E8F5E9",
+        borderWidth: 1,
+        borderColor: "#C8E6C9",
+        borderRadius: 8,
+        paddingVertical: 7,
+        gap: 4,
+    },
+    botaoGerarTaxaVaga: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#E8F5E9",
+        borderWidth: 1,
+        borderColor: "#C8E6C9",
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 6,
+        gap: 4,
+    },
+    botaoGerarTaxaUnidadeTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 11.5,
+        color: "#2E7D32",
     },
     unidadeVagaAcao: {
         marginTop: 8,

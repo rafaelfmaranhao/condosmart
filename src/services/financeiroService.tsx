@@ -66,6 +66,15 @@ export interface NovaCobrancaPayload {
     data_vencimento: string;
 }
 
+export interface GerarCobrancasLotePayload {
+    categoria_id: string;
+    valor: number;
+    data_vencimento: string;
+    escopo?: "todas" | "ocupadas";
+    bloco_id?: string | null;
+    ignorar_duplicadas?: boolean;
+}
+
 export interface NovaReceitaPayload {
     condominio_id: string;
     categoria_id?: string | null;
@@ -122,6 +131,12 @@ export async function listarCobrancas(
 export async function cadastrarCobranca(dados: NovaCobrancaPayload) {
     const response = await api.post("/financeiro/cobrancas", dados);
     return response.data;
+}
+
+// 6.1. Gerar cobranças em lote para unidades do condomínio
+export async function gerarCobrancasLote(condominioId: string, dados: GerarCobrancasLotePayload) {
+    const response = await api.post(`/financeiro/condominio/${condominioId}/cobrancas/lote`, dados);
+    return response.data as { criadas: number; ignoradas: number; total_unidades: number; mensagem: string };
 }
 
 // 7. Registrar pagamento de cobrança
