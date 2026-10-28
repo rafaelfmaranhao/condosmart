@@ -22,6 +22,9 @@ import { listarAviso, Aviso } from "@/services/avisoService";
 import ModalAvisoComponent from "@/components/ModalNovoAviso";
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 import { deletarAviso } from "@/services/avisoService";
+import { CardEnquetes } from "@/components/CardEnquetes";
+import { listarEnquetes } from "@/services/enqueteService";
+
 import { useRouter } from "expo-router";
 
 
@@ -183,7 +186,6 @@ export function SindicoDashboard(){
                         </Text>
                     </TouchableOpacity>
                 </View>
-                
                 <View style={styles.card}>
                     <View style={styles.headerChamadosCard}>
                         <Text style={styles.cardTitulo}>
