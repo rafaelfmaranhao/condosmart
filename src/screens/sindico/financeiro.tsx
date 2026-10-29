@@ -24,9 +24,11 @@ import {
     CobrancaItem,
     CategoriaItem
 } from "@/services/financeiroService";
+import { BlocoItem, obterEstruturaCondominio } from "@/services/unidadeService";
 import { ModalNovaDespesa } from "@/components/ModalNovaDespesa";
 import { ModalDetalhesFinanceiro } from "@/components/ModalDetalhesFinanceiro";
 import { ModalAdicionarSaldo } from "@/components/ModalAdicionarSaldo";
+import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
 
 const NOMES_MESES = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -51,6 +53,7 @@ export function FinancasSindico() {
     const [despesas, setDespesas] = useState<DespesaItem[]>([]);
     const [cobrancas, setCobrancas] = useState<CobrancaItem[]>([]);
     const [categorias, setCategorias] = useState<CategoriaItem[]>([]);
+    const [blocos, setBlocos] = useState<BlocoItem[]>([]);
 
     // Estados de Carregamento
     const [carregando, setCarregando] = useState<boolean>(true);
@@ -58,6 +61,9 @@ export function FinancasSindico() {
 
     // Modal Nova Despesa
     const [modalNovaDespesaVisivel, setModalNovaDespesaVisivel] = useState(false);
+
+    // Modal Nova Cobrança (Taxas das Unidades)
+    const [modalNovaCobrancaVisivel, setModalNovaCobrancaVisivel] = useState(false);
 
     // Modal Adicionar Saldo ao Caixa
     const [modalAdicionarSaldoVisivel, setModalAdicionarSaldoVisivel] = useState(false);
@@ -79,17 +85,19 @@ export function FinancasSindico() {
         }
 
         try {
-            const [resumoRes, despesasRes, cobrancasRes, categoriasRes] = await Promise.all([
+            const [resumoRes, despesasRes, cobrancasRes, categoriasRes, estruturaRes] = await Promise.all([
                 getResumoFinanceiro(usuario.condominioId, mes, ano),
                 listarDespesas(usuario.condominioId, { mes, ano }),
                 listarCobrancas(usuario.condominioId, { mes, ano }),
-                listarCategorias()
+                listarCategorias(),
+                obterEstruturaCondominio(usuario.condominioId)
             ]);
 
             setResumo(resumoRes);
             setDespesas(despesasRes || []);
             setCobrancas(cobrancasRes || []);
             setCategorias(categoriasRes || []);
+            setBlocos(estruturaRes || []);
         } catch (error) {
             console.error("Erro ao buscar dados financeiros:", error);
         } finally {
@@ -300,6 +308,15 @@ export function FinancasSindico() {
                     </TouchableOpacity>
 
                     <TouchableOpacity 
+                        style={styles.botaoSecundario} 
+                        activeOpacity={0.8}
+                        onPress={() => setModalNovaCobrancaVisivel(true)}
+                    >
+                        <Ionicons name="receipt-outline" size={17} color="#227dc3" />
+                        <Text style={styles.botaoSecundarioTexto}>Gerar Taxas</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
                         style={styles.botaoAdicionarSaldo} 
                         activeOpacity={0.8}
                         onPress={() => setModalAdicionarSaldoVisivel(true)}
@@ -442,7 +459,7 @@ export function FinancasSindico() {
                                 <Ionicons name="people-outline" size={36} color="#CADCEC" />
                                 <Text style={styles.estadoVazioTitulo}>Nenhuma cobrança encontrada</Text>
                                 <Text style={styles.estadoVazioSub}>
-                                    Não há cobranças registradas para este período ou filtro.
+                                    Toque em "Gerar Taxas" acima para lançar as taxas condominiais das unidades.
                                 </Text>
                             </View>
                         ) : (
@@ -482,7 +499,9 @@ export function FinancasSindico() {
                                             <Text style={styles.itemTitulo}>
                                                 Unid. {item.unidade} - {item.bloco}
                                             </Text>
-                                            <Text style={styles.itemSubtitulo}>{item.morador}</Text>
+                                            <Text style={styles.itemSubtitulo}>
+                                                {item.categoria_nome} • {item.morador} • Vence {formatarDataIso(item.data_vencimento)}
+                                            </Text>
                                         </View>
 
                                         <View style={styles.itemValorContainer}>
@@ -509,6 +528,18 @@ export function FinancasSindico() {
                     onCadastrada={() => carregarDadosFinanceiros(true)}
                     condominioId={usuario.condominioId}
                     categorias={categorias.filter(c => c.tipo === "despesa")}
+                />
+            )}
+
+            {/* Modal de Gerar Taxas / Cobranças das Unidades */}
+            {usuario?.condominioId && (
+                <ModalNovaCobranca
+                    visivel={modalNovaCobrancaVisivel}
+                    onFechar={() => setModalNovaCobrancaVisivel(false)}
+                    onCadastrada={() => carregarDadosFinanceiros(true)}
+                    condominioId={usuario.condominioId}
+                    categoriasReceita={categorias.filter(c => c.tipo === "receita")}
+                    blocos={blocos}
                 />
             )}
 
@@ -688,7 +719,7 @@ const styles = StyleSheet.create({
     },
     botoesAcao: {
         flexDirection: "row",
-        gap: 10,
+        gap: 8,
         marginBottom: 16,
     },
     botaoPrincipal: {
@@ -698,13 +729,14 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         backgroundColor: "#227dc3",
         borderRadius: 10,
-        paddingVertical: 12,
-        gap: 6,
+        paddingVertical: 11,
+        paddingHorizontal: 6,
+        gap: 4,
         elevation: 2,
     },
     botaoPrincipalTexto: {
         fontFamily: "Inter_700Bold",
-        fontSize: 13,
+        fontSize: 12,
         color: "#FFFFFF",
         fontWeight: "700",
     },
@@ -717,12 +749,13 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#227dc3",
         borderRadius: 10,
-        paddingVertical: 12,
-        gap: 6,
+        paddingVertical: 11,
+        paddingHorizontal: 6,
+        gap: 4,
     },
     botaoSecundarioTexto: {
         fontFamily: "Inter_700Bold",
-        fontSize: 13,
+        fontSize: 12,
         color: "#227dc3",
         fontWeight: "700",
     },
@@ -735,13 +768,14 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#C8E6C9",
         borderRadius: 10,
-        paddingVertical: 12,
-        gap: 6,
+        paddingVertical: 11,
+        paddingHorizontal: 6,
+        gap: 4,
         elevation: 1,
     },
     botaoAdicionarSaldoTexto: {
         fontFamily: "Inter_700Bold",
-        fontSize: 13,
+        fontSize: 12,
         color: "#2E7D32",
         fontWeight: "700",
     },
