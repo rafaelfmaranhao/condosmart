@@ -137,7 +137,12 @@ export function ModalNovaEnquete({
                         </TouchableOpacity>
                     </View>
 
-                    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
+                    {/* Margem negativa + padding: evita que o ScrollView recorte as bordas/foco dos inputs */}
+                    <ScrollView
+                        style={{ marginHorizontal: -4 }}
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 4, paddingBottom: 10 }}
+                    >
                         {/* Pergunta */}
                         <Text style={styles.label}>Pergunta da Enquete *</Text>
                         <TextInput

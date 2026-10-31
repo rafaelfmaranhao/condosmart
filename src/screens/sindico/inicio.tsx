@@ -178,7 +178,7 @@ export function SindicoDashboard(){
                             Reservas na semana 
                         </Text>
                         <Text style={styles.kpiValor}>
-                            5
+                            {dados?.reservas_semana ?? 0}
                         </Text>
                         <Text style={styles.verDetalhes}>
                             Ver detalhes 
@@ -203,7 +203,7 @@ export function SindicoDashboard(){
                             <View key={chamado.id} style={styles.linhaComBorda}>
                                 <Text style={styles.itemTexto}>
                                     {chamado.titulo}
-                                </Text>
+                                                                </Text>
                                 <View  style={[styles.badge, {backgroundColor: cor.fundo}]}>
                                     <Text style={{color: cor.texto}}>
                                         {chamado.prioridade}
