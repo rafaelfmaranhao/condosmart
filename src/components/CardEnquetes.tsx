@@ -285,7 +285,6 @@ const styles = StyleSheet.create({
     tituloSecao: {
         fontFamily: "Inter_700Bold",
         fontSize: 15,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     subtituloSecao: {
@@ -331,7 +330,6 @@ const styles = StyleSheet.create({
     enquetePergunta: {
         fontFamily: "Inter_700Bold",
         fontSize: 14,
-        fontWeight: "700",
         color: "#1E293B",
         marginBottom: 6,
         lineHeight: 20,

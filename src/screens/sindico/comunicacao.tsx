@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
         color: '#2B2B29',
     },
     subtitulo: {
-        fontFamily: 'Inter',
+        fontFamily: 'Inter_400Regular',
         fontSize: 12.5,
         color: '#8D8B84',
         marginTop: 2,

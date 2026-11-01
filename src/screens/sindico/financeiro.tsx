@@ -594,7 +594,6 @@ const styles = StyleSheet.create({
     titulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 24,
-        fontWeight: "800",
         color: "#2B2B29",
     },
     subtitulo: {
@@ -641,8 +640,7 @@ const styles = StyleSheet.create({
     cardSaldoValor: {
         fontFamily: "Inter_700Bold",
         fontSize: 30,
-        color: "#227dc3",
-        fontWeight: "800",
+        color: "#227dc3"
     },
     saldoDivisor: {
         height: 1,
@@ -683,8 +681,7 @@ const styles = StyleSheet.create({
     },
     resumoValor: {
         fontFamily: "Inter_700Bold",
-        fontSize: 14.5,
-        fontWeight: "700",
+        fontSize: 14.5
     },
     kpiLinha: {
         flexDirection: "row",
@@ -708,8 +705,7 @@ const styles = StyleSheet.create({
     },
     kpiValor: {
         fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        fontWeight: "700",
+        fontSize: 20
     },
     kpiSub: {
         fontFamily: "Inter_400Regular",
@@ -737,8 +733,7 @@ const styles = StyleSheet.create({
     botaoPrincipalTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 12,
-        color: "#FFFFFF",
-        fontWeight: "700",
+        color: "#FFFFFF"
     },
     botaoSecundario: {
         flex: 1,
@@ -756,8 +751,7 @@ const styles = StyleSheet.create({
     botaoSecundarioTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 12,
-        color: "#227dc3",
-        fontWeight: "700",
+        color: "#227dc3"
     },
     botaoAdicionarSaldo: {
         flex: 1,
@@ -776,8 +770,7 @@ const styles = StyleSheet.create({
     botaoAdicionarSaldoTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 12,
-        color: "#2E7D32",
-        fontWeight: "700",
+        color: "#2E7D32"
     },
     containerAbas: {
         flexDirection: "row",
@@ -810,8 +803,7 @@ const styles = StyleSheet.create({
     },
     abaTextoAtivo: {
         fontFamily: "Inter_700Bold",
-        color: "#227dc3",
-        fontWeight: "700",
+        color: "#227dc3"
     },
     filtrosLinha: {
         flexDirection: "row",
@@ -849,7 +841,6 @@ const styles = StyleSheet.create({
     listaTitulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 13.5,
-        fontWeight: "700",
         color: "#2B2B29",
         marginBottom: 12,
     },
@@ -891,7 +882,6 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_700Bold",
         fontSize: 13.5,
         color: "#2B2B29",
-        fontWeight: "700",
         marginBottom: 4,
     },
     statusBadge: {
@@ -902,7 +892,6 @@ const styles = StyleSheet.create({
     statusBadgeTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 10.5,
-        fontWeight: "600",
     },
     estadoVazio: {
         alignItems: "center",

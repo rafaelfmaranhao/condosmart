@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
     usuarioNome: {
         fontFamily: "Inter_700Bold",
         fontSize: 16,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     usuarioEmail: {
@@ -384,8 +383,7 @@ const styles = StyleSheet.create({
     badgePapelTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 11,
-        color: "#227dc3",
-        fontWeight: "600",
+        color: "#227dc3"
     },
     botaoSair: {
         width: 38,
@@ -405,7 +403,6 @@ const styles = StyleSheet.create({
     secaoTitulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 17,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     secaoSubtitulo: {
@@ -426,8 +423,7 @@ const styles = StyleSheet.create({
     botaoNovoCondoTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
-        color: "#FFFFFF",
-        fontWeight: "600",
+        color: "#FFFFFF"
     },
     loadingContainer: {
         paddingVertical: 40,
@@ -492,7 +488,6 @@ const styles = StyleSheet.create({
     condoNome: {
         fontFamily: "Inter_700Bold",
         fontSize: 15,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     condoEndereco: {
@@ -520,8 +515,7 @@ const styles = StyleSheet.create({
     badgeAtivoTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 11,
-        color: "#2E7D32",
-        fontWeight: "700",
+        color: "#2E7D32"
     },
     divisor: {
         height: 1,
@@ -541,8 +535,7 @@ const styles = StyleSheet.create({
     infoAtivoTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 12,
-        color: "#227dc3",
-        fontWeight: "600",
+        color: "#227dc3"
     },
     botaoAlternar: {
         flexDirection: "row",
@@ -554,10 +547,9 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     botaoAlternarTexto: {
-        fontFamily: "Inter_600SemiBold",
+        fontFamily: "Inter_700Bold",
         fontSize: 12,
-        color: "#227dc3",
-        fontWeight: "600",
+        color: "#227dc3"
     },
     rodapeInfo: {
         alignItems: "center",

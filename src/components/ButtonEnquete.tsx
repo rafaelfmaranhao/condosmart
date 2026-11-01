@@ -43,7 +43,6 @@ const styles = StyleSheet.create({
     botaoNovoAvisoTexto: {
         color: '#67a2d0',
         fontFamily: 'Inter_700Bold',
-        fontSize: 12.5,
-        fontWeight: '600',
+        fontSize: 12.5
     },
 })
