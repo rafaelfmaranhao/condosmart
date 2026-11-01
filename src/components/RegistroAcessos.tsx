@@ -3,17 +3,16 @@ import {
     Text,
     TouchableOpacity,
     StyleSheet,
+    ActivityIndicator,
 
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
-const exmpVisitante = [
-    {id: 1,nome: 'João' , apto: 201, tipo: 'Entregador', hora: '03:00',},
-    {id: 2,nome: 'Alice' , apto: 202, tipo: 'Visitante', hora: '03:00'},
-    {id: 3,nome: 'Pedro' , apto: 204, tipo: 'Visitante', hora: '03:00'},
-    {id: 4,nome: 'Rafael' , apto: 205, tipo: 'Entregador', hora: '03:00'},
-]
-export function RegistroAcessComponent(){
+import { AcessoItem } from "@/services/portariaOperacaoService";
+interface RegistroAcessComponentProps{
+    acessos: AcessoItem[];
+    carregando?: boolean
+}
+export function RegistroAcessComponent({acessos, carregando}: RegistroAcessComponentProps){
     return(
         <View style={styles.card}>
             <View style={styles.headerCard}>
@@ -26,37 +25,31 @@ export function RegistroAcessComponent(){
                     </Text>
                 </TouchableOpacity>
             </View>
-            {exmpVisitante.map((visitante)=>{
-                return(
-                    <TouchableOpacity key={visitante.id} style={styles.linhaComBorda}>        
-                        <View style={styles.textBox}>
-                            <Ionicons name='person' size={20} style={styles.icono}/>
-                            <View>
-                                <Text>
-                                    {visitante.nome}
-                                </Text>
-                                <Text style={styles.subtitulo}>
-                                    {visitante.apto}-{visitante.tipo}
-                                </Text>
-                            </View>
-                        </View>
-                        <Text>
-                            {visitante.hora}
+            {carregando ? (
+                <ActivityIndicator color="#1769A9" style={{ marginVertical: 16 }} />
+            ) : acessos.length === 0 ? (
+                <Text style={styles.textoVazio}>Nenhum acesso registrado hoje.</Text>
+            ) : (
+                acessos.map((visitante) => (
+                <TouchableOpacity key={visitante.id} style={styles.linhaComBorda} activeOpacity={0.7}>
+                    <View style={styles.textBox}>
+                    <Ionicons name="person" size={18} style={styles.icono} />
+                    <View>
+                        <Text style={styles.nomeVisitante}>{visitante.nome_visitante}</Text>
+                        <Text style={styles.subtitulo}>
+                        Apto {visitante.unidade_numero} • {visitante.tipo}
                         </Text>
-                        
-                    </TouchableOpacity>
-                )
-            })}
+                    </View>
+                    </View>
+                    <Text style={styles.horaTexto}>{visitante.data_entrada}</Text>
+                </TouchableOpacity>
+                ))
+            )}
+            
         </View>
     )
 }
 const styles = StyleSheet.create({
-    textBox:{
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        gap: 10
-    },
     card: {
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
@@ -66,37 +59,64 @@ const styles = StyleSheet.create({
         marginBottom: 14,
         elevation: 2,
     },
-    linhaComBorda: {
+    headerCard: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 8,
-        borderTopWidth: 1,
-        borderTopColor: '#EFEEEA',
+        marginBottom: 8,
     },
     cardTitulo: {
         fontFamily: 'Inter_700Bold',
         fontSize: 14,
         fontWeight: '700',
         color: '#2B2B29',
-        marginBottom: 8,
     },
-    icono:{
+    subtituloAction: {
+        fontFamily: 'Inter',
+        fontSize: 12.5,
+        color: '#1769A9',
+        fontWeight: '600',
+    },
+    linhaComBorda: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 10,
+        borderTopWidth: 1,
+        borderTopColor: '#EFEEEA',
+    },
+    textBox: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    icono: {
         borderColor: '#d1e6f7',
         borderWidth: 1,
         borderRadius: 11,
         backgroundColor: '#d1e6f7',
         color: '#1769A9',
-        padding: 10
+        padding: 8,
     },
-    headerCard:{
-        flexDirection: 'row',
-        justifyContent: 'space-between'
+    nomeVisitante: {
+        fontSize: 13.5,
+        fontWeight: '600',
+        color: '#2B2B29',
     },
     subtitulo: {
-        fontFamily: 'Inter',
-        fontSize: 12.5,
+        fontSize: 12,
         color: '#8D8B84',
         marginTop: 2,
     },
-})
+    horaTexto: {
+        fontSize: 12.5,
+        color: '#2B2B29',
+        fontWeight: '500',
+    },
+    textoVazio: {
+        fontSize: 13,
+        color: '#8D8B84',
+        textAlign: 'center',
+        marginVertical: 14,
+    },
+});

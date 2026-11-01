@@ -196,6 +196,7 @@ export function UnidadesScreen() {
                     />
                 }
             >
+                <View>
                 {/* Header Superior */}
                 <View style={styles.header}>
                     <View style={{ flex: 1 }}>
@@ -526,6 +527,7 @@ export function UnidadesScreen() {
                         </View>
                     ))
                 )}
+                </View>
             </ScrollView>
 
             {/* Modais */}
