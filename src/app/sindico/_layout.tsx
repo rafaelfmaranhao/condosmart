@@ -248,7 +248,6 @@ const styles = StyleSheet.create({
   sidebarLabel: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
-    fontWeight: '600',
     color: '#8D8B84',
     marginLeft: 4,
   },

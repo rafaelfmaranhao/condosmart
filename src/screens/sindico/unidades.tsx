@@ -595,7 +595,6 @@ const styles = StyleSheet.create({
     titulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 22,
-        fontWeight: "800",
         color: "#2B2B29",
     },
     subtitulo: {
@@ -623,7 +622,6 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
         fontSize: 12.5,
         color: "#227dc3",
-        fontWeight: "600",
     },
     botaoNovaUnidade: {
         flexDirection: "row",
@@ -639,7 +637,6 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
         fontSize: 12.5,
         color: "#FFFFFF",
-        fontWeight: "600",
     },
     kpiContainer: {
         flexDirection: "row",
@@ -667,7 +664,6 @@ const styles = StyleSheet.create({
     kpiValor: {
         fontFamily: "Inter_700Bold",
         fontSize: 16,
-        fontWeight: "800",
         color: "#2B2B29",
     },
     kpiLabel: {
@@ -760,7 +756,6 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_700Bold",
         fontSize: 13.5,
         color: "#FFFFFF",
-        fontWeight: "700",
     },
     secaoBloco: {
         marginBottom: 20,
@@ -787,7 +782,6 @@ const styles = StyleSheet.create({
     blocoNome: {
         fontFamily: "Inter_700Bold",
         fontSize: 16,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     badgeQtdUnidades: {
@@ -872,7 +866,6 @@ const styles = StyleSheet.create({
     unidadeNumero: {
         fontFamily: "Inter_700Bold",
         fontSize: 15,
-        fontWeight: "700",
         color: "#2B2B29",
     },
     statusBadge: {

@@ -85,7 +85,7 @@ export interface NovaReceitaPayload {
 
 // 1. Resumo financeiro do mês (saldo, entradas, saídas, inadimplência)
 export async function getResumoFinanceiro(condominioId: string, mes?: number, ano?: number) {
-    const response = await api.get<ResumoFinanceiro>(`/financeiro/condominio/${condominioId}/resumo`, {
+    const response = await api.get<ResumoFinanceiro>(`/financeiro/${condominioId}/resumo`, {
         params: { mes, ano }
     });
     return response.data;
@@ -96,7 +96,7 @@ export async function listarDespesas(
     condominioId: string,
     params?: { mes?: number; ano?: number; status?: "pago" | "pendente" }
 ) {
-    const response = await api.get<DespesaItem[]>(`/financeiro/condominio/${condominioId}/despesas`, {
+    const response = await api.get<DespesaItem[]>(`/financeiro/${condominioId}/despesas`, {
         params
     });
     return response.data;
@@ -121,7 +121,7 @@ export async function listarCobrancas(
     condominioId: string,
     params?: { mes?: number; ano?: number; status?: "pago" | "pendente" | "atrasado" }
 ) {
-    const response = await api.get<CobrancaItem[]>(`/financeiro/condominio/${condominioId}/cobrancas`, {
+    const response = await api.get<CobrancaItem[]>(`/financeiro/${condominioId}/cobrancas`, {
         params
     });
     return response.data;
@@ -135,7 +135,7 @@ export async function cadastrarCobranca(dados: NovaCobrancaPayload) {
 
 // 6.1. Gerar cobranças em lote para unidades do condomínio
 export async function gerarCobrancasLote(condominioId: string, dados: GerarCobrancasLotePayload) {
-    const response = await api.post(`/financeiro/condominio/${condominioId}/cobrancas/lote`, dados);
+    const response = await api.post(`/financeiro/${condominioId}/cobrancas/lote`, dados);
     return response.data as { criadas: number; ignoradas: number; total_unidades: number; mensagem: string };
 }
 

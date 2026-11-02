@@ -50,14 +50,14 @@ export function AvisosCard({avisos = [], onVerMais, onSelecionarAviso}: AvisosCa
                         onPress={() => onSelecionarAviso?.(aviso)}
                     >   
                         <View style={styles.textBox}>
-                            <Ionicons name="chatbox-outline" size={20} style={styles.icono}/>
+                            <Ionicons name="chatbox-outline" size={21} style={styles.icono}/>
                             <View>
-                            <Text style={styles.cardTitulo} numberOfLines={1}>
-                                {aviso.titulo}
-                            </Text>
-                            <Text style={styles.subtitulo} numberOfLines={3} ellipsizeMode="tail">
-                                {formatarData(aviso.criado_em)}
-                            </Text>  
+                                <Text style={styles.cardTitulo} numberOfLines={1}>
+                                    {aviso.titulo}
+                                </Text>
+                                <Text style={styles.subtitulo} numberOfLines={3} ellipsizeMode="tail">
+                                    {formatarData(aviso.criado_em)}
+                                </Text>  
                             </View>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color="#8D8B84" />
@@ -74,7 +74,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         gap: 20
-        
     },
     card: {
         backgroundColor: '#FFFFFF',
@@ -94,10 +93,11 @@ const styles = StyleSheet.create({
         borderTopColor: '#EFEEEA',
     },
     cardTitulo: {
-        fontFamily: 'Inter_700Bold',
+        fontFamily: 'Inter_600SemiBold',
         fontSize: 14,
         color: '#2B2B29',
-        marginBottom: 8,
+        marginBottom: 6,
+        marginTop: 2,
     },
     icono:{
         borderColor: '#d1e6f7',
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between'
     },
     subtitulo: {
-        fontFamily: 'Inter',
+        fontFamily: 'Inter_400Regular',
         fontSize: 12.5,
         color: '#8D8B84',
         marginTop: 2,

@@ -66,7 +66,7 @@ export async function listarEspacos(
 ): Promise<EspacoComumItem[]> {
     try {
         const response = await api.get<EspacoComumItem[]>(
-            `/reservas/condominio/${condominioId}/espacos`,
+            `/reservas/${condominioId}/espacos`,
             { params: { apenas_ativos: apenasAtivos } }
         );
         return response.data;
@@ -81,7 +81,7 @@ export async function criarEspaco(
 ): Promise<EspacoComumItem & { mensagem: string }> {
     try {
         const response = await api.post(
-            `/reservas/condominio/${condominioId}/espacos`,
+            `/reservas/${condominioId}/espacos`,
             dados
         );
         return response.data;
@@ -123,7 +123,7 @@ export async function listarReservas(
 ): Promise<ReservaItem[]> {
     try {
         const response = await api.get<ReservaItem[]>(
-            `/reservas/condominio/${condominioId}`,
+            `/reservas/${condominioId}`,
             { params }
         );
         return response.data;
