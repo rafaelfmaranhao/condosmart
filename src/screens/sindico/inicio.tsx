@@ -181,7 +181,7 @@ export function SindicoDashboard(){
                             {dados?.reservas_semana ?? 0}
                         </Text>
                         <Text style={styles.verDetalhes}>
-                            Ver detalhes 
+                            Ver detalhes
                             <Ionicons name="chevron-forward-outline"/>
                         </Text>
                     </TouchableOpacity>

@@ -7,10 +7,12 @@ import {
     StyleSheet,
     ActivityIndicator,
     RefreshControl,
-    Alert
+    Alert,
+    Platform
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { 
     getResumoFinanceiro, 
@@ -37,44 +39,34 @@ const NOMES_MESES = [
 
 export function FinancasSindico() {
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const { usuario } = useAuth();
 
-    // Estado da data selecionada
     const dataAtual = new Date();
     const [mes, setMes] = useState<number>(dataAtual.getMonth() + 1);
     const [ano, setAno] = useState<number>(dataAtual.getFullYear());
 
-    // Abas e Filtros
     const [abaAtiva, setAbaAtiva] = useState<"despesas" | "cobrancas">("despesas");
     const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "pagos">("todos");
 
-    // Dados do Backend
     const [resumo, setResumo] = useState<ResumoFinanceiro | null>(null);
     const [despesas, setDespesas] = useState<DespesaItem[]>([]);
     const [cobrancas, setCobrancas] = useState<CobrancaItem[]>([]);
     const [categorias, setCategorias] = useState<CategoriaItem[]>([]);
     const [blocos, setBlocos] = useState<BlocoItem[]>([]);
 
-    // Estados de Carregamento
     const [carregando, setCarregando] = useState<boolean>(true);
     const [refreshing, setRefreshing] = useState<boolean>(false);
 
-    // Modal Nova Despesa
     const [modalNovaDespesaVisivel, setModalNovaDespesaVisivel] = useState(false);
-
-    // Modal Nova Cobrança (Taxas das Unidades)
     const [modalNovaCobrancaVisivel, setModalNovaCobrancaVisivel] = useState(false);
-
-    // Modal Adicionar Saldo ao Caixa
     const [modalAdicionarSaldoVisivel, setModalAdicionarSaldoVisivel] = useState(false);
 
-    // Modal Detalhes e Ações Financeiras
     const [itemFinanceiroSelecionado, setItemFinanceiroSelecionado] = useState<{
         tipo: "despesa" | "cobranca";
         item: DespesaItem | CobrancaItem;
     } | null>(null);
 
-    // Função de carregamento dos dados da API
     const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
         if (!usuario?.condominioId) return;
 
@@ -110,7 +102,6 @@ export function FinancasSindico() {
         carregarDadosFinanceiros();
     }, [carregarDadosFinanceiros]);
 
-    // Navegação entre meses
     function handleMesAnterior() {
         if (mes === 1) {
             setMes(12);
@@ -129,7 +120,6 @@ export function FinancasSindico() {
         }
     }
 
-    // Ações de seleção e confirmação de pagamento via Modal
     function confirmarPagamentoDespesa(item: DespesaItem) {
         setItemFinanceiroSelecionado({ tipo: "despesa", item });
     }
@@ -148,13 +138,11 @@ export function FinancasSindico() {
         await carregarDadosFinanceiros(true);
     }
 
-    // Helper de formatação de moeda
     function formatarMoeda(valor?: number | null) {
         const num = valor ?? 0;
         return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
-    // Helper de formatação de data ISO para legível (DD/MM/AAAA)
     function formatarDataIso(dataIso: string) {
         if (!dataIso) return "";
         const partes = dataIso.split("-");
@@ -164,7 +152,6 @@ export function FinancasSindico() {
         return dataIso;
     }
 
-    // Helper de ícone por categoria
     function obterIconeCategoria(categoriaNome: string): keyof typeof Ionicons.glyphMap {
         const cat = (categoriaNome || "").toLowerCase();
         if (cat.includes("luz") || cat.includes("energia") || cat.includes("elétr")) return "flash-outline";
@@ -176,14 +163,12 @@ export function FinancasSindico() {
         return "receipt-outline";
     }
 
-    // Filtragem de despesas
     const despesasFiltradas = despesas.filter(item => {
         if (filtroStatus === "pendentes") return item.status === "pendente";
         if (filtroStatus === "pagos") return item.status === "pago";
         return true;
     });
 
-    // Filtragem de cobranças
     const cobrancasFiltradas = cobrancas.filter(item => {
         if (filtroStatus === "pendentes") return item.status === "pendente" || item.status === "atrasado";
         if (filtroStatus === "pagos") return item.status === "pago";
@@ -295,6 +280,27 @@ export function FinancasSindico() {
                         </Text>
                     </View>
                 </View>
+
+                {/* Banner de Acesso aos Relatórios Financeiros */}
+                <TouchableOpacity 
+                    style={styles.bannerRelatorios}
+                    activeOpacity={0.8}
+                    onPress={() => router.push("/relatorios")}
+                >
+                    <View style={styles.bannerRelatoriosEsquerda}>
+                        <View style={styles.bannerRelatoriosIcone}>
+                            <Ionicons name="stats-chart" size={18} color="#227dc3" />
+                        </View>
+                        <View>
+                            <Text style={styles.bannerRelatoriosTitulo}>Relatórios Financeiros & Balancete</Text>
+                            <Text style={styles.bannerRelatoriosSub}>Demonstrativo, fluxo por data e inadimplência</Text>
+                        </View>
+                    </View>
+                    <View style={styles.bannerRelatoriosDireita}>
+                        <Text style={styles.bannerRelatoriosLink}>Abrir</Text>
+                        <Ionicons name="chevron-forward" size={16} color="#227dc3" />
+                    </View>
+                </TouchableOpacity>
 
                 {/* Botões de Ação */}
                 <View style={styles.botoesAcao}>
@@ -712,6 +718,55 @@ const styles = StyleSheet.create({
         fontSize: 10.5,
         color: "#8D8B84",
         marginTop: 2,
+    },
+    bannerRelatorios: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#EBF3FA",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        borderRadius: 14,
+        padding: 12,
+        marginBottom: 14,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    bannerRelatoriosEsquerda: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        flex: 1,
+    },
+    bannerRelatoriosIcone: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: "#FFFFFF",
+        justifyContent: "center",
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+    },
+    bannerRelatoriosTitulo: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 13,
+        color: "#227dc3",
+    },
+    bannerRelatoriosSub: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 11,
+        color: "#5B7A98",
+        marginTop: 1,
+    },
+    bannerRelatoriosDireita: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2,
+    },
+    bannerRelatoriosLink: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 12,
+        color: "#227dc3",
     },
     botoesAcao: {
         flexDirection: "row",

@@ -307,6 +307,33 @@ export function MenuSindico() {
                     })
                 )}
 
+                {/* Seção: Relatórios e Gestão */}
+                <View style={[styles.secaoHeader, { marginTop: 24 }]}>
+                    <View>
+                        <Text style={styles.secaoTitulo}>Relatórios & Gestão</Text>
+                        <Text style={styles.secaoSubtitulo}>Demonstrativos e relatórios contábeis</Text>
+                    </View>
+                </View>
+
+                <TouchableOpacity
+                    style={styles.cardAtalhoRelatorio}
+                    activeOpacity={0.8}
+                    onPress={() => router.push("/relatorios")}
+                >
+                    <View style={styles.cardAtalhoEsquerda}>
+                        <View style={styles.cardAtalhoIcone}>
+                            <Ionicons name="bar-chart-outline" size={22} color="#227dc3" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.cardAtalhoTitulo}>Relatórios Financeiros</Text>
+                            <Text style={styles.cardAtalhoDesc}>
+                                Balancete detalhado, fluxo diário por data completa e inadimplência
+                            </Text>
+                        </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#227dc3" />
+                </TouchableOpacity>
+
                 {/* Informações do Rodapé */}
                 <View style={styles.rodapeInfo}>
                     <Text style={styles.rodapeVersao}>CondoSmart • Versão 1.0.0</Text>
@@ -550,6 +577,47 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_700Bold",
         fontSize: 12,
         color: "#227dc3"
+    },
+    cardAtalhoRelatorio: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        borderRadius: 14,
+        padding: 16,
+        marginBottom: 16,
+        elevation: 1,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    cardAtalhoEsquerda: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        flex: 1,
+        marginRight: 8,
+    },
+    cardAtalhoIcone: {
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        backgroundColor: "#EBF3FA",
+        justifyContent: "center",
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+    },
+    cardAtalhoTitulo: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 14,
+        color: "#2B2B29",
+    },
+    cardAtalhoDesc: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 11,
+        color: "#8D8B84",
+        marginTop: 2,
     },
     rodapeInfo: {
         alignItems: "center",

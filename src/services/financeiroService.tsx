@@ -160,3 +160,139 @@ export async function cadastrarReceita(dados: NovaReceitaPayload) {
     const response = await api.post("/financeiro/receitas", dados);
     return response.data;
 }
+
+// ==========================================
+// RELATÓRIOS FINANCEIROS
+// ==========================================
+
+export interface ItemFluxoCaixa {
+    data: string; // AAAA-MM-DD
+    receitas_cobrancas: number;
+    receitas_extras: number;
+    receitas: number;
+    despesas_pagas: number;
+    despesas_pendentes: number;
+    despesas_total: number;
+    saldo: number;
+    saldo_acumulado: number;
+}
+
+export interface RelatorioFluxoResponse {
+    periodo: {
+        data_inicio: string | null;
+        data_fim: string | null;
+    };
+    itens: ItemFluxoCaixa[];
+    totais: {
+        receitas_total: number;
+        despesas_pagas: number;
+        despesas_pendentes: number;
+        despesas_total: number;
+        saldo_periodo: number;
+    };
+}
+
+export interface ItemCategoriaRelatorio {
+    categoria_id: string | null;
+    categoria_nome: string;
+    valor_pago?: number;
+    valor_pendente?: number;
+    valor_total: number;
+    quantidade: number;
+    percentual: number;
+}
+
+export interface RelatorioCategoriasResponse {
+    periodo: {
+        data_inicio: string | null;
+        data_fim: string | null;
+    };
+    total_despesas: number;
+    total_receitas: number;
+    despesas_por_categoria: ItemCategoriaRelatorio[];
+    receitas_por_categoria: ItemCategoriaRelatorio[];
+}
+
+export interface CobrancaVencidaItem {
+    id: string;
+    categoria_nome: string;
+    valor: number;
+    data_vencimento: string;
+    dias_atraso: number;
+}
+
+export interface UnidadeInadimplenteItem {
+    unidade_id: string;
+    unidade: string;
+    bloco: string;
+    morador: string;
+    quantidade_cobrancas: number;
+    valor_total_devido: number;
+    maior_atraso_dias: number;
+    vencimento_mais_antigo: string;
+    cobrancas: CobrancaVencidaItem[];
+}
+
+export interface InadimplenciaPorData {
+    data: string;
+    quantidade_cobrancas: number;
+    valor_total: number;
+}
+
+export interface RelatorioInadimplenciaResponse {
+    periodo: {
+        data_inicio: string | null;
+        data_fim: string | null;
+    };
+    resumo: {
+        total_unidades: number;
+        unidades_inadimplentes: number;
+        taxa_inadimplencia_unidades: number;
+        total_cobrancas_vencidas: number;
+        valor_total_inadimplente: number;
+    };
+    unidades: UnidadeInadimplenteItem[];
+    por_data: InadimplenciaPorData[];
+}
+
+export interface FiltroPeriodoRelatorio {
+    data_inicio?: string;
+    data_fim?: string;
+}
+
+// 10. Relatório de Fluxo de Caixa (diário por data completa)
+export async function getRelatorioFluxo(
+    condominioId: string,
+    filtro?: FiltroPeriodoRelatorio
+): Promise<RelatorioFluxoResponse> {
+    const response = await api.get<RelatorioFluxoResponse>(
+        `/financeiro/${condominioId}/relatorios/fluxo`,
+        { params: filtro }
+    );
+    return response.data;
+}
+
+// 11. Relatório por Categorias (DRE)
+export async function getRelatorioCategorias(
+    condominioId: string,
+    filtro?: FiltroPeriodoRelatorio
+): Promise<RelatorioCategoriasResponse> {
+    const response = await api.get<RelatorioCategoriasResponse>(
+        `/financeiro/${condominioId}/relatorios/categorias`,
+        { params: filtro }
+    );
+    return response.data;
+}
+
+// 12. Relatório de Inadimplência Detalhado
+export async function getRelatorioInadimplencia(
+    condominioId: string,
+    filtro?: FiltroPeriodoRelatorio
+): Promise<RelatorioInadimplenciaResponse> {
+    const response = await api.get<RelatorioInadimplenciaResponse>(
+        `/financeiro/${condominioId}/relatorios/inadimplencia`,
+        { params: filtro }
+    );
+    return response.data;
+}
+

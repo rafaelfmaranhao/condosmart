@@ -28,6 +28,7 @@ function WebSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
+        if ((options as any).href === null) return null;
         const isFocused = state.index === index;
         const label =
           typeof options.tabBarLabel === 'string'

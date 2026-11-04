@@ -1,0 +1,1370 @@
+import React, { useState, useEffect, useCallback } from "react";
+import {
+    View,
+    Text,
+    ScrollView,
+    TouchableOpacity,
+    StyleSheet,
+    ActivityIndicator,
+    RefreshControl,
+    TextInput,
+    Platform,
+    Alert
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useAuth } from "../auth/AuthContext";
+import {
+    getRelatorioFluxo,
+    getRelatorioCategorias,
+    getRelatorioInadimplencia,
+    RelatorioFluxoResponse,
+    RelatorioCategoriasResponse,
+    RelatorioInadimplenciaResponse,
+    FiltroPeriodoRelatorio,
+    UnidadeInadimplenteItem
+} from "@/services/financeiroService";
+
+type TipoAba = "fluxo" | "categorias" | "inadimplencia";
+type PresetPeriodo = "tudo" | "mes_atual" | "30_dias" | "90_dias" | "ano_atual" | "personalizado";
+
+function formatarMoeda(valor?: number | null) {
+    const num = valor ?? 0;
+    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function formatarDataIso(dataIso?: string | null) {
+    if (!dataIso) return "-";
+    const partes = dataIso.split("-");
+    if (partes.length === 3) {
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+    return dataIso;
+}
+
+function calcularDatasPreset(preset: PresetPeriodo): FiltroPeriodoRelatorio {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = hoje.getMonth() + 1;
+    const pad = (n: number) => n.toString().padStart(2, "0");
+
+    const hojeStr = `${ano}-${pad(mes)}-${pad(hoje.getDate())}`;
+
+    if (preset === "tudo") {
+        return { data_inicio: undefined, data_fim: undefined };
+    }
+
+    if (preset === "mes_atual") {
+        const primeiroDia = `${ano}-${pad(mes)}-01`;
+        const ultimoDiaNum = new Date(ano, mes, 0).getDate();
+        const ultimoDia = `${ano}-${pad(mes)}-${pad(ultimoDiaNum)}`;
+        return { data_inicio: primeiroDia, data_fim: ultimoDia };
+    }
+
+    if (preset === "30_dias") {
+        const d30 = new Date();
+        d30.setDate(d30.getDate() - 30);
+        const inicio = `${d30.getFullYear()}-${pad(d30.getMonth() + 1)}-${pad(d30.getDate())}`;
+        return { data_inicio: inicio, data_fim: hojeStr };
+    }
+
+    if (preset === "90_dias") {
+        const d90 = new Date();
+        d90.setDate(d90.getDate() - 90);
+        const inicio = `${d90.getFullYear()}-${pad(d90.getMonth() + 1)}-${pad(d90.getDate())}`;
+        return { data_inicio: inicio, data_fim: hojeStr };
+    }
+
+    if (preset === "ano_atual") {
+        return { data_inicio: `${ano}-01-01`, data_fim: `${ano}-12-31` };
+    }
+
+    return {};
+}
+
+export function RelatoriosFinanceirosScreen() {
+    const insets = useSafeAreaInsets();
+    const router = useRouter();
+    const { usuario, loadingAuth } = useAuth();
+
+    useEffect(() => {
+        if (!loadingAuth) {
+            if (!usuario) {
+                router.replace('/auth/login');
+            } else if (!usuario.condominioId) {
+                router.replace('/auth/condominio');
+            } else if (usuario.papel === 'morador') {
+                router.replace('/morador/inicio');
+            }
+        }
+    }, [usuario, loadingAuth]);
+
+    // Abas e Filtros
+    const [abaAtiva, setAbaAtiva] = useState<TipoAba>("fluxo");
+    const [presetSelecionado, setPresetSelecionado] = useState<PresetPeriodo>("mes_atual");
+    const [dataInicioInput, setDataInicioInput] = useState<string>("");
+    const [dataFimInput, setDataFimInput] = useState<string>("");
+    const [filtroAtivo, setFiltroAtivo] = useState<FiltroPeriodoRelatorio>(() => calcularDatasPreset("mes_atual"));
+
+    // Dados dos Relatórios
+    const [relFluxo, setRelFluxo] = useState<RelatorioFluxoResponse | null>(null);
+    const [relCategorias, setRelCategorias] = useState<RelatorioCategoriasResponse | null>(null);
+    const [relInadimplencia, setRelInadimplencia] = useState<RelatorioInadimplenciaResponse | null>(null);
+
+    // Estados de UI
+    const [carregando, setCarregando] = useState<boolean>(true);
+    const [refreshing, setRefreshing] = useState<boolean>(false);
+    const [unidadesExpandidas, setUnidadesExpandidas] = useState<{ [id: string]: boolean }>({});
+
+    // Carregamento dos dados
+    const carregarRelatorios = useCallback(async (isRefresh = false) => {
+        if (!usuario?.condominioId) return;
+
+        if (isRefresh) {
+            setRefreshing(true);
+        } else {
+            setCarregando(true);
+        }
+
+        try {
+            const params: FiltroPeriodoRelatorio = {};
+            if (filtroAtivo.data_inicio) params.data_inicio = filtroAtivo.data_inicio;
+            if (filtroAtivo.data_fim) params.data_fim = filtroAtivo.data_fim;
+
+            const [fluxoRes, categoriasRes, inadRes] = await Promise.all([
+                getRelatorioFluxo(usuario.condominioId, params),
+                getRelatorioCategorias(usuario.condominioId, params),
+                getRelatorioInadimplencia(usuario.condominioId, params)
+            ]);
+
+            setRelFluxo(fluxoRes);
+            setRelCategorias(categoriasRes);
+            setRelInadimplencia(inadRes);
+        } catch (error: any) {
+            console.error("Erro ao carregar relatórios financeiros:", error);
+            const msg = error?.response?.data?.erro || "Erro ao gerar os relatórios financeiros.";
+            if (Platform.OS === "web") {
+                window.alert(msg);
+            } else {
+                Alert.alert("Erro", msg);
+            }
+        } finally {
+            setCarregando(false);
+            setRefreshing(false);
+        }
+    }, [usuario?.condominioId, filtroAtivo]);
+
+    useEffect(() => {
+        carregarRelatorios();
+    }, [carregarRelatorios]);
+
+    // Aplicação de presets de período
+    function handleSelecionarPreset(preset: PresetPeriodo) {
+        setPresetSelecionado(preset);
+        if (preset !== "personalizado") {
+            const novasDatas = calcularDatasPreset(preset);
+            setDataInicioInput(novasDatas.data_inicio || "");
+            setDataFimInput(novasDatas.data_fim || "");
+            setFiltroAtivo(novasDatas);
+        }
+    }
+
+    function handleAplicarFiltroPersonalizado() {
+        if (dataInicioInput && dataFimInput && dataInicioInput > dataFimInput) {
+            const msg = "A data inicial não pode ser posterior à data final.";
+            if (Platform.OS === "web") window.alert(msg);
+            else Alert.alert("Atenção", msg);
+            return;
+        }
+
+        setFiltroAtivo({
+            data_inicio: dataInicioInput.trim() || undefined,
+            data_fim: dataFimInput.trim() || undefined
+        });
+    }
+
+    function handleLimparFiltros() {
+        setPresetSelecionado("tudo");
+        setDataInicioInput("");
+        setDataFimInput("");
+        setFiltroAtivo({});
+    }
+
+    function toggleUnidade(unidadeId: string) {
+        setUnidadesExpandidas(prev => ({
+            ...prev,
+            [unidadeId]: !prev[unidadeId]
+        }));
+    }
+
+    function handleImprimir() {
+        if (Platform.OS === "web") {
+            window.print();
+        } else {
+            Alert.alert("Exportar Relatório", "Para salvar em PDF ou imprimir, acesse o CondoSmart pelo navegador.");
+        }
+    }
+
+    // Totais calculados
+    const totalReceitas = relFluxo?.totais?.receitas_total ?? 0;
+    const totalDespesasPagas = relFluxo?.totais?.despesas_pagas ?? 0;
+    const totalDespesasPendentes = relFluxo?.totais?.despesas_pendentes ?? 0;
+    const saldoPeriodo = relFluxo?.totais?.saldo_periodo ?? 0;
+    const taxaInadimplencia = relInadimplencia?.resumo?.taxa_inadimplencia_unidades ?? 0;
+    const valorInadimplente = relInadimplencia?.resumo?.valor_total_inadimplente ?? 0;
+
+    return (
+        <ScrollView
+            style={styles.container}
+            contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+                <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={() => carregarRelatorios(true)}
+                    colors={["#227dc3"]}
+                    tintColor="#227dc3"
+                />
+            }
+        >
+            {/* Header com Navegação e Botão de Impressão */}
+            <View style={styles.header}>
+                <View style={styles.headerEsquerda}>
+                    <TouchableOpacity
+                        style={styles.botaoVoltar}
+                        onPress={() => router.back()}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                        <Ionicons name="chevron-back" size={20} color="#2B2B29" />
+                    </TouchableOpacity>
+                    <View>
+                        <Text style={styles.titulo}>Relatórios Financeiros</Text>
+                        <Text style={styles.subtitulo}>Balancete, evolução e inadimplência</Text>
+                    </View>
+                </View>
+
+                <TouchableOpacity
+                    style={styles.botaoImprimir}
+                    onPress={handleImprimir}
+                    activeOpacity={0.8}
+                >
+                    <Ionicons name="print-outline" size={17} color="#227dc3" />
+                    <Text style={styles.botaoImprimirTexto}>Imprimir / PDF</Text>
+                </TouchableOpacity>
+            </View>
+
+            {/* Seletor de Período Opcional */}
+            <View style={styles.cardFiltros}>
+                <View style={styles.filtroTopo}>
+                    <View style={styles.filtroTituloRow}>
+                        <Ionicons name="calendar-outline" size={16} color="#227dc3" />
+                        <Text style={styles.filtroTitulo}>Período de Análise</Text>
+                    </View>
+                    {(filtroAtivo.data_inicio || filtroAtivo.data_fim) && (
+                        <TouchableOpacity onPress={handleLimparFiltros} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                            <Text style={styles.botaoLimparTexto}>Limpar Filtro</Text>
+                        </TouchableOpacity>
+                    )}
+                </View>
+
+                {/* Pílulas de Presets */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetsScroll}>
+                    <View style={styles.presetsLinha}>
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "mes_atual" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("mes_atual")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "mes_atual" && styles.pilulaPresetTextoAtiva]}>
+                                Mês Atual
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "30_dias" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("30_dias")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "30_dias" && styles.pilulaPresetTextoAtiva]}>
+                                Últimos 30 dias
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "90_dias" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("90_dias")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "90_dias" && styles.pilulaPresetTextoAtiva]}>
+                                Últimos 90 dias
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "ano_atual" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("ano_atual")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "ano_atual" && styles.pilulaPresetTextoAtiva]}>
+                                Ano Atual
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "tudo" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("tudo")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "tudo" && styles.pilulaPresetTextoAtiva]}>
+                                Todo o Histórico
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.pilulaPreset, presetSelecionado === "personalizado" && styles.pilulaPresetAtiva]}
+                            onPress={() => handleSelecionarPreset("personalizado")}
+                        >
+                            <Text style={[styles.pilulaPresetTexto, presetSelecionado === "personalizado" && styles.pilulaPresetTextoAtiva]}>
+                                Personalizado
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                </ScrollView>
+
+                {/* Campos de Data Completa quando Personalizado */}
+                {presetSelecionado === "personalizado" && (
+                    <View style={styles.inputsDataLinha}>
+                        <View style={styles.campoData}>
+                            <Text style={styles.labelData}>De (AAAA-MM-DD):</Text>
+                            <TextInput
+                                style={styles.inputData}
+                                placeholder="Ex: 2026-01-01"
+                                placeholderTextColor="#8D8B84"
+                                value={dataInicioInput}
+                                onChangeText={setDataInicioInput}
+                                maxLength={10}
+                            />
+                        </View>
+
+                        <View style={styles.campoData}>
+                            <Text style={styles.labelData}>Até (AAAA-MM-DD):</Text>
+                            <TextInput
+                                style={styles.inputData}
+                                placeholder="Ex: 2026-12-31"
+                                placeholderTextColor="#8D8B84"
+                                value={dataFimInput}
+                                onChangeText={setDataFimInput}
+                                maxLength={10}
+                            />
+                        </View>
+
+                        <TouchableOpacity
+                            style={styles.botaoAplicarData}
+                            onPress={handleAplicarFiltroPersonalizado}
+                        >
+                            <Ionicons name="search" size={16} color="#FFFFFF" />
+                            <Text style={styles.botaoAplicarTexto}>Filtrar</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                {/* Indicador de período ativo */}
+                <View style={styles.periodoAtivoBadge}>
+                    <Text style={styles.periodoAtivoTexto}>
+                        Período aplicado:{" "}
+                        <Text style={{ fontWeight: "700" }}>
+                            {filtroAtivo.data_inicio ? formatarDataIso(filtroAtivo.data_inicio) : "Início"}
+                        </Text>
+                        {" até "}
+                        <Text style={{ fontWeight: "700" }}>
+                            {filtroAtivo.data_fim ? formatarDataIso(filtroAtivo.data_fim) : "Hoje"}
+                        </Text>
+                    </Text>
+                </View>
+            </View>
+
+            {/* Cards de Resumo Executivo */}
+            <View style={styles.gridResumo}>
+                {/* Entradas */}
+                <View style={styles.cardResumo}>
+                    <View style={styles.cardResumoTopo}>
+                        <View style={[styles.miniIcone, { backgroundColor: "#E8F5E9" }]}>
+                            <Ionicons name="arrow-up" size={14} color="#2E7D32" />
+                        </View>
+                        <Text style={styles.cardResumoRotulo}>Total de Entradas</Text>
+                    </View>
+                    <Text style={[styles.cardResumoValor, { color: "#2E7D32" }]}>
+                        {formatarMoeda(totalReceitas)}
+                    </Text>
+                    <Text style={styles.cardResumoSub}>Taxas pagas + Aportes</Text>
+                </View>
+
+                {/* Saídas */}
+                <View style={styles.cardResumo}>
+                    <View style={styles.cardResumoTopo}>
+                        <View style={[styles.miniIcone, { backgroundColor: "#FCE8E8" }]}>
+                            <Ionicons name="arrow-down" size={14} color="#B44D4D" />
+                        </View>
+                        <Text style={styles.cardResumoRotulo}>Despesas Pagas</Text>
+                    </View>
+                    <Text style={[styles.cardResumoValor, { color: "#B44D4D" }]}>
+                        {formatarMoeda(totalDespesasPagas)}
+                    </Text>
+                    <Text style={styles.cardResumoSub}>
+                        {totalDespesasPendentes > 0 ? `+ ${formatarMoeda(totalDespesasPendentes)} a pagar` : "Nenhuma pendente"}
+                    </Text>
+                </View>
+
+                {/* Saldo Líquido */}
+                <View style={styles.cardResumo}>
+                    <View style={styles.cardResumoTopo}>
+                        <View style={[styles.miniIcone, { backgroundColor: saldoPeriodo >= 0 ? "#EBF3FA" : "#FCE8E8" }]}>
+                            <Ionicons name="wallet-outline" size={14} color={saldoPeriodo >= 0 ? "#227dc3" : "#B44D4D"} />
+                        </View>
+                        <Text style={styles.cardResumoRotulo}>Resultado / Saldo</Text>
+                    </View>
+                    <Text style={[styles.cardResumoValor, { color: saldoPeriodo >= 0 ? "#227dc3" : "#B44D4D" }]}>
+                        {formatarMoeda(saldoPeriodo)}
+                    </Text>
+                    <Text style={styles.cardResumoSub}>
+                        {saldoPeriodo >= 0 ? "Superávit do período" : "Déficit do período"}
+                    </Text>
+                </View>
+
+                {/* Inadimplência */}
+                <View style={styles.cardResumo}>
+                    <View style={styles.cardResumoTopo}>
+                        <View style={[styles.miniIcone, { backgroundColor: "#FFF8E1" }]}>
+                            <Ionicons name="alert-circle-outline" size={14} color="#A97A2A" />
+                        </View>
+                        <Text style={styles.cardResumoRotulo}>Inadimplência</Text>
+                    </View>
+                    <Text style={[styles.cardResumoValor, { color: "#A97A2A" }]}>
+                        {taxaInadimplencia.toFixed(1)}%
+                    </Text>
+                    <Text style={styles.cardResumoSub}>
+                        Total devido: {formatarMoeda(valorInadimplente)}
+                    </Text>
+                </View>
+            </View>
+
+            {/* Seletor de Abas do Relatório */}
+            <View style={styles.containerAbas}>
+                <TouchableOpacity
+                    style={[styles.abaItem, abaAtiva === "fluxo" && styles.abaItemAtiva]}
+                    onPress={() => setAbaAtiva("fluxo")}
+                    activeOpacity={0.7}
+                >
+                    <Ionicons
+                        name="trending-up-outline"
+                        size={17}
+                        color={abaAtiva === "fluxo" ? "#227dc3" : "#8D8B84"}
+                    />
+                    <Text style={[styles.abaTexto, abaAtiva === "fluxo" && styles.abaTextoAtiva]}>
+                        Fluxo Diário
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.abaItem, abaAtiva === "categorias" && styles.abaItemAtiva]}
+                    onPress={() => setAbaAtiva("categorias")}
+                    activeOpacity={0.7}
+                >
+                    <Ionicons
+                        name="pie-chart-outline"
+                        size={17}
+                        color={abaAtiva === "categorias" ? "#227dc3" : "#8D8B84"}
+                    />
+                    <Text style={[styles.abaTexto, abaAtiva === "categorias" && styles.abaTextoAtiva]}>
+                        Por Categoria
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.abaItem, abaAtiva === "inadimplencia" && styles.abaItemAtiva]}
+                    onPress={() => setAbaAtiva("inadimplencia")}
+                    activeOpacity={0.7}
+                >
+                    <Ionicons
+                        name="people-outline"
+                        size={17}
+                        color={abaAtiva === "inadimplencia" ? "#227dc3" : "#8D8B84"}
+                    />
+                    <Text style={[styles.abaTexto, abaAtiva === "inadimplencia" && styles.abaTextoAtiva]}>
+                        Inadimplência ({relInadimplencia?.unidades?.length ?? 0})
+                    </Text>
+                </TouchableOpacity>
+            </View>
+
+            {carregando && !refreshing ? (
+                <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color="#227dc3" />
+                    <Text style={styles.loadingTexto}>Consolidando dados financeiros...</Text>
+                </View>
+            ) : (
+                <>
+                    {/* ==================================================== */}
+                    {/* ABA 1: FLUXO DE CAIXA (DIÁRIO POR DATA COMPLETA)     */}
+                    {/* ==================================================== */}
+                    {abaAtiva === "fluxo" && (
+                        <View style={styles.secaoConteudo}>
+                            <View style={styles.secaoHeaderLinha}>
+                                <Text style={styles.secaoTitulo}>Evolução Cronológica por Data</Text>
+                                <Text style={styles.secaoSubtitulo}>
+                                    {relFluxo?.itens?.length ?? 0} data(s) com movimentação
+                                </Text>
+                            </View>
+
+                            {!relFluxo || relFluxo.itens.length === 0 ? (
+                                <View style={styles.cardVazio}>
+                                    <Ionicons name="calendar-outline" size={38} color="#CADCEC" />
+                                    <Text style={styles.cardVazioTitulo}>Nenhuma movimentação no período</Text>
+                                    <Text style={styles.cardVazioSub}>
+                                        Tente selecionar outro intervalo ou limpar o filtro de período.
+                                    </Text>
+                                </View>
+                            ) : (
+                                <View style={styles.tabelaContainer}>
+                                    {/* Cabeçalho da Tabela */}
+                                    <View style={styles.tabelaCabecalho}>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2 }]}>Data</Text>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2, textAlign: "right" }]}>Entradas</Text>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2, textAlign: "right" }]}>Saídas</Text>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2, textAlign: "right" }]}>Saldo Dia</Text>
+                                        <Text style={[styles.tabelaTh, { flex: 1.3, textAlign: "right" }]}>Acumulado</Text>
+                                    </View>
+
+                                    {/* Linhas da Tabela */}
+                                    {relFluxo.itens.map((item, index) => {
+                                        const saldoPositivo = item.saldo >= 0;
+                                        return (
+                                            <View
+                                                key={item.data}
+                                                style={[
+                                                    styles.tabelaLinha,
+                                                    index % 2 === 1 && styles.tabelaLinhaPar
+                                                ]}
+                                            >
+                                                <View style={{ flex: 1.2 }}>
+                                                    <Text style={styles.tabelaTdData}>
+                                                        {formatarDataIso(item.data)}
+                                                    </Text>
+                                                </View>
+
+                                                <View style={{ flex: 1.2, alignItems: "flex-end" }}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.receitas > 0 ? "#2E7D32" : "#8D8B84" }]}>
+                                                        {item.receitas > 0 ? `+${formatarMoeda(item.receitas)}` : "-"}
+                                                    </Text>
+                                                </View>
+
+                                                <View style={{ flex: 1.2, alignItems: "flex-end" }}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.despesas_pagas > 0 ? "#B44D4D" : "#8D8B84" }]}>
+                                                        {item.despesas_pagas > 0 ? `-${formatarMoeda(item.despesas_pagas)}` : "-"}
+                                                    </Text>
+                                                </View>
+
+                                                <View style={{ flex: 1.2, alignItems: "flex-end" }}>
+                                                    <Text style={[styles.tabelaTdValor, { color: saldoPositivo ? "#2E7D32" : "#B44D4D", fontWeight: "600" }]}>
+                                                        {formatarMoeda(item.saldo)}
+                                                    </Text>
+                                                </View>
+
+                                                <View style={{ flex: 1.3, alignItems: "flex-end" }}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.saldo_acumulado >= 0 ? "#227dc3" : "#B44D4D", fontWeight: "700" }]}>
+                                                        {formatarMoeda(item.saldo_acumulado)}
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        );
+                                    })}
+
+                                    {/* Rodapé de Totais */}
+                                    <View style={styles.tabelaRodape}>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2, fontWeight: "700" }]}>TOTAIS</Text>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#2E7D32", fontWeight: "700" }]}>
+                                            +{formatarMoeda(relFluxo.totais.receitas_total)}
+                                        </Text>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#B44D4D", fontWeight: "700" }]}>
+                                            -{formatarMoeda(relFluxo.totais.despesas_pagas)}
+                                        </Text>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#2E7D32" : "#B44D4D", fontWeight: "700" }]}>
+                                            {formatarMoeda(relFluxo.totais.saldo_periodo)}
+                                        </Text>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.3, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#227dc3" : "#B44D4D", fontWeight: "800" }]}>
+                                            {formatarMoeda(relFluxo.totais.saldo_periodo)}
+                                        </Text>
+                                    </View>
+                                </View>
+                            )}
+                        </View>
+                    )}
+
+                    {/* ==================================================== */}
+                    {/* ABA 2: DISTRIBUIÇÃO POR CATEGORIA (DRE)               */}
+                    {/* ==================================================== */}
+                    {abaAtiva === "categorias" && (
+                        <View style={styles.secaoConteudo}>
+                            {/* Despesas por Categoria */}
+                            <View style={styles.blocoCategorias}>
+                                <View style={styles.blocoHeader}>
+                                    <View style={[styles.miniIcone, { backgroundColor: "#FCE8E8" }]}>
+                                        <Ionicons name="arrow-down" size={14} color="#B44D4D" />
+                                    </View>
+                                    <Text style={styles.blocoTitulo}>Despesas por Categoria</Text>
+                                    <Text style={styles.blocoTotal}>
+                                        {formatarMoeda(relCategorias?.total_despesas)}
+                                    </Text>
+                                </View>
+
+                                {!relCategorias || relCategorias.despesas_por_categoria.length === 0 ? (
+                                    <View style={styles.cardVazioMini}>
+                                        <Text style={styles.cardVazioSub}>Nenhuma despesa registrada no período.</Text>
+                                    </View>
+                                ) : (
+                                    relCategorias.despesas_por_categoria.map(cat => (
+                                        <View key={cat.categoria_id || cat.categoria_nome} style={styles.categoriaCard}>
+                                            <View style={styles.categoriaLinhaSuperior}>
+                                                <Text style={styles.categoriaNome}>{cat.categoria_nome}</Text>
+                                                <Text style={styles.categoriaValorTotal}>
+                                                    {formatarMoeda(cat.valor_total)}
+                                                </Text>
+                                            </View>
+
+                                            {/* Barra de Progresso Proporcional */}
+                                            <View style={styles.barraFundo}>
+                                                <View
+                                                    style={[
+                                                        styles.barraPreenchimento,
+                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: "#B44D4D" }
+                                                    ]}
+                                                />
+                                            </View>
+
+                                            <View style={styles.categoriaDetalhesLinha}>
+                                                <Text style={styles.categoriaDetalheTexto}>
+                                                    {cat.percentual.toFixed(1)}% do total • {cat.quantidade} lançamento(s)
+                                                </Text>
+                                                {cat.valor_pendente && cat.valor_pendente > 0 ? (
+                                                    <Text style={[styles.categoriaDetalheTexto, { color: "#A97A2A" }]}>
+                                                        Pendente: {formatarMoeda(cat.valor_pendente)}
+                                                    </Text>
+                                                ) : null}
+                                            </View>
+                                        </View>
+                                    ))
+                                )}
+                            </View>
+
+                            {/* Receitas por Categoria */}
+                            <View style={[styles.blocoCategorias, { marginTop: 24 }]}>
+                                <View style={styles.blocoHeader}>
+                                    <View style={[styles.miniIcone, { backgroundColor: "#E8F5E9" }]}>
+                                        <Ionicons name="arrow-up" size={14} color="#2E7D32" />
+                                    </View>
+                                    <Text style={styles.blocoTitulo}>Entradas por Categoria</Text>
+                                    <Text style={[styles.blocoTotal, { color: "#2E7D32" }]}>
+                                        {formatarMoeda(relCategorias?.total_receitas)}
+                                    </Text>
+                                </View>
+
+                                {!relCategorias || relCategorias.receitas_por_categoria.length === 0 ? (
+                                    <View style={styles.cardVazioMini}>
+                                        <Text style={styles.cardVazioSub}>Nenhuma entrada registrada no período.</Text>
+                                    </View>
+                                ) : (
+                                    relCategorias.receitas_por_categoria.map(cat => (
+                                        <View key={cat.categoria_id || cat.categoria_nome} style={styles.categoriaCard}>
+                                            <View style={styles.categoriaLinhaSuperior}>
+                                                <Text style={styles.categoriaNome}>{cat.categoria_nome}</Text>
+                                                <Text style={[styles.categoriaValorTotal, { color: "#2E7D32" }]}>
+                                                    {formatarMoeda(cat.valor_total)}
+                                                </Text>
+                                            </View>
+
+                                            <View style={styles.barraFundo}>
+                                                <View
+                                                    style={[
+                                                        styles.barraPreenchimento,
+                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: "#2E7D32" }
+                                                    ]}
+                                                />
+                                            </View>
+
+                                            <View style={styles.categoriaDetalhesLinha}>
+                                                <Text style={styles.categoriaDetalheTexto}>
+                                                    {cat.percentual.toFixed(1)}% das entradas • {cat.quantidade} recebimento(s)
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    ))
+                                )}
+                            </View>
+                        </View>
+                    )}
+
+                    {/* ==================================================== */}
+                    {/* ABA 3: INADIMPLÊNCIA DETALHADA                       */}
+                    {/* ==================================================== */}
+                    {abaAtiva === "inadimplencia" && (
+                        <View style={styles.secaoConteudo}>
+                            {/* Resumo de Inadimplência */}
+                            <View style={styles.blocoInadimplenciaResumo}>
+                                <View style={styles.inadResumoItem}>
+                                    <Text style={styles.inadResumoValor}>
+                                        {relInadimplencia?.resumo?.unidades_inadimplentes ?? 0} / {relInadimplencia?.resumo?.total_unidades ?? 0}
+                                    </Text>
+                                    <Text style={styles.inadResumoLabel}>Unidades em Atraso</Text>
+                                </View>
+
+                                <View style={styles.divisorVertical} />
+
+                                <View style={styles.inadResumoItem}>
+                                    <Text style={[styles.inadResumoValor, { color: "#B44D4D" }]}>
+                                        {formatarMoeda(relInadimplencia?.resumo?.valor_total_inadimplente)}
+                                    </Text>
+                                    <Text style={styles.inadResumoLabel}>Valor Total em Atraso</Text>
+                                </View>
+
+                                <View style={styles.divisorVertical} />
+
+                                <View style={styles.inadResumoItem}>
+                                    <Text style={[styles.inadResumoValor, { color: "#A97A2A" }]}>
+                                        {relInadimplencia?.resumo?.total_cobrancas_vencidas ?? 0}
+                                    </Text>
+                                    <Text style={styles.inadResumoLabel}>Boletos Vencidos</Text>
+                                </View>
+                            </View>
+
+                            {/* Lista de Unidades Inadimplentes */}
+                            <Text style={[styles.secaoTitulo, { marginTop: 16, marginBottom: 12 }]}>
+                                Unidades com Débitos Pendentes
+                            </Text>
+
+                            {!relInadimplencia || relInadimplencia.unidades.length === 0 ? (
+                                <View style={styles.cardVazio}>
+                                    <Ionicons name="checkmark-circle-outline" size={42} color="#2E7D32" />
+                                    <Text style={[styles.cardVazioTitulo, { color: "#2E7D32" }]}>
+                                        Parabéns! Nenhuma inadimplência
+                                    </Text>
+                                    <Text style={styles.cardVazioSub}>
+                                        Todas as unidades do condomínio estão com seus pagamentos em dia no período.
+                                    </Text>
+                                </View>
+                            ) : (
+                                relInadimplencia.unidades.map((unid: UnidadeInadimplenteItem) => {
+                                    const expandido = !!unidadesExpandidas[unid.unidade_id];
+                                    return (
+                                        <View key={unid.unidade_id} style={styles.cardUnidadeInad}>
+                                            <TouchableOpacity
+                                                style={styles.cardUnidadeInadTopo}
+                                                onPress={() => toggleUnidade(unid.unidade_id)}
+                                                activeOpacity={0.7}
+                                            >
+                                                <View style={styles.unidadeBadgeBox}>
+                                                    <Text style={styles.unidadeNumero}>Apt {unid.unidade}</Text>
+                                                    <Text style={styles.unidadeBloco}>{unid.bloco}</Text>
+                                                </View>
+
+                                                <View style={{ flex: 1, marginHorizontal: 12 }}>
+                                                    <Text style={styles.unidadeMorador} numberOfLines={1}>
+                                                        {unid.morador}
+                                                    </Text>
+                                                    <Text style={styles.unidadeDiasAtraso}>
+                                                        {unid.quantidade_cobrancas} conta(s) • Atraso até {unid.maior_atraso_dias} dia(s)
+                                                    </Text>
+                                                </View>
+
+                                                <View style={{ alignItems: "flex-end" }}>
+                                                    <Text style={styles.unidadeValorTotal}>
+                                                        {formatarMoeda(unid.valor_total_devido)}
+                                                    </Text>
+                                                    <View style={styles.setaRow}>
+                                                        <Text style={styles.verDetalhesTexto}>
+                                                            {expandido ? "Ocultar" : "Detalhes"}
+                                                        </Text>
+                                                        <Ionicons
+                                                            name={expandido ? "chevron-up" : "chevron-down"}
+                                                            size={14}
+                                                            color="#227dc3"
+                                                        />
+                                                    </View>
+                                                </View>
+                                            </TouchableOpacity>
+
+                                            {/* Cobranças detalhadas da unidade (Acordeão) */}
+                                            {expandido && (
+                                                <View style={styles.detalhesCobrancasContainer}>
+                                                    <Text style={styles.detalhesCobrancasTitulo}>
+                                                        Cobranças Pendentes da Unidade:
+                                                    </Text>
+                                                    {unid.cobrancas.map((cob) => (
+                                                        <View key={cob.id} style={styles.itemCobrancaLinha}>
+                                                            <View style={{ flex: 1 }}>
+                                                                <Text style={styles.itemCobrancaCat}>{cob.categoria_nome}</Text>
+                                                                <Text style={styles.itemCobrancaVenc}>
+                                                                    Venceu em: {formatarDataIso(cob.data_vencimento)} ({cob.dias_atraso} dias atrás)
+                                                                </Text>
+                                                            </View>
+                                                            <Text style={styles.itemCobrancaValor}>
+                                                                {formatarMoeda(cob.valor)}
+                                                            </Text>
+                                                        </View>
+                                                    ))}
+                                                </View>
+                                            )}
+                                        </View>
+                                    );
+                                })
+                            )}
+                        </View>
+                    )}
+                </>
+            )}
+
+            <View style={styles.rodapeEspaco} />
+        </ScrollView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: "#F7F9FC",
+    },
+    conteudo: {
+        paddingHorizontal: 16,
+        paddingBottom: 48,
+    },
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: 16,
+    },
+    headerEsquerda: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+    },
+    botaoVoltar: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        justifyContent: "center",
+        alignItems: "center",
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    titulo: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 18,
+        color: "#2B2B29",
+    },
+    subtitulo: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 12,
+        color: "#8D8B84",
+    },
+    botaoImprimir: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#227dc3",
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 10,
+        gap: 6,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    botaoImprimirTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 12,
+        color: "#227dc3",
+    },
+    cardFiltros: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        marginBottom: 16,
+    },
+    filtroTopo: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 10,
+    },
+    filtroTituloRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+    },
+    filtroTitulo: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 13,
+        color: "#2B2B29",
+    },
+    botaoLimparTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 11,
+        color: "#227dc3",
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    presetsScroll: {
+        marginBottom: 8,
+    },
+    presetsLinha: {
+        flexDirection: "row",
+        gap: 8,
+    },
+    pilulaPreset: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 8,
+        backgroundColor: "#F0F4F8",
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    pilulaPresetAtiva: {
+        backgroundColor: "#227dc3",
+        borderColor: "#227dc3",
+    },
+    pilulaPresetTexto: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 12,
+        color: "#4A5568",
+    },
+    pilulaPresetTextoAtiva: {
+        color: "#FFFFFF",
+        fontWeight: "700",
+    },
+    inputsDataLinha: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: 10,
+        marginTop: 8,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: "#EDF2F7",
+    },
+    campoData: {
+        flex: 1,
+    },
+    labelData: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 11,
+        color: "#8D8B84",
+        marginBottom: 4,
+    },
+    inputData: {
+        height: 38,
+        backgroundColor: "#F7F9FC",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        borderRadius: 8,
+        paddingHorizontal: 10,
+        fontSize: 12,
+        color: "#2B2B29",
+    },
+    botaoAplicarData: {
+        height: 38,
+        backgroundColor: "#227dc3",
+        paddingHorizontal: 14,
+        borderRadius: 8,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    botaoAplicarTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 12,
+        color: "#FFFFFF",
+    },
+    periodoAtivoBadge: {
+        marginTop: 6,
+        paddingVertical: 4,
+    },
+    periodoAtivoTexto: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 11,
+        color: "#8D8B84",
+    },
+    gridResumo: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 12,
+        marginBottom: 16,
+    },
+    cardResumo: {
+        flex: 1,
+        minWidth: 150,
+        backgroundColor: "#FFFFFF",
+        borderRadius: 14,
+        padding: 12,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+    },
+    cardResumoTopo: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginBottom: 6,
+    },
+    miniIcone: {
+        width: 24,
+        height: 24,
+        borderRadius: 6,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    cardResumoRotulo: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 11,
+        color: "#8D8B84",
+    },
+    cardResumoValor: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 16,
+        marginBottom: 2,
+    },
+    cardResumoSub: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#8D8B84",
+    },
+    containerAbas: {
+        flexDirection: "row",
+        backgroundColor: "#EDF2F7",
+        borderRadius: 10,
+        padding: 3,
+        marginBottom: 16,
+        gap: 4,
+    },
+    abaItem: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 9,
+        borderRadius: 8,
+        gap: 6,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    abaItemAtiva: {
+        backgroundColor: "#FFFFFF",
+        elevation: 1,
+    },
+    abaTexto: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 12,
+        color: "#8D8B84",
+    },
+    abaTextoAtiva: {
+        color: "#227dc3",
+        fontWeight: "700",
+    },
+    loadingContainer: {
+        paddingVertical: 40,
+        alignItems: "center",
+        gap: 10,
+    },
+    loadingTexto: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 13,
+        color: "#8D8B84",
+    },
+    secaoConteudo: {
+        marginTop: 4,
+    },
+    secaoHeaderLinha: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 12,
+    },
+    secaoTitulo: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 14,
+        color: "#2B2B29",
+    },
+    secaoSubtitulo: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 11,
+        color: "#8D8B84",
+    },
+    cardVazio: {
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        borderRadius: 14,
+        padding: 24,
+        alignItems: "center",
+        gap: 8,
+    },
+    cardVazioTitulo: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 14,
+        color: "#2B2B29",
+        marginTop: 4,
+    },
+    cardVazioSub: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 12,
+        color: "#8D8B84",
+        textAlign: "center",
+    },
+    cardVazioMini: {
+        paddingVertical: 14,
+        alignItems: "center",
+    },
+    tabelaContainer: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        overflow: "hidden",
+    },
+    tabelaCabecalho: {
+        flexDirection: "row",
+        backgroundColor: "#F1F5F9",
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: "#E2E8F0",
+    },
+    tabelaTh: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 11,
+        color: "#4A5568",
+        textTransform: "uppercase",
+    },
+    tabelaLinha: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: "#EDF2F7",
+    },
+    tabelaLinhaPar: {
+        backgroundColor: "#F8FAFC",
+    },
+    tabelaTdData: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 11,
+        color: "#2B2B29",
+    },
+    tabelaTdValor: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 11,
+    },
+    tabelaRodape: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F1F5F9",
+        paddingVertical: 12,
+        paddingHorizontal: 12,
+        borderTopWidth: 2,
+        borderTopColor: "#CADCEC",
+    },
+    blocoCategorias: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+    },
+    blocoHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: 12,
+        paddingBottom: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: "#EDF2F7",
+    },
+    blocoTitulo: {
+        flex: 1,
+        fontFamily: "Inter_700Bold",
+        fontSize: 13,
+        color: "#2B2B29",
+    },
+    blocoTotal: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 13,
+        color: "#B44D4D",
+    },
+    categoriaCard: {
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: "#F1F5F9",
+    },
+    categoriaLinhaSuperior: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 4,
+    },
+    categoriaNome: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 12,
+        color: "#2B2B29",
+    },
+    categoriaValorTotal: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 12,
+        color: "#2B2B29",
+    },
+    barraFundo: {
+        height: 6,
+        backgroundColor: "#EDF2F7",
+        borderRadius: 3,
+        overflow: "hidden",
+        marginBottom: 4,
+    },
+    barraPreenchimento: {
+        height: "100%",
+        borderRadius: 3,
+    },
+    categoriaDetalhesLinha: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+    },
+    categoriaDetalheTexto: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#8D8B84",
+    },
+    blocoInadimplenciaResumo: {
+        flexDirection: "row",
+        backgroundColor: "#FFFFFF",
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        justifyContent: "space-around",
+        alignItems: "center",
+        marginBottom: 12,
+    },
+    inadResumoItem: {
+        flex: 1,
+        alignItems: "center",
+    },
+    inadResumoValor: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 15,
+        color: "#2B2B29",
+        marginBottom: 2,
+    },
+    inadResumoLabel: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#8D8B84",
+        textAlign: "center",
+    },
+    divisorVertical: {
+        width: 1,
+        height: 32,
+        backgroundColor: "#EDF2F7",
+    },
+    cardUnidadeInad: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#CADCEC",
+        marginBottom: 10,
+        overflow: "hidden",
+    },
+    cardUnidadeInadTopo: {
+        flexDirection: "row",
+        alignItems: "center",
+        padding: 12,
+        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+    },
+    unidadeBadgeBox: {
+        backgroundColor: "#EBF3FA",
+        borderRadius: 8,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+        alignItems: "center",
+        minWidth: 55,
+    },
+    unidadeNumero: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 12,
+        color: "#227dc3",
+    },
+    unidadeBloco: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#8D8B84",
+    },
+    unidadeMorador: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 12,
+        color: "#2B2B29",
+    },
+    unidadeDiasAtraso: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#B44D4D",
+        marginTop: 2,
+    },
+    unidadeValorTotal: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 13,
+        color: "#B44D4D",
+    },
+    setaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2,
+        marginTop: 2,
+    },
+    verDetalhesTexto: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 10,
+        color: "#227dc3",
+    },
+    detalhesCobrancasContainer: {
+        backgroundColor: "#F8FAFC",
+        borderTopWidth: 1,
+        borderTopColor: "#EDF2F7",
+        padding: 12,
+    },
+    detalhesCobrancasTitulo: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 11,
+        color: "#4A5568",
+        marginBottom: 8,
+    },
+    itemCobrancaLinha: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingVertical: 6,
+        borderBottomWidth: 1,
+        borderBottomColor: "#EDF2F7",
+    },
+    itemCobrancaCat: {
+        fontFamily: "Inter_500Medium",
+        fontSize: 11,
+        color: "#2B2B29",
+    },
+    itemCobrancaVenc: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 10,
+        color: "#8D8B84",
+    },
+    itemCobrancaValor: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 11,
+        color: "#B44D4D",
+    },
+    rodapeEspaco: {
+        height: 24,
+    },
+});
