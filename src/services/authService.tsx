@@ -42,8 +42,16 @@ export async function cadastro(dados: {
 }
 
 export async function recuperarSenha(email: string) {
-    const response = await api.post('/auth/recuperar-senha', { email });
-    return response.data;
+    try{
+        const response = await api.post('/auth/recuperar-senha', { email });
+        return response.data;
+    }catch(error: any){
+        if(error.response){
+            throw new Error(error.response.data.erro || 'Erro ao recuperar senha')
+        }
+        throw new Error('Não foi possivel conectar ao servidor')
+    }
+    
 }
 
 export async function redefinirSenha(email: string, codigo: string, novaSenha: string) {

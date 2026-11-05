@@ -21,7 +21,7 @@ export function RecuperarSenhaScreen() {
   const [carregando, setCarregando] = useState(false);
 
   async function handleRecuperarSenha() {
-    // 1. Validação local simples
+    // Validação local simples
     if (!email) {
       setErro('O e-mail é obrigatório.');
       setMensagemSucesso('');

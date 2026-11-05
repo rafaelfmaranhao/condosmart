@@ -14,7 +14,7 @@ type CustomAxiosRequestConfig =
         _retry?: boolean
     }
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL
+const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.108:5000'
 
 const api = axios.create({
     baseURL: apiUrl,
@@ -87,3 +87,5 @@ api.interceptors.response.use((response) => {
 )
 
 export default api
+// Adicione essa linha em services/api.ts
+console.log("URL da API em uso:", api.defaults.baseURL);
