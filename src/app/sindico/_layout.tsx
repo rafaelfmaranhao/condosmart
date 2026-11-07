@@ -28,7 +28,7 @@ function WebSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
-        if ((options as any).href === null) return null;
+        if ((options as any).href === null || !options.tabBarIcon) return null;
         const isFocused = state.index === index;
         const label =
           typeof options.tabBarLabel === 'string'
@@ -84,7 +84,7 @@ export default function SindicoLayout() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDesktop = Platform.OS === 'web' && width >= 768;
-  const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.14 : 0;
+  const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.15 : 0;
   const router = useRouter();
   const { usuario, loadingAuth } = useAuth();
 
@@ -184,6 +184,12 @@ export default function SindicoLayout() {
         options={{
           title: 'Menu',
           tabBarIcon: ({ color, size }) => <Ionicons name="menu-outline" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="relatorios"
+        options={{
+          href: null,
         }}
       />
     </Tabs>

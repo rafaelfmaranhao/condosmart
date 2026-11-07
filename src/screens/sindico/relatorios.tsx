@@ -244,14 +244,15 @@ export function RelatoriosFinanceirosScreen() {
                     </View>
                 </View>
 
-                <TouchableOpacity
+                {/* Botão de Imprimir (Precisa de ajuste) */}
+                {/* <TouchableOpacity
                     style={styles.botaoImprimir}
                     onPress={handleImprimir}
                     activeOpacity={0.8}
                 >
                     <Ionicons name="print-outline" size={17} color="#227dc3" />
                     <Text style={styles.botaoImprimirTexto}>Imprimir / PDF</Text>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
             </View>
 
             {/* Seletor de Período Opcional */}
@@ -368,11 +369,11 @@ export function RelatoriosFinanceirosScreen() {
                 <View style={styles.periodoAtivoBadge}>
                     <Text style={styles.periodoAtivoTexto}>
                         Período aplicado:{" "}
-                        <Text style={{ fontWeight: "700" }}>
+                        <Text style={{ fontFamily: "Inter_700Bold" }}>
                             {filtroAtivo.data_inicio ? formatarDataIso(filtroAtivo.data_inicio) : "Início"}
                         </Text>
                         {" até "}
-                        <Text style={{ fontWeight: "700" }}>
+                        <Text style={{ fontFamily: "Inter_700Bold" }}>
                             {filtroAtivo.data_fim ? formatarDataIso(filtroAtivo.data_fim) : "Hoje"}
                         </Text>
                     </Text>
@@ -560,13 +561,13 @@ export function RelatoriosFinanceirosScreen() {
                                                 </View>
 
                                                 <View style={{ flex: 1.2, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: saldoPositivo ? "#2E7D32" : "#B44D4D", fontWeight: "600" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: saldoPositivo ? "#2E7D32" : "#B44D4D", fontFamily: "Inter_600SemiBold" }]}>
                                                         {formatarMoeda(item.saldo)}
                                                     </Text>
                                                 </View>
 
                                                 <View style={{ flex: 1.3, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: item.saldo_acumulado >= 0 ? "#227dc3" : "#B44D4D", fontWeight: "700" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.saldo_acumulado >= 0 ? "#227dc3" : "#B44D4D", fontFamily: "Inter_700Bold" }]}>
                                                         {formatarMoeda(item.saldo_acumulado)}
                                                     </Text>
                                                 </View>
@@ -576,17 +577,17 @@ export function RelatoriosFinanceirosScreen() {
 
                                     {/* Rodapé de Totais */}
                                     <View style={styles.tabelaRodape}>
-                                        <Text style={[styles.tabelaTh, { flex: 1.2, fontWeight: "700" }]}>TOTAIS</Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#2E7D32", fontWeight: "700" }]}>
+                                        <Text style={[styles.tabelaTh, { flex: 1.2, fontFamily: "Inter_700Bold" }]}>TOTAIS</Text>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#2E7D32", fontFamily: "Inter_700Bold" }]}>
                                             +{formatarMoeda(relFluxo.totais.receitas_total)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#B44D4D", fontWeight: "700" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#B44D4D", fontFamily: "Inter_700Bold" }]}>
                                             -{formatarMoeda(relFluxo.totais.despesas_pagas)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#2E7D32" : "#B44D4D", fontWeight: "700" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#2E7D32" : "#B44D4D", fontFamily: "Inter_700Bold" }]}>
                                             {formatarMoeda(relFluxo.totais.saldo_periodo)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.3, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#227dc3" : "#B44D4D", fontWeight: "800" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.3, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#227dc3" : "#B44D4D", fontFamily: "Inter_800ExtraBold" }]}>
                                             {formatarMoeda(relFluxo.totais.saldo_periodo)}
                                         </Text>
                                     </View>
@@ -757,7 +758,7 @@ export function RelatoriosFinanceirosScreen() {
                                                 activeOpacity={0.7}
                                             >
                                                 <View style={styles.unidadeBadgeBox}>
-                                                    <Text style={styles.unidadeNumero}>Apt {unid.unidade}</Text>
+                                                    <Text style={styles.unidadeNumero}>{unid.unidade}</Text>
                                                     <Text style={styles.unidadeBloco}>{unid.bloco}</Text>
                                                 </View>
 
@@ -936,8 +937,8 @@ const styles = StyleSheet.create({
         color: "#4A5568",
     },
     pilulaPresetTextoAtiva: {
+        fontFamily: "Inter_600SemiBold",
         color: "#FFFFFF",
-        fontWeight: "700",
     },
     inputsDataLinha: {
         flexDirection: "row",
@@ -1021,9 +1022,9 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     cardResumoRotulo: {
-        fontFamily: "Inter_500Medium",
+        fontFamily: "Inter_600SemiBold",
         fontSize: 11,
-        color: "#8D8B84",
+        color: "#4e4d4aff",
     },
     cardResumoValor: {
         fontFamily: "Inter_700Bold",
@@ -1064,7 +1065,7 @@ const styles = StyleSheet.create({
     },
     abaTextoAtiva: {
         color: "#227dc3",
-        fontWeight: "700",
+        fontFamily: "Inter_700Bold",
     },
     loadingContainer: {
         paddingVertical: 40,

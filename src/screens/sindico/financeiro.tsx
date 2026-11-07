@@ -285,7 +285,7 @@ export function FinancasSindico() {
                 <TouchableOpacity 
                     style={styles.bannerRelatorios}
                     activeOpacity={0.8}
-                    onPress={() => router.push("/relatorios")}
+                    onPress={() => router.push("/sindico/relatorios")}
                 >
                     <View style={styles.bannerRelatoriosEsquerda}>
                         <View style={styles.bannerRelatoriosIcone}>
