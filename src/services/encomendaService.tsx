@@ -13,7 +13,7 @@ export interface Encomendas{
 
 export async function listarMinhasEncomendas(condominioId:string): Promise<Encomendas[]> {
     try{
-        const response = await api.get<Encomendas[]>(`condominio/${condominioId}/encomendas/minha`)
+        const response = await api.get<Encomendas[]>(`/portaria/${condominioId}/encomendas/pendentes`)
         return response.data;
     }catch(error: any){
         if(error.response){

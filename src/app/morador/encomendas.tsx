@@ -1,5 +1,8 @@
-import MoradorEncomendasScreen from "@/screens/morador/encomenda";
+import MoradorEncomendasScreen from "@/screens/morador/encomendas";
 
 export default function MoradorEncomendas(){
-    <MoradorEncomendasScreen/>
+    return(
+        <MoradorEncomendasScreen/>
+    )
+    
 }

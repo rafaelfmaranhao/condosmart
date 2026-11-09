@@ -63,6 +63,14 @@ export default function TabLayout() {
               },
             }}
           />
+          <Stack.Screen
+            name="morador"
+            options={{
+              contentStyle: {
+                paddingHorizontal: 0,
+              },
+            }}
+          />
         </Stack>
       </AuthProvider>
     </SafeAreaProvider>

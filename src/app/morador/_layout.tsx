@@ -28,6 +28,7 @@ function WebSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
+        if ((options as any).href === null) return null;
         const isFocused = state.index === index;
         const label =
           typeof options.tabBarLabel === 'string'
@@ -93,7 +94,7 @@ export default function MoradorLayout() {
         router.replace('/auth/login');
       } else if (!usuario.condominioId) {
         router.replace('/auth/condominio');
-      } else if (usuario.papel !== 'morador') {
+      } else if (usuario.papel === 'sindico') {
         router.replace('/sindico/inicio');
       }
     }
@@ -107,7 +108,9 @@ export default function MoradorLayout() {
     );
   }
 
-  if (!usuario || !usuario.condominioId || usuario.papel !== 'morador') {
+  const ehMoradorOuProprietario = usuario?.papel === 'morador' || usuario?.papel === 'proprietario';
+
+  if (!usuario || !usuario.condominioId || !ehMoradorOuProprietario) {
     return null;
   }
 
@@ -132,39 +135,28 @@ export default function MoradorLayout() {
         name="inicio"
         options={{
           title: 'Início',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home-outline" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="encomendas"
         options={{
           title: 'Encomendas',
-          tabBarIcon: ({ color, size }) => <Ionicons name="cube-outline" size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="reservas"
-        options={{
-          title: 'Reservas',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar-number-outline" size={size} color={color} />
+            <Ionicons name="cube-outline" size={size} color={color} />
           ),
         }}
       />
-      <Tabs.Screen
-        name="comunicacao"
-        options={{
-          title: 'Comunicação',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="chatbubbles-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      
       <Tabs.Screen
         name="menu"
         options={{
           title: 'Menu',
-          tabBarIcon: ({ color, size }) => <Ionicons name="menu-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="menu-outline" size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
@@ -230,7 +222,6 @@ const styles = StyleSheet.create({
   sidebarLabel: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
-    fontWeight: '600',
     color: '#8D8B84',
     marginLeft: 4,
   },

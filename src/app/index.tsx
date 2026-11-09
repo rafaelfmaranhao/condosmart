@@ -36,5 +36,7 @@ export default function HomeScreen() {
     return <Redirect href='/morador/inicio' />;
   }
 
+
+  
   return <Redirect href='/sindico/inicio' />;
 }

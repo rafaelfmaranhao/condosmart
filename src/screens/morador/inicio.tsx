@@ -1,29 +1,57 @@
-import React from "react";
-import { 
-  View, 
-  Text, 
-  ScrollView, 
-  TouchableOpacity, 
-  StyleSheet 
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
+import { ModalNovaReserva } from "@/components/ModalNovaReserva";
+import { EspacoComumItem, listarEspacos } from "@/services/reservaService";
+
+const ESPACOS_VAZIOS: EspacoComumItem[] = [];
 
 export default function InicioMorador() {
   const insets = useSafeAreaInsets();
   const { usuario } = useAuth();
   const router = useRouter();
 
-  const primeiroNome = usuario?.nome?.split(' ')[0] || 'Morador';
+  const primeiroNome = usuario?.nome?.split(" ")[0] || "Morador";
+  const [modalReservaVisivel, setModalReservaVisivel] = useState(false);
+  const [espacos, setEspacos] = useState<EspacoComumItem[]>([]);
+  const vinculoAtivo = usuario?.vinculos?.find(
+    (v) => v.condominio_id === usuario?.condominioId
+  );
+  const unidadeIdMoradors = vinculoAtivo?.unidade_id || usuario?.vinculos?.[0]?.unidade_id;
+  useEffect(() => {
+    async function carregarEspacos() {
+      if (!usuario?.condominioId) return;
+      try {
+        const dados = await listarEspacos(usuario.condominioId);
+        setEspacos(dados || []);
+      } catch (error) {
+        console.log("Erro ao carregar espaços comuns:", error);
+      }
+    }
+    carregarEspacos();
+  }, [usuario?.condominioId]);
+
+  function handleReservaSucesso() {
+    setModalReservaVisivel(false);
+    console.log("Reserva realizada com sucesso!");
+  }
+
+  const unidadeIdMorador = usuario?.unidadeId || usuario?.unidade_id;
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
     >
-      
       <View style={styles.header}>
         <Text style={styles.preTitulo}>BEM-VINDO AO CONDOSMART</Text>
         <Text style={styles.titulo}>Olá, {primeiroNome} 👋</Text>
@@ -32,10 +60,9 @@ export default function InicioMorador() {
         </Text>
       </View>
 
-      
       <TouchableOpacity
         style={[styles.cardAlert, styles.sombra]}
-        onPress={() => router.push("/")}
+        onPress={() => router.push("/morador/encomendas")}
         activeOpacity={0.8}
       >
         <View style={styles.cardAlertIcone}>
@@ -50,15 +77,14 @@ export default function InicioMorador() {
         <Ionicons name="chevron-forward" size={18} color="#8D8B84" />
       </TouchableOpacity>
 
-      
       <Text style={styles.secaoTitulo}>Ações Rápidas</Text>
       <View style={styles.gridAtalhos}>
         <TouchableOpacity
           style={[styles.cardAtalho, styles.sombra]}
-          onPress={() => router.push("/")}
+          onPress={() => setModalReservaVisivel(true)}
           activeOpacity={0.7}
         >
-          <View style={[styles.iconeAtalhoBox, { backgroundColor: '#EBF3FA' }]}>
+          <View style={[styles.iconeAtalhoBox, { backgroundColor: "#EBF3FA" }]}>
             <Ionicons name="calendar-outline" size={22} color="#227dc3" />
           </View>
           <Text style={styles.cardAtalhoTexto}>Reservar Espaço</Text>
@@ -88,7 +114,7 @@ export default function InicioMorador() {
 
         <TouchableOpacity
           style={[styles.cardAtalho, styles.sombra]}
-          onPress={() => router.push("/")}
+          onPress={() => router.push("/morador/menu")}
           activeOpacity={0.7}
         >
           <View style={[styles.iconeAtalhoBox, { backgroundColor: "#E6F9F0" }]}>
@@ -98,7 +124,6 @@ export default function InicioMorador() {
         </TouchableOpacity>
       </View>
 
-      
       <View style={[styles.cardMural, styles.sombra]}>
         <View style={styles.cardMuralHeader}>
           <Ionicons name="notifications-outline" size={20} color="#1769A9" />
@@ -106,9 +131,19 @@ export default function InicioMorador() {
         </View>
         <Text style={styles.avisoTitulo}>Manutenção Preventiva</Text>
         <Text style={styles.avisoTexto}>
-          Fique atento aos comunicados oficiais da administração e comunicados de portaria através da aba Comunicação.
+          Fique atento aos comunicados oficiais da administração e comunicados
+          de portaria através da aba Comunicação.
         </Text>
       </View>
+
+      
+      <ModalNovaReserva
+        visivel={modalReservaVisivel}
+        onFechar={() => setModalReservaVisivel(false)}
+        onSucesso={handleReservaSucesso}
+        espacos={espacos.length > 0 ? espacos : ESPACOS_VAZIOS}
+        unidadeFixaId={unidadeIdMoradors}
+      />
     </ScrollView>
   );
 }
