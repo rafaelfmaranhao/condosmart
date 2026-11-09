@@ -318,7 +318,7 @@ export function MenuSindico() {
                 <TouchableOpacity
                     style={styles.cardAtalhoRelatorio}
                     activeOpacity={0.8}
-                    onPress={() => router.push("/relatorios")}
+                    onPress={() => router.push("/sindico/relatorios")}
                 >
                     <View style={styles.cardAtalhoEsquerda}>
                         <View style={styles.cardAtalhoIcone}>
