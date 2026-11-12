@@ -1,18 +1,17 @@
 import api from "./api";
 import { getAccessToken, salvarTokens } from "./authStorage";
+
 export async function login(
-    email :string , 
-    senha:string
-){
-
+    email: string,
+    senha: string
+) {
     try {
-
         const response = await api.post('/auth/login', {
             email,
             senha
         })
-
         const { access_token, refresh_token } = response.data;
+
         await salvarTokens(access_token, refresh_token);
 
         return response.data
@@ -20,6 +19,7 @@ export async function login(
         if (error.response) {
             throw new Error(error.response.data.erro || 'Dados indisponiveis')
         }
+
         throw new Error("Não foi possivel conectar ao servidor")
     }
 }
@@ -32,26 +32,29 @@ export async function cadastro(dados: {
 }) {
     try {
         const response = await api.post('/auth/cadastrar', dados)
+
         return response.data;
     } catch (error: any) {
         if (error.response) {
             throw new Error(error.response.data.erro || 'Erro ao cadastrar usuário')
         }
+
         throw new Error('Não foi possivel conectar ao servidor')
     }
 }
 
 export async function recuperarSenha(email: string) {
-    try{
+    try {
         const response = await api.post('/auth/recuperar-senha', { email });
+
         return response.data;
-    }catch(error: any){
-        if(error.response){
+    } catch (error: any) {
+        if (error.response) {
             throw new Error(error.response.data.erro || 'Erro ao recuperar senha')
         }
+
         throw new Error('Não foi possivel conectar ao servidor')
     }
-    
 }
 
 export async function redefinirSenha(email: string, codigo: string, novaSenha: string) {
@@ -60,10 +63,12 @@ export async function redefinirSenha(email: string, codigo: string, novaSenha: s
         codigo,
         nova_senha: novaSenha
     });
+
     return response.data;
 }
 
 export interface VinculoUsuario {
+    vinculo_id: string;
     condominio_id: string;
     condominio_nome: string;
     papel: 'sindico' | 'porteiro' | 'administrador' | 'proprietario' | 'morador' | string;
@@ -86,15 +91,19 @@ export async function getPerfil(): Promise<PerfilUsuario> {
         const token = await getAccessToken();
 
         if (!token) {
-            throw new Error("Token de acesso não encontrado");
+            throw Object.assign(new Error("Token de acesso não encontrado"), { status: 401 });
         }
 
         const perfil = await api.get<PerfilUsuario>('/auth/perfil');
+
         return perfil.data;
     } catch (error: any) {
         if (error.response) {
-            throw new Error(error.response.data.erro || 'Dados indisponíveis');
+            throw Object.assign(new Error(error.response.data.erro || 'Dados indisponíveis'), { status: error.response.status });
         }
+
+        if (error.status === 401) throw error;
+
         throw new Error("Não foi possível se conectar ao servidor");
     }
 }
@@ -112,11 +121,13 @@ export async function verificarAuth(): Promise<AuthStatus> {
         if (response.status === 200) {
             return 'autenticado';
         }
+
         return 'deslogado';
     } catch (error: any) {
         if (!error.response) {
             return 'offline';
         }
+
         return 'deslogado';
     }
 }

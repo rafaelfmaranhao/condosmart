@@ -1,20 +1,24 @@
-import { 
+import {
     View,
     Text,
     TouchableOpacity
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { StyleSheet } from "react-native"
-import {  Aviso } from "@/services/avisoService"
-interface AvisosCardPropos{
-    avisos?:  Aviso[];
+import { Aviso } from "@/services/avisoService"
+
+interface AvisosCardPropos {
+    avisos?: Aviso[];
     onVerMais?: () => void;
     onSelecionarAviso?: (aviso: Aviso) => void;
 }
+
 function formatarData(dataString?: string) {
     if (!dataString) return '';
+
     try {
         const data = new Date(dataString);
+
         return data.toLocaleDateString('pt-BR', {
             day: '2-digit',
             month: '2-digit',
@@ -26,55 +30,76 @@ function formatarData(dataString?: string) {
         return dataString;
     }
 }
-export function AvisosCard({avisos = [], onVerMais, onSelecionarAviso}: AvisosCardPropos){
-    return(
-        <View style={styles.card}>
-                <View style={styles.headerCard}>
-                    <Text style={styles.cardTitulo}>
-                        Avisos Publicados
-                    </Text>
-                    <TouchableOpacity onPress={onVerMais}>
-                        <Text style={styles.subtitulo}>
-                            
-                        </Text>
-                    </TouchableOpacity>
-                </View>
 
-                {(!avisos || avisos.length === 0) ? (
+export function AvisosCard({ avisos = [], onVerMais, onSelecionarAviso }: AvisosCardPropos) {
+    return (
+        <View style={styles.card}>
+            <View style={styles.headerCard}>
+                <Text style={styles.cardTitulo}>
+                    Avisos Publicados
+                </Text>
+
+                <TouchableOpacity onPress={onVerMais}>
+                    <Text style={styles.subtitulo}>
+
+                    </Text>
+                </TouchableOpacity>
+            </View>
+
+            {(!avisos || avisos.length === 0) ? (
                 <Text style={styles.subtitulo}>Nenhum aviso publicado até o momento.</Text>
             ) : (
                 avisos.map((aviso) => (
-                    <TouchableOpacity 
-                        key={aviso.id} 
+                    <TouchableOpacity
+                        key={aviso.id}
                         style={styles.linhaComBorda}
                         onPress={() => onSelecionarAviso?.(aviso)}
-                    >   
+                    >
                         <View style={styles.textBox}>
-                            <Ionicons name="chatbox-outline" size={21} style={styles.icono}/>
+                            <Ionicons
+                                name="chatbox-outline"
+                                size={21}
+                                style={styles.icono}
+                            />
+
                             <View>
-                                <Text style={styles.cardTitulo} numberOfLines={1}>
+                                <Text
+                                    style={styles.cardTitulo}
+                                    numberOfLines={1}
+                                >
                                     {aviso.titulo}
                                 </Text>
-                                <Text style={styles.subtitulo} numberOfLines={3} ellipsizeMode="tail">
+
+                                <Text
+                                    style={styles.subtitulo}
+                                    numberOfLines={3}
+                                    ellipsizeMode="tail"
+                                >
                                     {formatarData(aviso.criado_em)}
-                                </Text>  
+                                </Text>
                             </View>
                         </View>
-                        <Ionicons name="chevron-forward" size={18} color="#8D8B84" />
-                    
+
+                        <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color="#8D8B84"
+                        />
                     </TouchableOpacity>
                 ))
             )}
-            </View>
+        </View>
     )
 }
+
 const styles = StyleSheet.create({
-    textBox:{
+    textBox: {
         display: 'flex',
         flexDirection: 'row',
         justifyContent: 'space-between',
         gap: 20
     },
+
     card: {
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
@@ -84,6 +109,7 @@ const styles = StyleSheet.create({
         marginBottom: 14,
         elevation: 2,
     },
+
     linhaComBorda: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -92,6 +118,7 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: '#EFEEEA',
     },
+
     cardTitulo: {
         fontFamily: 'Inter_600SemiBold',
         fontSize: 14,
@@ -99,7 +126,8 @@ const styles = StyleSheet.create({
         marginBottom: 6,
         marginTop: 2,
     },
-    icono:{
+
+    icono: {
         borderColor: '#d1e6f7',
         borderWidth: 1,
         borderRadius: 11,
@@ -107,10 +135,12 @@ const styles = StyleSheet.create({
         color: '#1769A9',
         padding: 10
     },
-    headerCard:{
+
+    headerCard: {
         flexDirection: 'row',
         justifyContent: 'space-between'
     },
+
     subtitulo: {
         fontFamily: 'Inter_400Regular',
         fontSize: 12.5,

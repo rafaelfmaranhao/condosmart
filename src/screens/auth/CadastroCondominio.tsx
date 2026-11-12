@@ -1,3 +1,4 @@
+import { getPerfil } from '@/services/authService';
 import { useState, useEffect } from "react";
 import {
     View,
@@ -16,7 +17,8 @@ import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
 
 export default function CriarCondominio() {
     const router = useRouter();
-    const { usuario, atualizarSessao, loadingAuth } = useAuth();
+    const { usuario, selecionarContexto, loadingAuth } = useAuth();
+
     const [nome, setNome] = useState("");
     const [endereco, setEndereco] = useState("");
     const [cnpj, setCnpj] = useState("");
@@ -32,7 +34,10 @@ export default function CriarCondominio() {
     if (loadingAuth) {
         return (
             <View style={styles.container}>
-                <ActivityIndicator size="large" color="#3A5A8C" />
+                <ActivityIndicator
+                    size="large"
+                    color="#3A5A8C"
+                />
             </View>
         );
     }
@@ -44,18 +49,22 @@ export default function CriarCondominio() {
     async function handleCriar() {
         if (!nome.trim() || !endereco.trim()) {
             setErro('Nome e endereço são obrigatórios');
+
             return;
         }
 
         if (cnpj.trim() && !validarTamanhoCNPJ(cnpj.trim())) {
             setErro('O CNPJ deve ter 14 dígitos (tamanho de CNPJ real).');
+
             return;
         }
-        
+
         if (!usuario?.usuarioId) {
             setErro('Utilizador não autenticado');
+
             return;
         }
+
         setErro("");
         setCarregando(true);
 
@@ -66,22 +75,12 @@ export default function CriarCondominio() {
                 endereco.trim(),
                 cnpj.trim() || undefined
             );
+            const perfil = await getPerfil();
+            const vinculo = perfil.vinculos.find(v => v.condominio_id === novoCondo.id && v.papel === 'sindico');
 
-            await atualizarSessao({
-                condominioId: novoCondo.id,
-                condominioNome: novoCondo.nome,
-                papel: 'sindico',
-                vinculos: [
-                    ...(usuario.vinculos || []),
-                    {
-                        condominio_id: novoCondo.id,
-                        condominio_nome: novoCondo.nome,
-                        papel: 'sindico',
-                        tipo: 'condominio'
-                    }
-                ]
-            });
+            if (!vinculo) throw new Error('Atualize seus acessos para selecionar o novo condominio.');
 
+            await selecionarContexto(vinculo.vinculo_id);
             router.replace('/sindico/inicio');
         } catch (erro: any) {
             setErro(erro.message || 'Não foi possível criar o condomínio');
@@ -97,6 +96,7 @@ export default function CriarCondominio() {
         >
             <View style={styles.card}>
                 <Text style={styles.titulo}>Vamos cadastrar seu condomínio</Text>
+
                 <Text style={styles.subtitulo}>
                     Você ainda não está vinculado a nenhum condomínio.
                     Preencha os dados abaixo para criar o seu - você será
@@ -104,6 +104,7 @@ export default function CriarCondominio() {
                 </Text>
 
                 <Text style={styles.label}>Nome do condomínio</Text>
+
                 <TextInput
                     style={styles.input}
                     placeholder="Ex.: Residencial Jardim das Flores"
@@ -113,6 +114,7 @@ export default function CriarCondominio() {
                 />
 
                 <Text style={styles.label}>Endereço</Text>
+
                 <TextInput
                     style={styles.input}
                     placeholder="Rua, número, bairro, cidade"
@@ -122,6 +124,7 @@ export default function CriarCondominio() {
                 />
 
                 <Text style={styles.label}>CNPJ</Text>
+
                 <TextInput
                     style={styles.input}
                     placeholder="00.000.000/0000-00"
@@ -131,6 +134,7 @@ export default function CriarCondominio() {
                     value={cnpj}
                     onChangeText={(txt) => setCnpj(formatarCNPJ(txt))}
                 />
+
                 {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
                 <TouchableOpacity
@@ -158,6 +162,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#FAFAF8',
         padding: 24,
     },
+
     card: {
         width: '100%',
         maxWidth: 340,
@@ -167,24 +172,28 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#E2E0DA',
     },
+
     titulo: {
         fontSize: 18,
         fontWeight: '600',
         color: '#2B2B29',
         marginBottom: 8,
     },
+
     subtitulo: {
         fontSize: 12.5,
         color: '#8D8B84',
         marginBottom: 20,
         lineHeight: 18,
     },
+
     label: {
         fontSize: 12,
         fontWeight: '600',
         color: '#2B2B29',
         marginBottom: 6,
     },
+
     input: {
         borderWidth: 1,
         borderColor: '#E2E0DA',
@@ -195,11 +204,13 @@ const styles = StyleSheet.create({
         color: '#2B2B29',
         marginBottom: 14,
     },
+
     erro: {
         color: '#B44D4D',
         fontSize: 12,
         marginBottom: 10,
     },
+
     botao: {
         backgroundColor: '#3A5A8C',
         borderRadius: 8,
@@ -208,6 +219,7 @@ const styles = StyleSheet.create({
         marginTop: 6,
         ...(Platform.OS === 'web' ? { cursor: 'pointer' as any } : {}),
     },
+
     botaoTexto: {
         color: '#FFFFFF',
         fontWeight: '600',

@@ -1,269 +1,264 @@
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    StyleSheet,
+    ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView
 
 } from "react-native";
 import { useState, } from "react";
 import { useRouter } from "expo-router";
 import { login, getPerfil } from "@/services/authService";
-import { salvarTokens } from "@/services/authStorage";
 import { useAuth } from "./AuthContext";
 
-
 export default function Login() {
+    const router = useRouter();
+    const { login: salvarSessao } = useAuth();
 
-  const router = useRouter();
-  const {login: salvarSessao} = useAuth() ;
+    const [id, setId] = useState('');
+    const [senha, setSenha] = useState('');
+    const [carregando, setCarregando] = useState(false);
+    const [erro, setErro] = useState('');
 
-  const [id, setId] = useState('');
-  const [senha, setSenha] = useState('');
-  const [carregando, setCarregando] = useState(false);
-  const [erro, setErro] = useState('');
+    async function handleEntrar() {
+        if (!id || !senha) {
+            setErro('Preencha o campo para continuar')
 
-  async function handleEntrar() {
-    if (!id || !senha) {
-      setErro('Preencha o campo para continuar')
-      return;
+            return;
+        }
+
+        setErro('')
+        setCarregando(true)
+
+        try {
+            await login(id, senha);
+
+            const perfil = await getPerfil();
+
+            await salvarSessao(perfil);
+            router.replace('/');
+        } catch (e: any) {
+            setErro(e.message || 'Id ou senha invalido, tente novamente.')
+        } finally {
+            setCarregando(false)
+        }
     }
-    setErro('')
-    setCarregando(true)
 
-    try {
-      const response = await login(id, senha);
-      await salvarTokens(response.access_token, response.refresh_token);
+    return (
+        <KeyboardAvoidingView
+            style={styles.container}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+            <ScrollView
+                contentContainerStyle={styles.scrollContainer}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+            >
+                {/* Cabeçalho Principal da Marca */}
 
-      const perfil = await getPerfil();
-      const vinculos = perfil.vinculos || [];
+                <Text style={styles.logo}>CondoSmart</Text>
 
-      const vinculoAtivo = 
-        vinculos.find(v => v.papel === 'sindico' || v.papel === 'administrador') || 
-        vinculos[0];
+                <Text style={styles.taglineHeader}>
+                    Um gerenciamento inteligente para condomínios organizados
+                </Text>
 
-      const condominioIdAtivo = vinculoAtivo?.condominio_id || '';
-      const condominioNomeAtivo = vinculoAtivo?.condominio_nome || '';
-      const papelAtivo = vinculoAtivo?.papel || '';
+                <View style={styles.card}>
+                    <Text style={styles.titulo}>Bem-Vindo</Text>
 
-      await salvarSessao({
-        usuarioId: perfil.id,
-        condominioId: condominioIdAtivo,
-        condominioNome: condominioNomeAtivo,
-        nome: perfil.nome,
-        email: perfil.email,
-        papel: papelAtivo,
-        vinculos: vinculos
-      });
+                    <Text style={styles.taglineCard}>Efetue o login para acessar a área</Text>
 
-      if (vinculos.length === 0) {
-        router.navigate('/auth/condominio');
-      } else if (papelAtivo === 'sindico') {
-        router.navigate('/sindico/inicio');
-      } else {
-        router.navigate('/morador/inicio');
-      }
-    } catch (e: any) {
-      setErro(e.message || 'Id ou senha invalido, tente novamente.')
-    } finally {
-      setCarregando(false)
-    }
-  }
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Cabeçalho Principal da Marca */}
-        <Text style={styles.logo}>CondoSmart</Text>
-        <Text style={styles.taglineHeader}>
-          Um gerenciamento inteligente para condomínios organizados
-        </Text>
+                    <Text style={styles.label}>ID ou E-mail</Text>
 
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Seu ID ou e-mail de acesso"
+                        placeholderTextColor="#A0A0A0"
+                        value={id}
+                        onChangeText={setId}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                    />
 
-        <View style={styles.card}>
-          <Text style={styles.titulo}>Bem-Vindo</Text>
-          <Text style={styles.taglineCard}>Efetue o login para acessar a área</Text>
+                    <Text style={styles.label}>Senha</Text>
 
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Sua senha"
+                        placeholderTextColor="#A0A0A0"
+                        value={senha}
+                        onChangeText={setSenha}
+                        secureTextEntry
+                    />
 
-          <Text style={styles.label}>ID ou E-mail</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Seu ID ou e-mail de acesso"
-            placeholderTextColor="#A0A0A0"
-            value={id}
-            onChangeText={setId}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
+                    {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
+                    <TouchableOpacity
+                        style={styles.areaEsqueceuSenha}
+                        onPress={() => router.navigate('/auth/recuperar-senha')}
+                    >
+                        <Text style={styles.linkSenha}>Esqueceu a senha?</Text>
+                    </TouchableOpacity>
 
-          <Text style={styles.label}>Senha</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Sua senha"
-            placeholderTextColor="#A0A0A0"
-            value={senha}
-            onChangeText={setSenha}
-            secureTextEntry
-          />
+                    <TouchableOpacity
+                        style={[styles.botao, carregando && styles.botaoDesativado]}
+                        onPress={handleEntrar}
+                        disabled={carregando}
+                    >
+                        {carregando ? (
+                            <ActivityIndicator color="#FFFFFF" />
+                        ) : (
+                            <Text style={styles.botaoTexto}>Entrar</Text>
+                        )}
+                    </TouchableOpacity>
 
-          {erro ? <Text style={styles.erro}>{erro}</Text> : null}
-
-
-          <TouchableOpacity
-            style={styles.areaEsqueceuSenha}
-            onPress={() => router.navigate('/auth/recuperar-senha')}
-          >
-            <Text style={styles.linkSenha}>Esqueceu a senha?</Text>
-          </TouchableOpacity>
-
-
-          <TouchableOpacity
-            style={[styles.botao, carregando && styles.botaoDesativado]}
-            onPress={handleEntrar}
-            disabled={carregando}
-          >
-            {carregando ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.botaoTexto}>Entrar</Text>
-            )}
-          </TouchableOpacity>
-
-
-          <TouchableOpacity
-            style={styles.areaCadastro}
-            onPress={() => router.navigate('/auth/cadastro')}
-          >
-            <Text style={styles.textoCadastro}>
-              Não tem uma conta? <Text style={styles.linkDestaque}>Criar conta</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
+                    <TouchableOpacity
+                        style={styles.areaCadastro}
+                        onPress={() => router.navigate('/auth/cadastro')}
+                    >
+                        <Text style={styles.textoCadastro}>
+                            Não tem uma conta? <Text style={styles.linkDestaque}>Criar conta</Text>
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAFAFA',
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  logo: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1769A9',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  taglineHeader: {
-    fontSize: 13,
-    color: '#8D8B84',
-    textAlign: 'center',
-    marginBottom: 28,
-    maxWidth: 260,
-    lineHeight: 18,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 350,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E0DA',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-  },
-  titulo: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#2B2B29',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  taglineCard: {
-    fontSize: 13,
-    color: '#8D8B84',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#2B2B29',
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#E2E0DA',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: '#2B2B29',
-    marginBottom: 16,
-    backgroundColor: '#FAFAFA',
-  },
-  erro: {
-    color: '#B44D4D',
-    fontSize: 12,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  areaEsqueceuSenha: {
-    alignSelf: 'flex-end',
-    marginBottom: 20,
-  },
-  linkSenha: {
-    fontSize: 12,
-    color: '#1769A9',
-    fontWeight: '500',
-  },
-  botao: {
-    backgroundColor: '#1769A9',
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  botaoDesativado: {
-    opacity: 0.7,
-  },
-  botaoTexto: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  areaCadastro: {
-    marginTop: 20,
-    alignItems: 'center',
-  },
-  textoCadastro: {
-    fontSize: 13,
-    color: '#8D8B84',
-  },
-  linkDestaque: {
-    color: '#1769A9',
-    fontWeight: '600',
-  },
+    container: {
+        flex: 1,
+        backgroundColor: '#FAFAFA',
+    },
+
+    scrollContainer: {
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 24,
+    },
+
+    logo: {
+        fontSize: 28,
+        fontWeight: '700',
+        color: '#1769A9',
+        marginBottom: 6,
+        textAlign: 'center',
+    },
+
+    taglineHeader: {
+        fontSize: 13,
+        color: '#8D8B84',
+        textAlign: 'center',
+        marginBottom: 28,
+        maxWidth: 260,
+        lineHeight: 18,
+    },
+
+    card: {
+        width: '100%',
+        maxWidth: 350,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        padding: 24,
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+        elevation: 3,
+        shadowColor: '#000',
+
+        shadowOffset: {
+            width: 0,
+            height: 2
+        },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+    },
+
+    titulo: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: '#2B2B29',
+        textAlign: 'center',
+        marginBottom: 4,
+    },
+
+    taglineCard: {
+        fontSize: 13,
+        color: '#8D8B84',
+        textAlign: 'center',
+        marginBottom: 24,
+    },
+
+    label: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#2B2B29',
+        marginBottom: 6,
+    },
+
+    input: {
+        borderWidth: 1,
+        borderColor: '#E2E0DA',
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        fontSize: 14,
+        color: '#2B2B29',
+        marginBottom: 16,
+        backgroundColor: '#FAFAFA',
+    },
+
+    erro: {
+        color: '#B44D4D',
+        fontSize: 12,
+        marginBottom: 12,
+        textAlign: 'center',
+    },
+
+    areaEsqueceuSenha: {
+        alignSelf: 'flex-end',
+        marginBottom: 20,
+    },
+
+    linkSenha: {
+        fontSize: 12,
+        color: '#1769A9',
+        fontWeight: '500',
+    },
+
+    botao: {
+        backgroundColor: '#1769A9',
+        borderRadius: 8,
+        paddingVertical: 14,
+        alignItems: 'center',
+    },
+
+    botaoDesativado: {
+        opacity: 0.7,
+    },
+
+    botaoTexto: {
+        color: '#FFFFFF',
+        fontWeight: '600',
+        fontSize: 15,
+    },
+
+    areaCadastro: {
+        marginTop: 20,
+        alignItems: 'center',
+    },
+
+    textoCadastro: {
+        fontSize: 13,
+        color: '#8D8B84',
+    },
+
+    linkDestaque: {
+        color: '#1769A9',
+        fontWeight: '600',
+    },
 });

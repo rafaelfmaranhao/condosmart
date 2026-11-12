@@ -1,134 +1,182 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
+import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { VinculoUsuario } from "@/services/authService";
-import { limparTokens } from "@/services/authStorage";
+import { getPerfil, PerfilUsuario } from "@/services/authService";
+import { getAccessToken, limparTokens } from "@/services/authStorage";
+import { construirSessao, UserData } from "@/utils/contextoAtivo";
 
-export interface UserData {
-  usuarioId: string;
-  condominioId: string;
-  condominioNome?: string;
-  nome: string;
-  email?: string;
-  papel?: string;
-  vinculos?: VinculoUsuario[];
-  unidadeId?: string;
-  unidade_id?: string; 
-}
+export type { UserData } from "@/utils/contextoAtivo";
+
+const STORAGE_KEY = "@app_condominio:user";
 
 interface AuthContextData {
-  usuario: UserData | null;
-  loadingAuth: boolean;
-  login: (dadosLogin: UserData) => Promise<void>;
-  logout: () => Promise<void>;
-  atualizarSessao: (novosDados: Partial<UserData>) => Promise<void>;
-  trocarCondominio: (condominioId: string) => Promise<void>;
+    usuario: UserData | null;
+    loadingAuth: boolean;
+    erroSessao: string | null;
+    login: (perfil: PerfilUsuario) => Promise<void>;
+    logout: () => Promise<void>;
+    revalidarSessao: (exibirCarregamento?: boolean) => Promise<void>;
+    selecionarContexto: (vinculoId: string) => Promise<UserData>;
+    selecionarPerfil: (vinculoId: string) => Promise<UserData>;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [usuario, setUsuario] = useState<UserData | null>(null);
-  const [loadingAuth, setLoadingAuth] = useState(true);
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const [usuario, setUsuario] = useState<UserData | null>(null);
+    const [loadingAuth, setLoadingAuth] = useState(true);
+    const [erroSessao, setErroSessao] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function carregarDadosSalvos() {
-      try {
-        const dadosArmazenados = await AsyncStorage.getItem(
-          "@app_condominio:user",
-        );
-        if (dadosArmazenados) {
-          setUsuario(JSON.parse(dadosArmazenados));
-        }
-      } catch (error) {
-        console.error("Erro ao carregar dados do armazenamento", error);
-      } finally {
+    const atual = useRef<UserData | null>(null);
+    const operacao = useRef(0);
+    const filaStorage = useRef(Promise.resolve());
+
+    const persistir = useCallback(async (sessao: UserData | null, numero: number) => {
+        filaStorage.current = filaStorage.current.catch(() => { }).then(async () => {
+            if (numero !== operacao.current) return;
+
+            if (sessao) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
+            else await AsyncStorage.removeItem(STORAGE_KEY);
+        });
+        await filaStorage.current;
+
+        if (numero !== operacao.current) return;
+
+        atual.current = sessao;
+        setUsuario(sessao);
+    }, []);
+
+    const logout = useCallback(async () => {
+        const numero = ++operacao.current;
+
+        atual.current = null;
+        setUsuario(null);
+        setErroSessao(null);
         setLoadingAuth(false);
-      }
-    }
+        await limparTokens();
+        await persistir(null, numero);
+    }, [persistir]);
 
-    carregarDadosSalvos();
-  }, []);
+    const revalidarSessao = useCallback(async (exibirCarregamento = true) => {
+        const numero = ++operacao.current;
 
-  const login = async (dadosLogin: UserData) => {
-    setUsuario(dadosLogin);
-    await AsyncStorage.setItem(
-      "@app_condominio:user",
-      JSON.stringify(dadosLogin),
-    );
-  };
+        if (exibirCarregamento) setLoadingAuth(true);
 
-  const atualizarSessao = async (novosDados: Partial<UserData>) => {
-    if (!usuario) return;
-    const usuarioAtualizado: UserData = { ...usuario, ...novosDados };
-    setUsuario(usuarioAtualizado);
-    await AsyncStorage.setItem(
-      "@app_condominio:user",
-      JSON.stringify(usuarioAtualizado),
-    );
-  };
+        setErroSessao(null);
 
-  const trocarCondominio = async (condominioId: string) => {
-    if (!usuario) return;
-    let vinculos = usuario.vinculos || [];
-    let vinculoEncontrado = vinculos.find(
-      (v) => v.condominio_id === condominioId,
-    );
+        try {
+            if (!await getAccessToken()) {
+                await persistir(null, numero);
 
-    if (!vinculoEncontrado) {
-      try {
-        const { getPerfil } = await import("@/services/authService");
-        const perfil = await getPerfil();
-        vinculos = perfil.vinculos || [];
-        vinculoEncontrado = vinculos.find(
-          (v) => v.condominio_id === condominioId,
-        );
-      } catch (err) {
-        console.error(
-          "Erro ao sincronizar vínculos ao trocar condomínio:",
-          err,
-        );
-      }
-    }
+                return;
+            }
 
-    if (!vinculoEncontrado) return;
+            let anterior = atual.current;
 
-    const usuarioAtualizado: UserData = {
-      ...usuario,
-      condominioId: vinculoEncontrado.condominio_id,
-      condominioNome: vinculoEncontrado.condominio_nome,
-      papel: vinculoEncontrado.papel,
-      vinculos: vinculos,
+            if (!anterior) {
+                const salvo = await AsyncStorage.getItem(STORAGE_KEY);
+
+                try {
+                    anterior = salvo ? JSON.parse(salvo) : null;
+                } catch {
+                    anterior = null;
+                }
+            }
+
+            const perfil = await getPerfil();
+
+            if (numero === operacao.current) await persistir(construirSessao(perfil, anterior ?? undefined), numero);
+        } catch (erro: unknown) {
+            if (numero !== operacao.current) return;
+
+            if ((erro as { status?: number }).status === 401) {
+                await limparTokens();
+                await persistir(null, numero);
+            } else setErroSessao("Não foi possível verificar seus acessos. Confira sua conexão e tente novamente.");
+        } finally {
+            if (numero === operacao.current) setLoadingAuth(false);
+        }
+    }, [persistir]);
+
+    useEffect(() => {
+        void revalidarSessao();
+
+        const assinatura = AppState.addEventListener("change", estado => {
+            if (estado === "active" && atual.current) void revalidarSessao();
+        });
+
+        const foco = () => {
+            if (atual.current && document.visibilityState === "visible") void revalidarSessao();
+        };
+
+        if (typeof document !== "undefined") document.addEventListener("visibilitychange", foco);
+
+        return () => {
+            operacao.current += 1;
+            assinatura.remove();
+
+            if (typeof document !== "undefined") document.removeEventListener("visibilitychange", foco);
+        };
+    }, [revalidarSessao]);
+
+    const login = async (perfil: PerfilUsuario) => {
+        const numero = ++operacao.current;
+
+        await persistir(construirSessao(perfil), numero);
+
+        if (numero === operacao.current) {
+            setErroSessao(null);
+            setLoadingAuth(false);
+        }
     };
 
-    setUsuario(usuarioAtualizado);
-    await AsyncStorage.setItem(
-      "@app_condominio:user",
-      JSON.stringify(usuarioAtualizado),
-    );
-  };
+    const selecionarContexto = async (vinculoId: string, somentePerfil = false) => {
+        const numero = ++operacao.current;
+        const condominioOrigem = atual.current?.condominioId;
 
-  const logout = async () => {
-    setUsuario(null);
-    await AsyncStorage.removeItem("@app_condominio:user");
-    await limparTokens();
-  };
+        try {
+            const perfil = await getPerfil();
 
-  return (
-    <AuthContext.Provider
-      value={{
-        usuario,
-        loadingAuth,
-        login,
-        logout,
-        atualizarSessao,
-        trocarCondominio,
-      }}
+            if (numero !== operacao.current) throw new Error("A seleção foi substituída por outra operação.");
+
+            const sessao = construirSessao(perfil, undefined, vinculoId);
+
+            if (somentePerfil && (!condominioOrigem || sessao.condominioId !== condominioOrigem)) {
+                throw new Error("A troca de perfil deve manter o condomínio atual. Use o Menu para trocar de condomínio.");
+            }
+
+            await persistir(sessao, numero);
+
+            if (numero !== operacao.current) throw new Error("A seleção foi substituída por outra operação.");
+
+            setErroSessao(null);
+
+            if (!sessao.vinculoId) throw new Error("Este vínculo não está mais disponível. Escolha outro acesso.");
+
+            return sessao;
+        } catch (erro) {
+            if (numero === operacao.current && (erro as { status?: number }).status === 401) await logout();
+
+            throw erro;
+        }
+    };
+
+    const selecionarPerfil = (vinculoId: string) => selecionarContexto(vinculoId, true);
+
+    return <AuthContext.Provider
+        value={{
+            usuario,
+            loadingAuth,
+            erroSessao,
+            login,
+            logout,
+            revalidarSessao,
+            selecionarContexto,
+            selecionarPerfil
+        }}
     >
-      {children}
-    </AuthContext.Provider>
-  );
+        {children}
+    </AuthContext.Provider>;
 };
 
 export const useAuth = () => useContext(AuthContext);

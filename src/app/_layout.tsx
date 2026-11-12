@@ -1,3 +1,4 @@
+import { EstadoSessao } from '@/components/ProtecaoContexto';
 import '@/global.css';
 import { SplashScreen, Stack } from 'expo-router';
 import Head from 'expo-router/head';
@@ -10,70 +11,84 @@ import { Platform, useWindowDimensions } from 'react-native';
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
-  const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === 'web' && width >= 768;
-  const espacoLateral = isDesktop ? width * 0.15 : 0;
+    const { width } = useWindowDimensions();
+    const isDesktop = Platform.OS === 'web' && width >= 768;
+    const espacoLateral = isDesktop ? width * 0.15 : 0;
+    const [fontesCarregadas] = useFonts({
+        Inter_400Regular,
+        Inter_500Medium,
+        Inter_600SemiBold,
+        Inter_700Bold,
+        Inter_800ExtraBold
+    });
 
-  const [fontesCarregadas] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold
-  });
+    useEffect(() => {
+        if (fontesCarregadas) {
+            SplashScreen.hideAsync();
+        }
+    }, [fontesCarregadas]);
 
-  useEffect(() => {
-    if (fontesCarregadas) {
-      SplashScreen.hideAsync();
+    if (!fontesCarregadas) {
+        return null;
     }
-  }, [fontesCarregadas]);
 
-  if (!fontesCarregadas) {
-    return null;
-  }
+    return (
+        <SafeAreaProvider>
+            <Head>
+                <title>CondoSmart</title>
 
-  return (
-    <SafeAreaProvider>
-      <Head>
-        <title>CondoSmart</title>
-        <meta name="description" content="Sistema de Gestão de Condomínio" />
-      </Head>
-      <AuthProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: {
-              paddingHorizontal: espacoLateral,
-              backgroundColor: '#F7F9FC',
-            },
-          }}
-        >
-          <Stack.Screen
-            name="sindico"
-            options={{
-              contentStyle: {
-                paddingHorizontal: 0,
-              },
-            }}
-          />
-          <Stack.Screen
-            name="auth"
-            options={{
-              contentStyle: {
-                paddingHorizontal: 0,
-              },
-            }}
-          />
-          <Stack.Screen
-            name="morador"
-            options={{
-              contentStyle: {
-                paddingHorizontal: 0,
-              },
-            }}
-          />
-        </Stack>
-      </AuthProvider>
-    </SafeAreaProvider>
-  );
+                <meta
+                    name="description"
+                    content="Sistema de Gestão de Condomínio"
+                />
+            </Head>
+
+            <AuthProvider>
+                <EstadoSessao>
+                    <Stack
+                        screenOptions={{
+                            headerShown: false,
+
+                            contentStyle: {
+                                paddingHorizontal: espacoLateral,
+                                backgroundColor: '#F7F9FC',
+                            },
+                        }}
+                    >
+                        <Stack.Screen
+                            name="sindico"
+                            options={{
+                                contentStyle: {
+                                    paddingHorizontal: 0,
+                                },
+                            }}
+                        />
+
+                        <Stack.Screen
+                            name="auth"
+                            options={{
+                                contentStyle: {
+                                    paddingHorizontal: 0,
+                                },
+                            }}
+                        />
+
+                        <Stack.Screen
+                            name="proprietario"
+                            options={{ contentStyle: { paddingHorizontal: 0 } }}
+                        />
+
+                        <Stack.Screen
+                            name="morador"
+                            options={{
+                                contentStyle: {
+                                    paddingHorizontal: 0,
+                                },
+                            }}
+                        />
+                    </Stack>
+                </EstadoSessao>
+            </AuthProvider>
+        </SafeAreaProvider>
+    );
 }
