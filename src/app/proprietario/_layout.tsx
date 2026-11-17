@@ -1,20 +1,96 @@
-import { Slot } from "expo-router";
-import { View } from "react-native";
+import { Tabs } from "expo-router";
+import { View, Platform, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BarraLateralPerfil } from "@/components/BarraLateralPerfil";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ProtecaoContexto } from "@/components/ProtecaoContexto";
 
 export default function ProprietarioLayout() {
     const { usuario } = useAuth();
+    const { width } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
 
-    return <ProtecaoContexto papeis={["proprietario"]}>
-        <View
-            key={usuario?.vinculoId}
-            style={{
-                flex: 1,
-                backgroundColor: "#F7F9FC"
-            }}
-        >
-            <Slot />
-        </View>
-    </ProtecaoContexto>;
+    const desktop = Platform.OS === "web" && width >= 768;
+
+    return (
+        <ProtecaoContexto papeis={["proprietario"]}>
+            <View
+                key={usuario?.vinculoId}
+                style={{
+                    flex: 1,
+                    backgroundColor: "#F7F9FC",
+                }}
+            >
+                <Tabs
+                    tabBar={desktop ? (props) => <BarraLateralPerfil {...props} /> : undefined}
+                    screenOptions={{
+                        headerShown: false,
+                        sceneStyle: {
+                            backgroundColor: "#F7F9FC",
+                            paddingHorizontal: desktop ? width * 0.14 : 0,
+                        },
+                        tabBarActiveTintColor: "#227dc3",
+                        tabBarInactiveTintColor: "#8D8B84",
+                        tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 10 },
+                        tabBarStyle: {
+                            height: 58 + insets.bottom,
+                            paddingBottom: Math.max(insets.bottom, 6),
+                            paddingTop: 6,
+                        },
+                    }}
+                >
+                    <Tabs.Screen
+                        name="inicio"
+                        options={{
+                            title: "Início",
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons name="home-outline" color={color} size={size} />
+                            ),
+                        }}
+                    />
+
+                    <Tabs.Screen
+                        name="unidades"
+                        options={{
+                            title: "Unidades",
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons name="key-outline" color={color} size={size} />
+                            ),
+                        }}
+                    />
+
+                    <Tabs.Screen
+                        name="financeiro"
+                        options={{
+                            title: "Financeiro",
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons name="receipt-outline" color={color} size={size} />
+                            ),
+                        }}
+                    />
+
+                    <Tabs.Screen
+                        name="comunicacao"
+                        options={{
+                            title: "Comunicação",
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons name="megaphone-outline" color={color} size={size} />
+                            ),
+                        }}
+                    />
+
+                    <Tabs.Screen
+                        name="menu"
+                        options={{
+                            title: "Menu",
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons name="menu-outline" color={color} size={size} />
+                            ),
+                        }}
+                    />
+                </Tabs>
+            </View>
+        </ProtecaoContexto>
+    );
 }

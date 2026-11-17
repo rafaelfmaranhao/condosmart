@@ -1,43 +1,225 @@
+import { useCallback, useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
+import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
+import {
+    getAvisosProprietario,
+    getPainelProprietario,
+    CobrancaProprietario,
+} from "@/services/proprietarioService";
+import type { Aviso } from "@/services/avisoService";
+import {
+    PaginaProprietario,
+    Secao,
+    Vazio,
+    CobrancaCard,
+    moeda,
+    p,
+} from "@/components/proprietario/ElementosProprietario";
+import { DetalhesCobranca } from "@/components/proprietario/DetalhesCobranca";
+import { AvisoProprietarioCard } from "@/components/proprietario/AvisoProprietarioCard";
+import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 
 export default function InicioProprietario() {
-    const { usuario, logout } = useAuth();
+    const { usuario } = useAuth();
     const router = useRouter();
 
-    return <View style={{
-        padding: 24,
-        gap: 18
-    }}>
-        <Text
-            style={{
-                fontFamily: "Inter_700Bold",
-                fontSize: 24,
-                color: "#24374B"
-            }}
-        >Olá, {usuario?.nome.split(" ")[0]}</Text>
+    const condominio = usuario!.condominioId;
+    const unidade = usuario!.unidadeId;
 
-        <Text style={{ fontSize: 16 }}>Seu acesso de proprietário está selecionado.</Text>
+    const painel = useConsultaProprietario(
+        `${condominio}:${unidade}`,
+        useCallback(
+            () => getPainelProprietario(condominio, { unidade_id: unidade }),
+            [condominio, unidade],
+        ),
+    );
+    const avisos = useConsultaProprietario(
+        condominio,
+        useCallback(() => getAvisosProprietario(condominio), [condominio]),
+    );
 
-        <Text>Condomínio: {usuario?.condominioNome}</Text>
+    const [cobranca, setCobranca] = useState<CobrancaProprietario | null>(null);
+    const [aviso, setAviso] = useState<Aviso | null>(null);
 
-        <Text>Bloco {usuario?.bloco} · Unidade {usuario?.unidadeNome}</Text>
+    const dados = painel.dados;
 
-        <Text>As consultas de unidades e cobranças serão disponibilizadas nas próximas etapas.</Text>
+    async function atualizar() {
+        await Promise.all([painel.atualizar(), avisos.atualizar()]);
+    }
 
-        <TouchableOpacity
-            style={{ paddingVertical: 14 }}
-            onPress={() => router.push("/proprietario/menu")}
+    return (
+        <PaginaProprietario
+            titulo={`Olá, ${usuario?.nome.split(" ")[0]}`}
+            descricao="Sua unidade, suas cobranças e as novidades do condomínio em um só lugar."
+            carregando={painel.carregando}
+            erro={painel.erro}
+            atualizar={atualizar}
+            atualizando={painel.atualizando || avisos.atualizando}
         >
-            <Text style={{ color: "#227dc3" }}>Menu</Text>
-        </TouchableOpacity>
+            {dados && (
+                <>
+                    <View
+                        style={[
+                            p.card,
+                            { backgroundColor: "#227dc3", borderColor: "#227dc3", gap: 14 },
+                        ]}
+                    >
+                        <View style={p.linha}>
+                            <Ionicons name="key-outline" size={26} color="#FFFFFF" />
 
-        <TouchableOpacity
-            style={{ paddingVertical: 14 }}
-            onPress={() => void logout()}
-        >
-            <Text>Sair da conta</Text>
-        </TouchableOpacity>
-    </View>;
+                            <Text style={[p.nome, { color: "#FFFFFF" }]}>Visão da sua unidade</Text>
+                        </View>
+
+                        <Text style={[p.descricao, { color: "#DEEEFB" }]}>
+                            Valor em aberto · inclui cobranças a vencer e em atraso
+                        </Text>
+
+                        <Text style={[p.valor, { color: "#FFFFFF", fontSize: 30 }]}>
+                            {moeda(dados.resumo.pendente.valor + dados.resumo.atrasado.valor)}
+                        </Text>
+
+                        <TouchableOpacity
+                            style={[
+                                p.primario,
+                                { backgroundColor: "#FFFFFF", alignSelf: "flex-start" },
+                            ]}
+                            onPress={() => router.push("/proprietario/financeiro")}
+                        >
+                            <Text style={[p.primarioTexto, { color: "#227dc3" }]}>
+                                Consultar cobranças
+                            </Text>
+
+                            <Ionicons name="arrow-forward" size={16} color="#227dc3" />
+                        </TouchableOpacity>
+                    </View>
+
+                    <View style={p.linha}>
+                        <View style={[p.card, { flex: 1, minWidth: 140 }]}>
+                            <Text style={p.descricao}>Em atraso</Text>
+
+                            <Text style={[p.valor, { color: "#B44D4D", fontSize: 19 }]}>
+                                {moeda(dados.resumo.atrasado.valor)}
+                            </Text>
+
+                            <Text style={p.descricao}>
+                                {dados.resumo.atrasado.quantidade} cobrança(s)
+                            </Text>
+                        </View>
+
+                        <View style={[p.card, { flex: 1, minWidth: 140 }]}>
+                            <Text style={p.descricao}>A vencer</Text>
+
+                            <Text style={[p.valor, { fontSize: 19 }]}>
+                                {moeda(dados.resumo.pendente.valor)}
+                            </Text>
+
+                            <Text style={p.descricao}>
+                                {dados.resumo.pendente.quantidade} cobrança(s)
+                            </Text>
+                        </View>
+                    </View>
+
+                    <Secao titulo="Acesso rápido" />
+
+                    <View style={p.linha}>
+                        {(
+                            [
+                                {
+                                    titulo: "Minhas unidades",
+                                    icone: "home-outline",
+                                    rota: "/proprietario/unidades",
+                                    detalhe: `${dados.unidades.length} neste condomínio`,
+                                },
+                                {
+                                    titulo: "Comunicação",
+                                    icone: "megaphone-outline",
+                                    rota: "/proprietario/comunicacao",
+                                    detalhe: "Avisos e enquetes",
+                                },
+                            ] as const
+                        ).map((atalho) => (
+                            <TouchableOpacity
+                                key={atalho.rota}
+                                style={[p.card, { flex: 1, minWidth: 140 }]}
+                                onPress={() => router.push(atalho.rota)}
+                            >
+                                <Ionicons name={atalho.icone} size={25} color="#227dc3" />
+
+                                <Text style={p.nome}>{atalho.titulo}</Text>
+
+                                <Text style={p.descricao}>{atalho.detalhe}</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+
+                    <Secao
+                        titulo="Cobranças em aberto"
+                        acao="Ver todas"
+                        onPress={() => router.push("/proprietario/financeiro")}
+                    />
+
+                    {dados.proximas.length === 0 ? (
+                        <Vazio
+                            titulo="Nenhuma cobrança em aberto"
+                            descricao="Não há cobranças pendentes ou atrasadas para a unidade selecionada."
+                            icone="checkmark-circle-outline"
+                        />
+                    ) : (
+                        dados.proximas.map((item) => (
+                            <CobrancaCard
+                                key={item.id}
+                                item={item}
+                                onPress={() => setCobranca(item)}
+                            />
+                        ))
+                    )}
+                </>
+            )}
+
+            <Secao
+                titulo="Últimos avisos"
+                acao="Ver mural"
+                onPress={() => router.push("/proprietario/comunicacao")}
+            />
+
+            {avisos.erro ? (
+                <View style={p.erro}>
+                    <Text style={p.erroTexto}>{avisos.erro}</Text>
+
+                    <TouchableOpacity style={p.botao} onPress={() => void avisos.atualizar()}>
+                        <Text style={p.link}>Tentar novamente</Text>
+                    </TouchableOpacity>
+                </View>
+            ) : avisos.carregando ? (
+                <Text style={p.descricao}>Carregando avisos…</Text>
+            ) : avisos.dados?.length === 0 ? (
+                <Vazio
+                    titulo="Nenhum aviso publicado"
+                    descricao="As próximas publicações da gestão aparecerão aqui."
+                    icone="megaphone-outline"
+                />
+            ) : (
+                avisos.dados
+                    ?.slice(0, 3)
+                    .map((item) => (
+                        <AvisoProprietarioCard
+                            key={item.id}
+                            aviso={item}
+                            onPress={() => setAviso(item)}
+                        />
+                    ))
+            )}
+
+            <DetalhesCobranca item={cobranca} onFechar={() => setCobranca(null)} />
+
+            <ModalDetalhesAviso
+                aviso={aviso}
+                visivel={aviso !== null}
+                onFechar={() => setAviso(null)}
+            />
+        </PaginaProprietario>
+    );
 }

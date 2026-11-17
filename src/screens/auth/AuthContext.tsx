@@ -92,7 +92,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if ((erro as { status?: number }).status === 401) {
                 await limparTokens();
                 await persistir(null, numero);
-            } else setErroSessao("Não foi possível verificar seus acessos. Confira sua conexão e tente novamente.");
+            } else if (exibirCarregamento || !atual.current) {
+                setErroSessao("Não foi possível verificar seus acessos. Confira sua conexão e tente novamente.");
+            }
         } finally {
             if (numero === operacao.current) setLoadingAuth(false);
         }
@@ -102,20 +104,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         void revalidarSessao();
 
         const assinatura = AppState.addEventListener("change", estado => {
-            if (estado === "active" && atual.current) void revalidarSessao();
+            // AppState também acompanha a visibilidade da aba na versão web.
+            if (estado === "active" && atual.current) void revalidarSessao(false);
         });
-
-        const foco = () => {
-            if (atual.current && document.visibilityState === "visible") void revalidarSessao();
-        };
-
-        if (typeof document !== "undefined") document.addEventListener("visibilitychange", foco);
 
         return () => {
             operacao.current += 1;
-            assinatura.remove();
-
-            if (typeof document !== "undefined") document.removeEventListener("visibilitychange", foco);
+            assinatura?.remove();
         };
     }, [revalidarSessao]);
 

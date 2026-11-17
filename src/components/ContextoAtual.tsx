@@ -39,7 +39,7 @@ const s = StyleSheet.create({
         alignItems: "center",
         gap: 10,
         padding: 16,
-        marginTop: 16,
+        marginBottom: 16,
         borderRadius: 14,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,

@@ -196,7 +196,6 @@ export function MenuSindico() {
                     />
                 }
             >
-                <ContextoAtual exibirTrocaCondominio={false} />
 
                 <TrocaCondominio
                     exibirBotao={false}
@@ -242,6 +241,8 @@ export function MenuSindico() {
                         />
                     </TouchableOpacity>
                 </View>
+
+                <ContextoAtual exibirTrocaCondominio={false} />
 
                 {/* Seção: Meus Condomínios */}
 

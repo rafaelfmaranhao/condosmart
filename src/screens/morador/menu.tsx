@@ -15,7 +15,10 @@ import { useAuth } from "@/screens/auth/AuthContext";
 import { ContextoAtual } from "@/components/ContextoAtual";
 import { nomePapel } from "@/utils/contextoAtivo";
 
-export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void } = {}) {
+export default function MoradorMenuScreen({
+    onVoltar,
+    children,
+}: { onVoltar?: () => void; children?: React.ReactNode } = {}) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario, logout } = useAuth();
@@ -28,7 +31,7 @@ export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void 
                 style={{
                     flex: 1,
                     backgroundColor: "#F7F9FC",
-                    justifyContent: "center"
+                    justifyContent: "center",
                 }}
             />
         );
@@ -55,12 +58,12 @@ export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void 
             Alert.alert("Sair da Conta", "Deseja realmente encerrar a sessão?", [
                 {
                     text: "Cancelar",
-                    style: "cancel"
+                    style: "cancel",
                 },
                 {
                     text: "Sair",
                     style: "destructive",
-                    onPress: executarLogout
+                    onPress: executarLogout,
                 },
             ]);
         }
@@ -73,17 +76,19 @@ export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void 
                 contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 16 }]}
                 showsVerticalScrollIndicator={false}
             >
-                {onVoltar && <TouchableOpacity
-                    accessibilityRole="button"
-                    style={{
-                        minHeight: 44,
-                        justifyContent: "center",
-                        marginBottom: 12
-                    }}
-                    onPress={onVoltar}
-                >
-                    <Text style={{ color: "#227dc3" }}>Voltar</Text>
-                </TouchableOpacity>}
+                {onVoltar && (
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        style={{
+                            minHeight: 44,
+                            justifyContent: "center",
+                            marginBottom: 12,
+                        }}
+                        onPress={onVoltar}
+                    >
+                        <Text style={{ color: "#227dc3" }}>Voltar</Text>
+                    </TouchableOpacity>
+                )}
 
                 {/* HEADER DO PERFIL */}
 
@@ -113,18 +118,15 @@ export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void 
                             top: 10,
                             bottom: 10,
                             left: 10,
-                            right: 10
+                            right: 10,
                         }}
                     >
-                        <Ionicons
-                            name="log-out-outline"
-                            size={22}
-                            color="#B44D4D"
-                        />
+                        <Ionicons name="log-out-outline" size={22} color="#B44D4D" />
                     </TouchableOpacity>
                 </View>
 
                 <ContextoAtual />
+                {children}
 
                 {/* LOGOUT CENTRALIZADO */}
 
@@ -133,11 +135,7 @@ export default function MoradorMenuScreen({ onVoltar }: { onVoltar?: () => void 
                     onPress={handleLogout}
                     activeOpacity={0.8}
                 >
-                    <Ionicons
-                        name="log-out"
-                        size={20}
-                        color="#DC2626"
-                    />
+                    <Ionicons name="log-out" size={20} color="#DC2626" />
 
                     <Text style={styles.botaoLogoutTexto}>Sair da Conta</Text>
                 </TouchableOpacity>
@@ -150,14 +148,14 @@ const styles = StyleSheet.create({
     masterContainer: {
         flex: 1,
         backgroundColor: "#F7F9FC",
-        width: "100%"
+        width: "100%",
     },
 
     container: { flex: 1 },
 
     conteudo: {
         padding: 16,
-        paddingBottom: 40
+        paddingBottom: 40,
     },
 
     sombra: {
@@ -165,7 +163,7 @@ const styles = StyleSheet.create({
 
         shadowOffset: {
             width: 0,
-            height: 2
+            height: 2,
         },
         shadowOpacity: 0.05,
         shadowRadius: 3.5,
