@@ -161,6 +161,20 @@ export default function MoradorLayout() {
                             ),
                         }}
                     />
+
+                    <Tabs.Screen
+                        name="comunicacao"
+                        options={{
+                            title: 'Comunicação',
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons
+                                    name="megaphone-outline"
+                                    size={size}
+                                    color={color}
+                                />
+                            ),
+                        }}
+                    />
                 </Tabs>
             </View>
         </ProtecaoContexto>

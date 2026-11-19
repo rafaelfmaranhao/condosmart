@@ -111,7 +111,7 @@ export default function InicioMorador() {
 
                 <TouchableOpacity
                     style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/")}
+                    onPress={() => router.push("/morador/comunicacao")}
                     activeOpacity={0.7}
                 >
                     <View style={[styles.iconeAtalhoBox, { backgroundColor: "#EFEFFD" }]}>
