@@ -149,20 +149,6 @@ export default function MoradorLayout() {
                     />
 
                     <Tabs.Screen
-                        name="menu"
-                        options={{
-                            title: 'Menu',
-                            tabBarIcon: ({ color, size }) => (
-                                <Ionicons
-                                    name="menu-outline"
-                                    size={size}
-                                    color={color}
-                                />
-                            ),
-                        }}
-                    />
-
-                    <Tabs.Screen
                         name="comunicacao"
                         options={{
                             title: 'Comunicação',
@@ -175,6 +161,21 @@ export default function MoradorLayout() {
                             ),
                         }}
                     />
+
+                    <Tabs.Screen
+                        name="menu"
+                        options={{
+                            title: 'Menu',
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons
+                                    name="menu-outline"
+                                    size={size}
+                                    color={color}
+                                />
+                            ),
+                        }}
+                    />
+                    
                 </Tabs>
             </View>
         </ProtecaoContexto>
