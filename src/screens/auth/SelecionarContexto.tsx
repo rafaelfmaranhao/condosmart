@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Redirect, useRouter } from "expo-router";
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/screens/auth/AuthContext";
@@ -153,13 +153,12 @@ export default function SelecionarContexto() {
         <View style={s.conteudo}>
             <View style={s.topo}>
                 <View style={s.marcaLinha}>
-                    <View style={s.marcaIcone}>
-                        <Ionicons
-                            name="business"
-                            size={18}
-                            color="#FFFFFF"
-                        />
-                    </View>
+                    <Image
+                        source={require("@/assets/images/icon-192.png")}
+                        style={s.marcaLogo}
+                        resizeMode="contain"
+                        accessibilityLabel="Logo CondoSmart"
+                    />
 
                     <Text style={s.marca}>CondoSmart</Text>
                 </View>
@@ -364,6 +363,13 @@ export default function SelecionarContexto() {
                         <Text style={s.secundarioTexto}>Voltar aos condomínios</Text>
                     </TouchableOpacity>}
 
+                    <TouchableOpacity
+                        style={s.secundario}
+                        onPress={() => router.push("/cobrancas-particulares?historico=1")}
+                    >
+                        <Text style={s.secundarioTexto}>Histórico de cobranças particulares</Text>
+                    </TouchableOpacity>
+
                     {semVinculos && <TouchableOpacity
                         accessibilityRole="button"
                         style={s.secundario}
@@ -452,13 +458,10 @@ const s = StyleSheet.create({
         gap: 9
     },
 
-    marcaIcone: {
-        width: 32,
-        height: 32,
-        backgroundColor: "#227dc3",
-        borderRadius: 9,
-        justifyContent: "center",
-        alignItems: "center"
+    marcaLogo: {
+        width: 36,
+        height: 36,
+        borderRadius: 9
     },
 
     marca: {
