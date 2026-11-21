@@ -18,7 +18,7 @@ const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.108:5000'
 
 const api = axios.create({
     baseURL: apiUrl,
-    timeout: 10000
+    timeout: 30000
 })
  
 api.interceptors.request.use(

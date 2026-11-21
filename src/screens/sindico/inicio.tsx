@@ -1,21 +1,24 @@
 import { useCallback, useRef, useState } from "react";
-import {
-    ActivityIndicator,
-    Image,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Image,
+  RefreshControl,
+} from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { ButtonAviso } from "@/components/ButtonAviso";
 import { AvisosCard } from "@/components/CardAvisos";
 import ModalAvisoComponent from "@/components/ModalNovoAviso";
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
+import { ModalAssistenteIA } from "@/components/ModalAssistenteIA";
 import { useAuth } from "../auth/AuthContext";
 import { getDashboardData, type DashboardData } from "@/services/dashboardsindico";
 import { listarAviso, deletarAviso, type Aviso } from "@/services/avisoService";
@@ -55,6 +58,7 @@ export function SindicoDashboard() {
 
     const [modalAvisoVisivel, setModalAvisoVisivel] = useState<boolean>(false);
     const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null);
+    const [chatIaVisivel, setChatIaVisivel] = useState<boolean>(false);
 
     const dadosRef = useRef<DashboardData | null>(null);
     dadosRef.current = dados;
@@ -141,7 +145,7 @@ export function SindicoDashboard() {
                 style={styles.container}
                 contentContainerStyle={[
                     styles.conteudo,
-                    { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 36 },
+                    { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 84 },
                 ]}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -498,6 +502,20 @@ export function SindicoDashboard() {
                 />
             </ScrollView>
 
+            <TouchableOpacity
+                style={styles.botaoFlutuanteIA}
+                activeOpacity={0.85}
+                onPress={() => setChatIaVisivel(true)}
+            >
+                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+                <Text style={styles.botaoFlutuanteTexto}>Assistente IA</Text>
+            </TouchableOpacity>
+
+            <ModalAssistenteIA
+                visivel={chatIaVisivel}
+                onFechar={() => setChatIaVisivel(false)}
+            />
+
             {usuario?.condominioId && (
                 <ModalAvisoComponent
                     visivel={modalAvisoVisivel}
@@ -787,5 +805,31 @@ const styles = StyleSheet.create({
     badgeTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 11,
+    },
+
+    botaoFlutuanteIA: {
+        position: "absolute",
+        bottom: 18,
+        right: 18,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#1769A9",
+        paddingVertical: 12,
+        paddingHorizontal: 18,
+        borderRadius: 26,
+        gap: 8,
+        elevation: 6,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 5,
+        zIndex: 99,
+    },
+
+    botaoFlutuanteTexto: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 13.5,
+        color: "#FFFFFF",
+        fontWeight: "700",
     },
 });
