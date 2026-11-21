@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity } from "react-native";
+import { View, Text, TextInput, ActivityIndicator } from "react-native";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
 import {
@@ -11,7 +11,13 @@ import type { Aviso } from "@/services/avisoService";
 import { CardEnquetes } from "@/components/CardEnquetes";
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 import { AvisoProprietarioCard } from "@/components/proprietario/AvisoProprietarioCard";
-import { PaginaProprietario, Vazio, p } from "@/components/proprietario/ElementosProprietario";
+import {
+    PaginaProprietario,
+    AbasSegmentadas,
+    ChipFiltro,
+    Vazio,
+    p,
+} from "@/components/proprietario/ElementosProprietario";
 
 export default function ComunicacaoProprietario() {
     const { usuario } = useAuth();
@@ -72,26 +78,17 @@ export default function ComunicacaoProprietario() {
             atualizar={atualizar}
             atualizando={avisos.atualizando || enquetes.atualizando}
         >
-            <View style={p.linha}>
-                {(["avisos", "enquetes"] as const).map((item) => (
-                    <TouchableOpacity
-                        key={item}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected: aba === item }}
-                        style={[
-                            p.chip,
-                            { flex: 1, alignItems: "center" },
-                            aba === item && p.chipAtivo,
-                        ]}
-                        onPress={() => {
-                            setAba(item);
-                            setBusca("");
-                        }}
-                    >
-                        <Text style={p.link}>{item === "avisos" ? "Avisos" : "Enquetes"}</Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
+            <AbasSegmentadas
+                abas={[
+                    { id: "avisos", titulo: "Avisos", icone: "megaphone-outline" },
+                    { id: "enquetes", titulo: "Enquetes", icone: "stats-chart-outline" },
+                ]}
+                ativa={aba}
+                aoSelecionar={(item) => {
+                    setAba(item);
+                    setBusca("");
+                }}
+            />
 
             <TextInput
                 accessibilityLabel="Buscar publicação"
@@ -105,26 +102,27 @@ export default function ComunicacaoProprietario() {
             {aba === "enquetes" && (
                 <View style={p.linha}>
                     {(["todas", "abertas", "encerradas"] as const).map((item) => (
-                        <TouchableOpacity
+                        <ChipFiltro
                             key={item}
-                            accessibilityState={{ selected: situacao === item }}
-                            style={[p.chip, situacao === item && p.chipAtivo]}
-                            onPress={() => setSituacao(item)}
-                        >
-                            <Text style={p.link}>
-                                {item === "todas"
+                            ativo={situacao === item}
+                            texto={
+                                item === "todas"
                                     ? "Todas"
                                     : item === "abertas"
                                       ? "Abertas"
-                                      : "Encerradas"}
-                            </Text>
-                        </TouchableOpacity>
+                                      : "Encerradas"
+                            }
+                            onPress={() => setSituacao(item)}
+                        />
                     ))}
                 </View>
             )}
 
             {atual.carregando ? (
-                <Text style={p.descricao}>Carregando publicações…</Text>
+                <View style={p.carregando}>
+                    <ActivityIndicator color="#227dc3" size="small" />
+                    <Text style={p.carregandoTexto}>Carregando publicações…</Text>
+                </View>
             ) : (
                 atual.dados &&
                 (aba === "avisos" ? (

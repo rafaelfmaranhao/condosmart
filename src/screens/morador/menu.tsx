@@ -128,6 +128,13 @@ export default function MoradorMenuScreen({
                 <ContextoAtual />
                 {children}
 
+                {usuario.papel === "morador" && (
+                    <TouchableOpacity style={styles.botaoLogout} onPress={() => router.push("/cobrancas-particulares")}>
+                        <Ionicons name="receipt-outline" size={20} color="#227dc3" />
+                        <Text>Cobranças do proprietário</Text>
+                    </TouchableOpacity>
+                )}
+
                 {/* LOGOUT CENTRALIZADO */}
 
                 <TouchableOpacity

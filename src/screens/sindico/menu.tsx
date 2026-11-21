@@ -479,7 +479,6 @@ const styles = StyleSheet.create({
         borderColor: "#CADCEC",
         borderRadius: 18,
         padding: 16,
-        marginBottom: 20,
         elevation: 1,
         gap: 12,
     },

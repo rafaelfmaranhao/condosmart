@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import {
     View,
     Text,
@@ -7,37 +6,26 @@ import {
     ActivityIndicator
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { verificarAuth } from "@/services/authService";
 
-export default function OfflineScreen() {
-    const router = useRouter();
+interface TelaContingenciaProps {
+    titulo: string;
+    descricao: string;
+    mensagemErro?: string;
+    testando?: boolean;
+    onTentarNovamente: () => void;
+    onSair?: () => void;
+}
+
+export default function TelaContingencia({
+    titulo,
+    descricao,
+    mensagemErro,
+    testando = false,
+    onTentarNovamente,
+    onSair
+}: TelaContingenciaProps) {
     const insets = useSafeAreaInsets();
-
-    const [testando, setTestando] = useState(false);
-    const [mensagemErro, setMensagemErro] = useState("");
-
-    async function tentarNovamente() {
-        setTestando(true);
-        setMensagemErro("");
-
-        try {
-            const status = await verificarAuth();
-
-            if (status === "autenticado") {
-                router.replace("/");
-            } else if (status === "deslogado") {
-                router.replace("/auth/login");
-            } else {
-                setMensagemErro("O servidor continua offline. Entre em contato com o suporte técnico.");
-            }
-        } catch {
-            setMensagemErro("Falha ao tentar se conectar ao servidor.");
-        } finally {
-            setTestando(false);
-        }
-    }
 
     return (
         <View
@@ -55,10 +43,10 @@ export default function OfflineScreen() {
                     />
                 </View>
 
-                <Text style={styles.titulo}>Servidor Indisponível</Text>
+                <Text style={styles.titulo}>{titulo}</Text>
 
-                <Text style={styles.subtitulo}>
-                    Não conseguimos estabelecer conexão com a API do CondoSmart.
+                <Text accessibilityRole="alert" style={styles.subtitulo}>
+                    {descricao}
                 </Text>
 
                 <View style={styles.cardAviso}>
@@ -81,7 +69,9 @@ export default function OfflineScreen() {
             <View style={styles.rodape}>
                 <TouchableOpacity
                     style={[styles.botaoRecarregar, testando && styles.botaoDesabilitado]}
-                    onPress={tentarNovamente}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tentar novamente"
+                    onPress={onTentarNovamente}
                     disabled={testando}
                     activeOpacity={0.8}
                 >
@@ -97,10 +87,20 @@ export default function OfflineScreen() {
                                 size={18}
                                 color="#FFFFFF"
                             />
-                            <Text style={styles.botaoTexto}>Tentar Novamente</Text>
+                            <Text style={styles.botaoTexto}>Tentar novamente</Text>
                         </>
                     )}
                 </TouchableOpacity>
+
+                {onSair && (
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        style={styles.botaoSair}
+                        onPress={onSair}
+                    >
+                        <Text style={styles.textoSair}>Sair da conta</Text>
+                    </TouchableOpacity>
+                )}
             </View>
         </View>
     );
@@ -182,6 +182,8 @@ const styles = StyleSheet.create({
 
     rodape: {
         width: "100%",
+        maxWidth: 480,
+        alignSelf: "center",
     },
 
     botaoRecarregar: {
@@ -193,6 +195,19 @@ const styles = StyleSheet.create({
         paddingVertical: 14,
         gap: 8,
         elevation: 2,
+    },
+
+    botaoSair: {
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: 8,
+    },
+
+    textoSair: {
+        fontFamily: "Inter_600SemiBold",
+        color: "#19659E",
+        fontSize: 14,
     },
 
     botaoDesabilitado: {
