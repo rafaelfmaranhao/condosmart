@@ -9,12 +9,12 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
         <View
             onPointerEnter={() => setExpandida(true)}
             onPointerLeave={() => setExpandida(false)}
-            style={[s.barra, { width: expandida ? 204 : 64 }]}
+            style={[s.barra, expandida ? s.barraExpandida : s.barraRecolhida]}
         >
             {state.routes.map((route, index) => {
                 const { options } = descriptors[route.key];
 
-                if ((options as { href?: unknown }).href === null) return null;
+                if (("href" in options && options.href === null) || !options.tabBarIcon) return null;
 
                 const ativo = state.index === index;
                 const label =
@@ -28,8 +28,8 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
                         accessibilityRole="tab"
                         accessibilityLabel={label}
                         accessibilityState={{ selected: ativo }}
-                        activeOpacity={0.75}
-                        style={[s.item, ativo && s.itemAtivo]}
+                        activeOpacity={0.7}
+                        style={[s.item, expandida && s.itemExpandido, ativo && s.itemAtivo]}
                         onPress={() => {
                             const event = navigation.emit({
                                 type: "tabPress",
@@ -41,7 +41,7 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
                         }}
                     >
                         <View style={s.icone}>
-                            {options.tabBarIcon?.({
+                            {options.tabBarIcon({
                                 color: ativo ? "#227dc3" : "#8D8B84",
                                 size: 24,
                                 focused: ativo,
@@ -51,7 +51,7 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
                         {expandida && (
                             <Text
                                 numberOfLines={1}
-                                style={[s.label, ativo && { color: "#227dc3" }]}
+                                style={[s.label, ativo && s.labelAtivo]}
                             >
                                 {label}
                             </Text>
@@ -81,19 +81,29 @@ const s = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: 10,
         elevation: 4,
+        transitionProperty: "width",
+        transitionDuration: "200ms",
+        transitionTimingFunction: "ease-in-out",
     },
 
-    item: { height: 48, flexDirection: "row", alignItems: "center", borderRadius: 12 },
+    barraRecolhida: { width: 64, alignItems: "center" },
+
+    barraExpandida: { width: 204, alignItems: "stretch" },
+
+    item: { width: 48, height: 48, flexDirection: "row", alignItems: "center", borderRadius: 12 },
+
+    itemExpandido: { width: "100%", paddingRight: 14 },
 
     itemAtivo: { backgroundColor: "#EBF3FA" },
 
     icone: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
 
     label: {
-        flex: 1,
         fontFamily: "Inter_600SemiBold",
         fontSize: 14,
         color: "#8D8B84",
-        paddingRight: 8,
+        marginLeft: 4,
     },
+
+    labelAtivo: { color: "#227dc3", fontWeight: "700" },
 });

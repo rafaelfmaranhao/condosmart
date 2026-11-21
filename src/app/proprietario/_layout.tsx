@@ -28,7 +28,7 @@ export default function ProprietarioLayout() {
                         headerShown: false,
                         sceneStyle: {
                             backgroundColor: "#F7F9FC",
-                            paddingHorizontal: desktop ? width * 0.14 : 0,
+                            paddingHorizontal: desktop ? width * 0.15 : 0,
                         },
                         tabBarActiveTintColor: "#227dc3",
                         tabBarInactiveTintColor: "#8D8B84",

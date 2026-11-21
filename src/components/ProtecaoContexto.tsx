@@ -1,6 +1,7 @@
 import React from "react";
 import { Redirect } from "expo-router";
-import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
+import TelaContingencia from "@/components/TelaContingencia";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { destinoContexto } from "@/utils/contextoAtivo";
 
@@ -16,26 +17,16 @@ export function EstadoSessao({ children }: { children: React.ReactNode }) {
         <Text>Verificando seus acessos…</Text>
     </View>;
 
-    if (erroSessao) return <View style={s.container}>
-        <Text
-            accessibilityRole="alert"
-            style={s.texto}
-        >{erroSessao}</Text>
-
-        <TouchableOpacity
-            style={s.botao}
-            onPress={() => void revalidarSessao()}
-        >
-            <Text style={s.link}>Tentar novamente</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-            style={s.botao}
-            onPress={() => void logout()}
-        >
-            <Text style={s.link}>Sair da conta</Text>
-        </TouchableOpacity>
-    </View>;
+    if (erroSessao) {
+        return (
+            <TelaContingencia
+                titulo="Acesso temporariamente indisponível"
+                descricao={erroSessao}
+                onTentarNovamente={() => revalidarSessao()}
+                onSair={logout}
+            />
+        );
+    }
 
     return <>{children}</>;
 }
@@ -59,19 +50,5 @@ const s = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: "#F7F9FC"
-    },
-
-    texto: {
-        fontSize: 16,
-        textAlign: "center"
-    },
-
-    botao: {
-        padding: 14,
-        minHeight: 44,
-        backgroundColor: "#EBF3FA",
-        borderRadius: 8
-    },
-
-    link: { color: "#227dc3" }
+    }
 });

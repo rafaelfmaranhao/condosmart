@@ -1,0 +1,414 @@
+import React, { useState, useRef, useEffect, use } from "react";
+import {
+  Modal,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "@/screens/auth/AuthContext";
+import {
+  enviarMensagemAssistente,
+  MensagemChat,
+} from "@/services/assistenteService";
+
+interface ModalAssistenteIAProps {
+  visivel: boolean;
+  onFechar: () => void;
+}
+
+const SUGESTOES_RAPIDAS = [
+  "Qual o status das minhas reclamações?",
+  "Como faço para reservar uma área comum?",
+  "Como faço para vê as enquetes?",
+];
+
+const MENSAGEM_BOAS_VINDAS: MensagemChat = {
+  id: "boas-vindas",
+  autor: "ia",
+  texto:
+    "Olá! Sou o assistente virtual do CondoSmart. Como posso ajudar você hoje?",
+  criadoEm: new Date().toISOString(),
+};
+
+export function ModalAssistenteIA({
+  visivel,
+  onFechar,
+}: ModalAssistenteIAProps) {
+  const { usuario } = useAuth();
+  const [mensagem, setMensagens] = useState<MensagemChat[]>([
+    MENSAGEM_BOAS_VINDAS,
+  ]);
+
+  const [textoInput, setTextoInput] = useState("");
+  const [enviado, setEnviado] = useState(false);
+  const listaRef = useRef<FlatList<MensagemChat>>(null);
+
+  useEffect(() => {
+    if (visivel) {
+      setTimeout(() => {
+        listaRef.current?.scrollToEnd({ animated: true });
+      }, 150);
+    }
+  }, [visivel, mensagem]);
+
+  async function handleEnviar(textoCustomizado?: string) {
+    const conteudo = (textoCustomizado ?? textoInput).trim();
+    if (!conteudo || enviado || !usuario?.condominioId) return;
+
+    const novaMsgUsuario: MensagemChat = {
+      id: `user=${Date.now()}`,
+      autor: "usuario",
+      texto: conteudo,
+      criadoEm: new Date().toISOString(),
+    };
+
+    const historicoParaApi = mensagem
+      .filter((m) => m.id == "boas_vindas")
+      .map(({ autor, texto }) => ({ autor, texto }));
+
+    setMensagens((prev) => [...prev, novaMsgUsuario]);
+
+    if (!textoCustomizado) setTextoInput("");
+    setEnviado(true);
+
+    try {
+      const respostaIa = await enviarMensagemAssistente(
+        usuario.condominioId,
+        conteudo,
+        historicoParaApi,
+      );
+
+      const novaMsgIa: MensagemChat = {
+        id: `ia-${Date.now()}`,
+        autor: "ia",
+        texto: respostaIa,
+        criadoEm: new Date().toISOString(),
+      };
+      setMensagens((prev) => [...prev, novaMsgIa]);
+    } catch (error: any) {
+      const msgErro: MensagemChat = {
+        id: `erro-${Date.now()}`,
+        autor: "ia",
+        texto:
+          error.message ||
+          "Ops! Tive um problema para responder agora. Tente novamente.",
+        criadoEm: new Date().toISOString(),
+      };
+      setMensagens((prev) => [...prev, msgErro]);
+    } finally {
+      setEnviado(false);
+    }
+  }
+  function handleLimparConversa() {
+    setMensagens([MENSAGEM_BOAS_VINDAS]);
+  }
+  return (
+    <Modal
+      visible={visivel}
+      animationType="slide"
+      transparent
+      onRequestClose={onFechar}
+    >
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={styles.container}>
+          {/* Cabeçalho */}
+          <View style={styles.header}>
+            <View style={styles.headerEsquerda}>
+              <View style={styles.avatarIa}>
+                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+              </View>
+              <View>
+                <Text style={styles.headerTitulo}>Assistente CondoSmart</Text>
+                <Text style={styles.headerSubtitulo}>
+                  Online • IA Integrada
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.headerAcoes}>
+              <TouchableOpacity
+                onPress={handleLimparConversa}
+                style={styles.botaoIcone}
+                accessibilityLabel="Limpar conversa"
+              >
+                <Ionicons name="trash-outline" size={20} color="#64748B" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={onFechar}
+                style={styles.botaoIcone}
+                accessibilityLabel="Fechar chat"
+              >
+                <Ionicons name="close" size={24} color="#1E293B" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Lista de mensagens */}
+          <FlatList
+            ref={listaRef}
+            data={mensagem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listaMensagens}
+            renderItem={({ item }) => {
+              const ehUsuario = item.autor === "usuario";
+              return (
+                <View
+                  style={[
+                    styles.bolhaWrapper,
+                    ehUsuario ? styles.bolhaDireita : styles.bolhaEsquerda,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.bolha,
+                      ehUsuario ? styles.bolhaUsuario : styles.bolhaIa,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.bolhaTexto,
+                        ehUsuario
+                          ? styles.bolhaTextoUsuario
+                          : styles.bolhaTextoIa,
+                      ]}
+                    >
+                      {item.texto}
+                    </Text>
+                  </View>
+                </View>
+              );
+            }}
+            ListFooterComponent={
+              enviado ? (
+                <View style={[styles.bolhaWrapper, styles.bolhaEsquerda]}>
+                  <View
+                    style={[styles.bolha, styles.bolhaIa, styles.digitando]}
+                  >
+                    <ActivityIndicator size="small" color="#1769A9" />
+                    <Text style={styles.digitandoTexto}>Digitando...</Text>
+                  </View>
+                </View>
+              ) : null
+            }
+          />
+
+          {/* Sugestões rápidas no início */}
+          {mensagem.length <= 1 && !enviado && (
+            <View style={styles.sugestoesContainer}>
+              <Text style={styles.sugestoesTitulo}>Perguntas sugeridas:</Text>
+              <View style={styles.sugestoesLista}>
+                {SUGESTOES_RAPIDAS.map((sugestao) => (
+                  <TouchableOpacity
+                    key={sugestao}
+                    style={styles.sugestaoChip}
+                    onPress={() => handleEnviar(sugestao)}
+                  >
+                    <Text style={styles.sugestaoChipTexto}>{sugestao}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {/* Campo de digitação */}
+          <View style={styles.inputBar}>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite sua dúvida..."
+              placeholderTextColor="#94A3B8"
+              value={textoInput}
+              onChangeText={setTextoInput}
+              multiline
+              maxLength={500}
+              onSubmitEditing={() => handleEnviar()}
+            />
+            <TouchableOpacity
+              style={[
+                styles.botaoEnviar,
+                (!textoInput.trim() || enviado) &&
+                  styles.botaoEnviarDesativado,
+              ]}
+              onPress={() => handleEnviar()}
+              disabled={!textoInput.trim() || enviado}
+            >
+              <Ionicons name="send" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.45)",
+    justifyContent: "flex-end",
+  },
+  container: {
+    height: "82%",
+    backgroundColor: "#F8FAFC",
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    overflow: "hidden",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+  },
+  headerEsquerda: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  avatarIa: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#1769A9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitulo: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#1E293B",
+  },
+  headerSubtitulo: {
+    fontSize: 11.5,
+    color: "#10B981",
+    fontWeight: "600",
+  },
+  headerAcoes: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  botaoIcone: {
+    padding: 6,
+  },
+  listaMensagens: {
+    padding: 16,
+    gap: 10,
+  },
+  bolhaWrapper: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+  bolhaDireita: {
+    justifyContent: "flex-end",
+  },
+  bolhaEsquerda: {
+    justifyContent: "flex-start",
+  },
+  bolha: {
+    maxWidth: "82%",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
+  bolhaUsuario: {
+    backgroundColor: "#1769A9",
+    borderBottomRightRadius: 4,
+  },
+  bolhaIa: {
+    backgroundColor: "#FFFFFF",
+    borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  bolhaTexto: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  bolhaTextoUsuario: {
+    color: "#FFFFFF",
+  },
+  bolhaTextoIa: {
+    color: "#1E293B",
+  },
+  digitando: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  digitandoTexto: {
+    fontSize: 13,
+    color: "#64748B",
+  },
+  sugestoesContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+  },
+  sugestoesTitulo: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#64748B",
+    marginBottom: 6,
+  },
+  sugestoesLista: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  sugestaoChip: {
+    backgroundColor: "#EBF3FA",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+  },
+  sugestaoChipTexto: {
+    fontSize: 12,
+    color: "#1769A9",
+    fontWeight: "600",
+  },
+  inputBar: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#E2E8F0",
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: "#1E293B",
+    maxHeight: 100,
+  },
+  botaoEnviar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#1769A9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  botaoEnviarDesativado: {
+    backgroundColor: "#94A3B8",
+  },
+});

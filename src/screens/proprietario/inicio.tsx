@@ -14,6 +14,7 @@ import {
     PaginaProprietario,
     Secao,
     Vazio,
+    CardLista,
     CobrancaCard,
     moeda,
     p,
@@ -22,13 +23,13 @@ import { DetalhesCobranca } from "@/components/proprietario/DetalhesCobranca";
 import { AvisoProprietarioCard } from "@/components/proprietario/AvisoProprietarioCard";
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 
+
 export default function InicioProprietario() {
     const { usuario } = useAuth();
     const router = useRouter();
 
     const condominio = usuario!.condominioId;
     const unidade = usuario!.unidadeId;
-
     const painel = useConsultaProprietario(
         `${condominio}:${unidade}`,
         useCallback(
@@ -86,7 +87,7 @@ export default function InicioProprietario() {
                                 p.primario,
                                 { backgroundColor: "#FFFFFF", alignSelf: "flex-start" },
                             ]}
-                            onPress={() => router.push("/proprietario/financeiro")}
+                            onPress={() => router.push("/proprietario/financeiro?aba=condominio")}
                         >
                             <Text style={[p.primarioTexto, { color: "#227dc3" }]}>
                                 Consultar cobranças
@@ -155,27 +156,30 @@ export default function InicioProprietario() {
                         ))}
                     </View>
 
-                    <Secao
+                    <CardLista
                         titulo="Cobranças em aberto"
                         acao="Ver todas"
-                        onPress={() => router.push("/proprietario/financeiro")}
-                    />
-
-                    {dados.proximas.length === 0 ? (
-                        <Vazio
-                            titulo="Nenhuma cobrança em aberto"
-                            descricao="Não há cobranças pendentes ou atrasadas para a unidade selecionada."
-                            icone="checkmark-circle-outline"
-                        />
-                    ) : (
-                        dados.proximas.map((item) => (
-                            <CobrancaCard
-                                key={item.id}
-                                item={item}
-                                onPress={() => setCobranca(item)}
+                        onAcao={() => router.push("/proprietario/financeiro?aba=condominio")}
+                    >
+                        {dados.proximas.length === 0 ? (
+                            <Vazio
+                                emCard={false}
+                                titulo="Nenhuma cobrança em aberto"
+                                descricao="Não há cobranças pendentes ou atrasadas para a unidade selecionada."
+                                icone="checkmark-circle-outline"
                             />
-                        ))
-                    )}
+                        ) : (
+                            dados.proximas.map((item, indice) => (
+                                <CobrancaCard
+                                    key={item.id}
+                                    item={item}
+                                    emLista
+                                    primeira={indice === 0}
+                                    onPress={() => setCobranca(item)}
+                                />
+                            ))
+                        )}
+                    </CardLista>
                 </>
             )}
 

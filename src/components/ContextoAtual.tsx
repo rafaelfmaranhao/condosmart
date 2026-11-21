@@ -16,7 +16,7 @@ export function ContextoAtual({ exibirTrocaCondominio = true }: { exibirTrocaCon
 
             <Text style={s.detalhe}>
                 {nomePapel(usuario.papel ?? "")}
-                {usuario.unidadeId ? ` · Bloco ${usuario.bloco} · Unidade ${usuario.unidadeNome}` : ""}
+                {usuario.unidadeId ? ` · ${usuario.bloco} · ${usuario.unidadeNome}` : ""}
             </Text>
         </View>
 
@@ -39,7 +39,7 @@ const s = StyleSheet.create({
         alignItems: "center",
         gap: 10,
         padding: 16,
-        marginBottom: 16,
+        marginVertical: 16,
         borderRadius: 14,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
