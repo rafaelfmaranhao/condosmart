@@ -161,6 +161,20 @@ export default function MoradorLayout() {
                             ),
                         }}
                     />
+                    
+                    <Tabs.Screen
+                        name="financeiro"
+                        options={{
+                            title: 'Finanças',
+                            tabBarIcon: ({ color, size }) => (
+                                <Ionicons
+                                    name="cash-outline"
+                                    size={size}
+                                    color={color}
+                                />
+                            ),
+                        }}
+                    />
 
                     <Tabs.Screen
                         name="menu"
