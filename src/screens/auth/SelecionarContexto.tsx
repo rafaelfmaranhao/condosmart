@@ -17,19 +17,14 @@ const perfis: Record<string, {
         descricao: "Acompanhe a gestão e as atividades do condomínio."
     },
 
-    administrador: {
-        icone: "briefcase-outline",
-        descricao: "Acesse sua área de administração do condomínio."
+    proprietario: {
+        icone: "key-outline",
+        descricao: "Acesse sua área de proprietário e suas unidades."
     },
 
     morador: {
         icone: "home-outline",
         descricao: "Acesse os serviços e o dia a dia da sua unidade."
-    },
-
-    proprietario: {
-        icone: "key-outline",
-        descricao: "Acesse sua área de proprietário e suas unidades."
     },
 
     porteiro: {
@@ -114,6 +109,7 @@ export default function SelecionarContexto() {
     const papeis = [...new Set(vinculos.map(v => v.papel))];
     const candidatos = papelEscolhido && condominioFiltro ? vinculosDoPerfil(vinculos, condominioFiltro, papelEscolhido) : [];
     const nomeCondominio = condominios.find(([id]) => id === condominioFiltro)?.[1];
+    const primeiroNome = usuario.nome.trim().split(/\s+/)[0] || "";
     const ocupado = selecionando !== null;
     const semVinculos = usuario.vinculos.length === 0;
     const podeVoltar = trocaPerfil || Boolean(papelEscolhido || condominioInicial);
@@ -181,9 +177,7 @@ export default function SelecionarContexto() {
             </View>
 
             <View style={s.cabecalho}>
-                <View style={s.avatar}>
-                    <Text style={s.avatarTexto}>{usuario.nome.trim().charAt(0).toUpperCase()}</Text>
-                </View>
+                <Text style={s.avatarTexto}>{primeiroNome}</Text>
 
                 <Text style={s.sobretitulo}>SEU ESPAÇO NO CONDOMÍNIO</Text>
 
@@ -363,13 +357,6 @@ export default function SelecionarContexto() {
                         <Text style={s.secundarioTexto}>Voltar aos condomínios</Text>
                     </TouchableOpacity>}
 
-                    <TouchableOpacity
-                        style={s.secundario}
-                        onPress={() => router.push("/cobrancas-particulares?historico=1")}
-                    >
-                        <Text style={s.secundarioTexto}>Histórico de cobranças particulares</Text>
-                    </TouchableOpacity>
-
                     {semVinculos && <TouchableOpacity
                         accessibilityRole="button"
                         style={s.secundario}
@@ -403,7 +390,7 @@ export default function SelecionarContexto() {
                         color="#7890A5"
                     />
 
-                    <Text style={s.contaTexto}>{usuario.email || usuario.nome}</Text>
+                    <Text style={s.contaTexto}>{usuario.email || primeiroNome}</Text>
                 </View>
 
                 <TouchableOpacity
@@ -491,22 +478,11 @@ const s = StyleSheet.create({
         paddingVertical: 2
     },
 
-    avatar: {
-        width: 56,
-        height: 56,
-        borderRadius: 18,
-        backgroundColor: "#E7F1FA",
-        borderWidth: 1,
-        borderColor: "#CADFF0",
-        alignItems: "center",
-        justifyContent: "center",
-        marginBottom: 4
-    },
-
     avatarTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 24,
-        color: "#227dc3"
+        color: "#227dc3",
+        textAlign: "center"
     },
 
     sobretitulo: {

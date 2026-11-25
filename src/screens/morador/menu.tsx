@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
     View,
     Text,
@@ -7,12 +7,14 @@ import {
     StyleSheet,
     Alert,
     Platform,
+    RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ContextoAtual } from "@/components/ContextoAtual";
+import { ListaCondominiosMenu } from "@/components/ListaCondominiosMenu";
 import { nomePapel } from "@/utils/contextoAtivo";
 
 export default function MoradorMenuScreen({
@@ -22,8 +24,14 @@ export default function MoradorMenuScreen({
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario, logout } = useAuth();
+    const [atualizacoes, setAtualizacoes] = useState(0);
+    const [refreshing, setRefreshing] = useState(false);
 
-    // Guarda de segurança: se o contexto ainda não tiver o utilizador, não renderiza a árvore
+    function recarregarLista() {
+        setRefreshing(true);
+        setAtualizacoes((n) => n + 1);
+        setTimeout(() => setRefreshing(false), 300);
+    }
 
     if (!usuario) {
         return (
@@ -36,8 +44,6 @@ export default function MoradorMenuScreen({
             />
         );
     }
-
-    // Fallback seguro para strings
 
     const nomeSeguro = usuario.nome || "Morador";
     const inicialNome = nomeSeguro.charAt(0).toUpperCase();
@@ -75,6 +81,14 @@ export default function MoradorMenuScreen({
                 style={styles.container}
                 contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 16 }]}
                 showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={recarregarLista}
+                        colors={["#227dc3"]}
+                        tintColor="#227dc3"
+                    />
+                }
             >
                 {onVoltar && (
                     <TouchableOpacity
@@ -89,8 +103,6 @@ export default function MoradorMenuScreen({
                         <Text style={{ color: "#227dc3" }}>Voltar</Text>
                     </TouchableOpacity>
                 )}
-
-                {/* HEADER DO PERFIL */}
 
                 <View style={[styles.headerUsuario, styles.sombra]}>
                     <View style={styles.avatar}>
@@ -125,17 +137,9 @@ export default function MoradorMenuScreen({
                     </TouchableOpacity>
                 </View>
 
-                <ContextoAtual />
+                <ContextoAtual exibirTrocaCondominio={false} />
+                <ListaCondominiosMenu gatilhoAtualizacao={atualizacoes} />
                 {children}
-
-                {usuario.papel === "morador" && (
-                    <TouchableOpacity style={styles.botaoLogout} onPress={() => router.push("/cobrancas-particulares")}>
-                        <Ionicons name="receipt-outline" size={20} color="#227dc3" />
-                        <Text>Cobranças do proprietário</Text>
-                    </TouchableOpacity>
-                )}
-
-                {/* LOGOUT CENTRALIZADO */}
 
                 <TouchableOpacity
                     style={[styles.botaoLogout, styles.sombra, { marginTop: 24 }]}
