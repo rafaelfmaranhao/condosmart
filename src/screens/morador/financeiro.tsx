@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
     View,
     Text,
@@ -9,7 +9,6 @@ import {
     RefreshControl,
     Modal,
     Alert,
-    Platform
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,31 +22,75 @@ import {
     DespesaItem,
     CobrancaItem
 } from "@/services/financeiroService";
+import {
+    listarParticulares,
+    Particular
+} from "@/services/cobrancaParticularService";
 
 const NOMES_MESES = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
+const FORMAS_PAGAMENTO: Record<string, string> = {
+    pix: "Pix",
+    transferencia: "Transferência",
+    dinheiro: "Dinheiro",
+    outro: "Outro",
+};
+
+type CategoriaCobranca = "condominio" | "proprietario";
+type FiltroCategoria = "todas" | CategoriaCobranca;
+type StatusNormalizado = "pendente" | "atrasado" | "pago" | "cancelado";
+
+type CobrancaUnificada =
+    | {
+          origem: "condominio";
+          id: string;
+          titulo: string;
+          subtitulo: string;
+          valor: number;
+          dataVencimento: string;
+          statusNormalizado: StatusNormalizado;
+          original: CobrancaItem;
+      }
+    | {
+          origem: "proprietario";
+          id: string;
+          titulo: string;
+          subtitulo: string;
+          valor: number;
+          dataVencimento: string;
+          statusNormalizado: StatusNormalizado;
+          original: Particular;
+      };
+
+function normalizarStatusParticular(status: Particular["status"]): StatusNormalizado {
+    if (status === "paga") return "pago";
+    if (status === "atrasada") return "atrasado";
+    if (status === "cancelada") return "cancelado";
+    return "pendente";
+}
+
 export function FinancasMorador() {
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
 
-    const dataAtual = new Date();
-    const [mes, setMes] = useState<number>(dataAtual.getMonth() + 1);
-    const [ano, setAno] = useState<number>(dataAtual.getFullYear());
+    const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(null);
 
     const [abaAtiva, setAbaAtiva] = useState<"minhas_taxas" | "prestacao_contas">("minhas_taxas");
+    const [filtroCategoria, setFiltroCategoria] = useState<FiltroCategoria>("todas");
     const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "pagos">("todos");
 
     const [resumoCondominio, setResumoCondominio] = useState<ResumoFinanceiro | null>(null);
     const [minhasCobrancas, setMinhasCobrancas] = useState<CobrancaItem[]>([]);
+    const [cobrancasParticulares, setCobrancasParticulares] = useState<Particular[]>([]);
     const [despesasCondominio, setDespesasCondominio] = useState<DespesaItem[]>([]);
 
     const [carregando, setCarregando] = useState<boolean>(true);
     const [refreshing, setRefreshing] = useState<boolean>(false);
 
-    const [cobrancaSelecionada, setCobrancaSelecionada] = useState<CobrancaItem | null>(null);
+    const [cobrancaSelecionada, setCobrancaSelecionada] = useState<CobrancaUnificada | null>(null);
     const [codigoCopiado, setCodigoCopiado] = useState<boolean>(false);
 
     const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
@@ -60,15 +103,23 @@ export function FinancasMorador() {
         }
 
         try {
-            const [resumoRes, cobrancasRes, despesasRes] = await Promise.all([
-                getResumoFinanceiro(usuario.condominioId, mes, ano),
-                listarCobrancas(usuario.condominioId, { mes, ano }),
-                listarDespesas(usuario.condominioId, { mes, ano })
+            const [resumoRes, cobrancasRes, despesasRes, particularesRes] = await Promise.all([
+                getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
+                listarCobrancas(
+                    usuario.condominioId,
+                    periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined
+                ),
+                listarDespesas(
+                    usuario.condominioId,
+                    periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined
+                ),
+                usuario.vinculoId
+                    ? listarParticulares(usuario.vinculoId).catch(() => [])
+                    : Promise.resolve([] as Particular[]),
             ]);
 
             setResumoCondominio(resumoRes);
 
-            
             const listaCobrancas = cobrancasRes || [];
             const cobrancasDoMorador = listaCobrancas.filter((item: any) => {
                 if (item.usuario_id && usuario.usuarioId) {
@@ -81,6 +132,7 @@ export function FinancasMorador() {
             });
 
             setMinhasCobrancas(cobrancasDoMorador);
+            setCobrancasParticulares(particularesRes || []);
             setDespesasCondominio(despesasRes || []);
         } catch (error) {
             console.error("Erro ao buscar dados financeiros do morador:", error);
@@ -88,28 +140,40 @@ export function FinancasMorador() {
             setCarregando(false);
             setRefreshing(false);
         }
-    }, [usuario?.condominioId, usuario?.usuarioId, usuario?.nome, mes, ano]);
+    }, [usuario?.condominioId, usuario?.usuarioId, usuario?.vinculoId, usuario?.nome, periodoMes]);
 
     useEffect(() => {
         carregarDadosFinanceiros();
     }, [carregarDadosFinanceiros]);
 
     function handleMesAnterior() {
-        if (mes === 1) {
-            setMes(12);
-            setAno(a => a - 1);
-        } else {
-            setMes(m => m - 1);
-        }
+        setPeriodoMes((atual) => {
+            if (!atual) {
+                const hoje = new Date();
+                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+            }
+            if (atual.mes === 1) return { mes: 12, ano: atual.ano - 1 };
+            return { mes: atual.mes - 1, ano: atual.ano };
+        });
     }
 
     function handleProximoMes() {
-        if (mes === 12) {
-            setMes(1);
-            setAno(a => a + 1);
-        } else {
-            setMes(m => m + 1);
-        }
+        setPeriodoMes((atual) => {
+            if (!atual) {
+                const hoje = new Date();
+                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+            }
+            if (atual.mes === 12) return { mes: 1, ano: atual.ano + 1 };
+            return { mes: atual.mes + 1, ano: atual.ano };
+        });
+    }
+
+    function alternarPeriodoMes() {
+        setPeriodoMes((atual) => {
+            if (atual) return null;
+            const hoje = new Date();
+            return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+        });
     }
 
     function formatarMoeda(valor?: number | null) {
@@ -152,20 +216,66 @@ export function FinancasMorador() {
         }
     }
 
-    // Cálculos da unidade do morador no mês selecionado
-    const totalEmAberto = minhasCobrancas
-        .filter(c => c.status === "pendente" || c.status === "atrasado")
-        .reduce((acc, c) => acc + (c.valor || 0), 0);
+    const prefixoMes = periodoMes
+        ? `${periodoMes.ano}-${String(periodoMes.mes).padStart(2, "0")}`
+        : null;
 
-    const totalPago = minhasCobrancas
-        .filter(c => c.status === "pago")
-        .reduce((acc, c) => acc + (c.valor || 0), 0);
+    const cobrancasUnificadasPeriodo = useMemo<CobrancaUnificada[]>(() => {
+        const doCondominio: CobrancaUnificada[] = minhasCobrancas.map((item) => ({
+            origem: "condominio",
+            id: item.id,
+            titulo: item.categoria_nome,
+            subtitulo: `Unid. ${item.unidade} (${item.bloco}) • Vence ${formatarDataIso(item.data_vencimento)}`,
+            valor: Number(item.valor || 0),
+            dataVencimento: item.data_vencimento,
+            statusNormalizado: item.status,
+            original: item,
+        }));
 
-    const possuiAtraso = minhasCobrancas.some(c => c.status === "atrasado");
+        const doProprietario: CobrancaUnificada[] = (
+            prefixoMes
+                ? cobrancasParticulares.filter((item) => item.data_vencimento.startsWith(prefixoMes))
+                : cobrancasParticulares
+        ).map((item) => ({
+            origem: "proprietario",
+            id: item.id,
+            titulo: item.descricao,
+            subtitulo: `Por ${item.emissor}${item.referencia ? ` • ${item.referencia}` : ""} • Vence ${formatarDataIso(item.data_vencimento)}`,
+            valor: Number(item.valor || 0),
+            dataVencimento: item.data_vencimento,
+            statusNormalizado: normalizarStatusParticular(item.status),
+            original: item,
+        }));
 
-    const cobrancasFiltradas = minhasCobrancas.filter(item => {
-        if (filtroStatus === "pendentes") return item.status === "pendente" || item.status === "atrasado";
-        if (filtroStatus === "pagos") return item.status === "pago";
+        return [...doCondominio, ...doProprietario].sort((a, b) =>
+            a.dataVencimento.localeCompare(b.dataVencimento)
+        );
+    }, [minhasCobrancas, cobrancasParticulares, prefixoMes]);
+
+    const qtdCondominio = minhasCobrancas.length;
+    const qtdProprietario = cobrancasUnificadasPeriodo.length - qtdCondominio;
+
+    const cobrancasPorCategoria = useMemo(() => {
+        if (filtroCategoria === "todas") return cobrancasUnificadasPeriodo;
+        return cobrancasUnificadasPeriodo.filter((item) => item.origem === filtroCategoria);
+    }, [cobrancasUnificadasPeriodo, filtroCategoria]);
+
+    // Cálculos da unidade do morador no período e categoria selecionados
+    const totalEmAberto = cobrancasPorCategoria
+        .filter((c) => c.statusNormalizado === "pendente" || c.statusNormalizado === "atrasado")
+        .reduce((acc, c) => acc + c.valor, 0);
+
+    const totalPago = cobrancasPorCategoria
+        .filter((c) => c.statusNormalizado === "pago")
+        .reduce((acc, c) => acc + c.valor, 0);
+
+    const possuiAtraso = cobrancasPorCategoria.some((c) => c.statusNormalizado === "atrasado");
+
+    const cobrancasFiltradas = cobrancasPorCategoria.filter((item) => {
+        if (filtroStatus === "pendentes") {
+            return item.statusNormalizado === "pendente" || item.statusNormalizado === "atrasado";
+        }
+        if (filtroStatus === "pagos") return item.statusNormalizado === "pago";
         return true;
     });
 
@@ -187,7 +297,9 @@ export function FinancasMorador() {
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}
-                        onRefresh={() => carregarDadosFinanceiros(true)}
+                        onRefresh={() => {
+                            void carregarDadosFinanceiros(true);
+                        }}
                         colors={["#227dc3"]}
                         tintColor="#227dc3"
                     />
@@ -197,98 +309,42 @@ export function FinancasMorador() {
                 <View style={styles.header}>
                     <View>
                         <Text style={styles.titulo}>Minhas Finanças</Text>
-                        <Text style={styles.subtitulo}>Taxas da unidade e transparência</Text>
+                        <Text style={styles.subtitulo}>Taxas da unidade, particulares e transparência</Text>
                     </View>
                     <View style={styles.seletorMes}>
-                        <TouchableOpacity onPress={handleMesAnterior} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel="Mês anterior"
+                            onPress={handleMesAnterior}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
                             <Ionicons name="chevron-back" size={18} color="#2B2B29" />
                         </TouchableOpacity>
-                        <Text style={styles.mesTexto}>
-                            {NOMES_MESES[mes - 1]}, {ano}
-                        </Text>
-                        <TouchableOpacity onPress={handleProximoMes} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                periodoMes
+                                    ? "Exibir todo o período"
+                                    : "Filtrar pelo mês atual"
+                            }
+                            onPress={alternarPeriodoMes}
+                        >
+                            <Text style={styles.mesTexto}>
+                                {periodoMes
+                                    ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
+                                    : "Todos"}
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel="Próximo mês"
+                            onPress={handleProximoMes}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
                             <Ionicons name="chevron-forward" size={18} color="#2B2B29" />
                         </TouchableOpacity>
                     </View>
                 </View>
-
-                
-                <View style={styles.cardPrincipal}>
-                    <View style={styles.cardPrincipalTopo}>
-                        <Text style={styles.cardPrincipalLabel}>Total em Aberto no Mês</Text>
-                        <View
-                            style={[
-                                styles.badgeSituacao,
-                                {
-                                    backgroundColor: possuiAtraso
-                                        ? "#FCE8E8"
-                                        : totalEmAberto > 0
-                                        ? "#F5EEDE"
-                                        : "#E8F5E9"
-                                }
-                            ]}
-                        >
-                            <Text
-                                style={[
-                                    styles.badgeSituacaoTexto,
-                                    {
-                                        color: possuiAtraso
-                                            ? "#B44D4D"
-                                            : totalEmAberto > 0
-                                            ? "#A97A2A"
-                                            : "#2E7D32"
-                                    }
-                                ]}
-                            >
-                                {possuiAtraso
-                                    ? "Possui pendência vencida"
-                                    : totalEmAberto > 0
-                                    ? "Aguardando pagamento"
-                                    : "Unidade em dia"}
-                            </Text>
-                        </View>
-                    </View>
-
-                    <Text
-                        style={[
-                            styles.cardPrincipalValor,
-                            { color: possuiAtraso ? "#B44D4D" : "#227dc3" }
-                        ]}
-                    >
-                        {formatarMoeda(totalEmAberto)}
-                    </Text>
-
-                    <View style={styles.divisorHorizontal} />
-
-                    <View style={styles.resumoLinha}>
-                        <View style={styles.resumoColuna}>
-                            <View style={styles.iconeRotulo}>
-                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
-                                    <Ionicons name="checkmark" size={12} color="#2E7D32" />
-                                </View>
-                                <Text style={styles.resumoRotulo}>Pago no Mês</Text>
-                            </View>
-                            <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>
-                                {formatarMoeda(totalPago)}
-                            </Text>
-                        </View>
-
-                        <View style={styles.divisorVertical} />
-
-                        <View style={styles.resumoColuna}>
-                            <View style={styles.iconeRotulo}>
-                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#EBF3FA" }]}>
-                                    <Ionicons name="document-text-outline" size={12} color="#227dc3" />
-                                </View>
-                                <Text style={styles.resumoRotulo}>Lançamentos</Text>
-                            </View>
-                            <Text style={[styles.resumoValor, { color: "#2B2B29" }]}>
-                                {minhasCobrancas.length} {minhasCobrancas.length === 1 ? "taxa" : "taxas"}
-                            </Text>
-                        </View>
-                    </View>
-                </View>
-
 
                 <View style={styles.containerAbas}>
                     <TouchableOpacity
@@ -302,7 +358,7 @@ export function FinancasMorador() {
                             color={abaAtiva === "minhas_taxas" ? "#227dc3" : "#8D8B84"}
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "minhas_taxas" && styles.abaTextoAtivo]}>
-                            Minhas Taxas ({minhasCobrancas.length})
+                            Minhas Cobranças ({cobrancasUnificadasPeriodo.length})
                         </Text>
                     </TouchableOpacity>
 
@@ -324,6 +380,108 @@ export function FinancasMorador() {
 
                 {abaAtiva === "minhas_taxas" && (
                     <>
+                        <View style={styles.cardPrincipal}>
+                            <View style={styles.cardPrincipalTopo}>
+                                <Text style={styles.cardPrincipalLabel}>
+                                    {periodoMes ? "Total em Aberto no Mês" : "Total em Aberto"}
+                                </Text>
+                                <View
+                                    style={[
+                                        styles.badgeSituacao,
+                                        {
+                                            backgroundColor: possuiAtraso
+                                                ? "#FCE8E8"
+                                                : totalEmAberto > 0
+                                                ? "#F5EEDE"
+                                                : "#E8F5E9"
+                                        }
+                                    ]}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.badgeSituacaoTexto,
+                                            {
+                                                color: possuiAtraso
+                                                    ? "#B44D4D"
+                                                    : totalEmAberto > 0
+                                                    ? "#A97A2A"
+                                                    : "#2E7D32"
+                                            }
+                                        ]}
+                                    >
+                                        {possuiAtraso
+                                            ? "Possui pendência vencida"
+                                            : totalEmAberto > 0
+                                            ? "Aguardando pagamento"
+                                            : "Unidade em dia"}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <Text
+                                style={[
+                                    styles.cardPrincipalValor,
+                                    { color: possuiAtraso ? "#B44D4D" : "#227dc3" }
+                                ]}
+                            >
+                                {formatarMoeda(totalEmAberto)}
+                            </Text>
+
+                            <View style={styles.divisorHorizontal} />
+
+                            <View style={styles.resumoLinha}>
+                                <View style={styles.resumoColuna}>
+                                    <View style={styles.iconeRotulo}>
+                                        <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
+                                            <Ionicons name="checkmark" size={12} color="#2E7D32" />
+                                        </View>
+                                        <Text style={styles.resumoRotulo}>
+                                            {periodoMes ? "Pago no Mês" : "Total Pago"}
+                                        </Text>
+                                    </View>
+                                    <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>
+                                        {formatarMoeda(totalPago)}
+                                    </Text>
+                                </View>
+
+                                <View style={styles.divisorVertical} />
+
+                                <View style={styles.resumoColuna}>
+                                    <View style={styles.iconeRotulo}>
+                                        <View style={[styles.miniBadgeIcon, { backgroundColor: "#EBF3FA" }]}>
+                                            <Ionicons name="document-text-outline" size={12} color="#227dc3" />
+                                        </View>
+                                        <Text style={styles.resumoRotulo}>Lançamentos</Text>
+                                    </View>
+                                    <Text style={[styles.resumoValor, { color: "#2B2B29" }]}>
+                                        {cobrancasPorCategoria.length} {cobrancasPorCategoria.length === 1 ? "cobrança" : "cobranças"}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtrosScroll}>
+                            <View style={[styles.filtrosLinha, { marginBottom: 0 }]}>
+                                {(
+                                    [
+                                        { id: "todas", rotulo: `Todas (${cobrancasUnificadasPeriodo.length})` },
+                                        { id: "condominio", rotulo: `Condomínio (${qtdCondominio})` },
+                                        { id: "proprietario", rotulo: `Proprietário (${qtdProprietario})` },
+                                    ] as const
+                                ).map((cat) => (
+                                    <TouchableOpacity
+                                        key={cat.id}
+                                        style={[styles.chip, filtroCategoria === cat.id && styles.chipAtivo]}
+                                        onPress={() => setFiltroCategoria(cat.id)}
+                                    >
+                                        <Text style={[styles.chipTexto, filtroCategoria === cat.id && styles.chipTextoAtivo]}>
+                                            {cat.rotulo}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </ScrollView>
+
                         <View style={styles.filtrosLinha}>
                             <TouchableOpacity
                                 style={[styles.chip, filtroStatus === "todos" && styles.chipAtivo]}
@@ -354,26 +512,38 @@ export function FinancasMorador() {
                         </View>
 
                         <View style={styles.cardLista}>
-                            <Text style={styles.listaTitulo}>Taxas Condominiais da Unidade</Text>
+                            <Text style={styles.listaTitulo}>
+                                {filtroCategoria === "condominio"
+                                    ? "Taxas do Condomínio"
+                                    : filtroCategoria === "proprietario"
+                                    ? "Cobranças do Proprietário"
+                                    : "Cobranças da Unidade"}
+                            </Text>
 
                             {cobrancasFiltradas.length === 0 ? (
                                 <View style={styles.estadoVazio}>
                                     <Ionicons name="checkmark-circle-outline" size={38} color="#CADCEC" />
                                     <Text style={styles.estadoVazioTitulo}>Nenhuma cobrança encontrada</Text>
                                     <Text style={styles.estadoVazioSub}>
-                                        Não há taxas registradas para este filtro no período selecionado.
+                                        Não há cobranças registradas para este filtro no período selecionado.
                                     </Text>
                                 </View>
                             ) : (
                                 cobrancasFiltradas.map((item, index) => {
-                                    const isPago = item.status === "pago";
-                                    const isAtrasado = item.status === "atrasado";
+                                    const isPago = item.statusNormalizado === "pago";
+                                    const isAtrasado = item.statusNormalizado === "atrasado";
+                                    const isCancelado = item.statusNormalizado === "cancelado";
+                                    const isProprietario = item.origem === "proprietario";
 
                                     let badgeBg = "#E8F5E9";
                                     let badgeColor = "#2E7D32";
                                     let statusNome = "Pago";
 
-                                    if (isAtrasado) {
+                                    if (isCancelado) {
+                                        badgeBg = "#EEF2F6";
+                                        badgeColor = "#62788C";
+                                        statusNome = "Cancelada";
+                                    } else if (isAtrasado) {
                                         badgeBg = "#FCE8E8";
                                         badgeColor = "#B44D4D";
                                         statusNome = "Atrasado";
@@ -385,7 +555,7 @@ export function FinancasMorador() {
 
                                     return (
                                         <TouchableOpacity
-                                            key={item.id}
+                                            key={`${item.origem}-${item.id}`}
                                             style={[styles.itemLinha, index === 0 && { borderTopWidth: 0 }]}
                                             activeOpacity={0.7}
                                             onPress={() => {
@@ -393,20 +563,54 @@ export function FinancasMorador() {
                                                 setCobrancaSelecionada(item);
                                             }}
                                         >
-                                            <View style={styles.itemIconeContainer}>
+                                            <View
+                                                style={[
+                                                    styles.itemIconeContainer,
+                                                    isProprietario && { backgroundColor: "#FFF8E1" }
+                                                ]}
+                                            >
                                                 <Ionicons
-                                                    name={isPago ? "checkmark-done-outline" : "barcode-outline"}
+                                                    name={
+                                                        isPago
+                                                            ? "checkmark-done-outline"
+                                                            : isProprietario
+                                                            ? "key-outline"
+                                                            : "barcode-outline"
+                                                    }
                                                     size={20}
-                                                    color={isAtrasado ? "#B44D4D" : "#227dc3"}
+                                                    color={
+                                                        isAtrasado
+                                                            ? "#B44D4D"
+                                                            : isProprietario
+                                                            ? "#A97A2A"
+                                                            : "#227dc3"
+                                                    }
                                                 />
                                             </View>
 
                                             <View style={styles.itemInfo}>
-                                                <Text style={styles.itemTitulo} numberOfLines={1}>
-                                                    {item.categoria_nome}
-                                                </Text>
-                                                <Text style={styles.itemSubtitulo}>
-                                                    Unid. {item.unidade} ({item.bloco}) • Vence {formatarDataIso(item.data_vencimento)}
+                                                <View style={styles.itemTituloLinha}>
+                                                    <Text style={[styles.itemTitulo, styles.itemTituloFlex]} numberOfLines={1}>
+                                                        {item.titulo}
+                                                    </Text>
+                                                    <View
+                                                        style={[
+                                                            styles.categoriaBadge,
+                                                            isProprietario ? styles.categoriaBadgeProprietario : styles.categoriaBadgeCondominio
+                                                        ]}
+                                                    >
+                                                        <Text
+                                                            style={[
+                                                                styles.categoriaBadgeTexto,
+                                                                { color: isProprietario ? "#A97A2A" : "#227dc3" }
+                                                            ]}
+                                                        >
+                                                            {isProprietario ? "Proprietário" : "Condomínio"}
+                                                        </Text>
+                                                    </View>
+                                                </View>
+                                                <Text style={styles.itemSubtitulo} numberOfLines={1}>
+                                                    {item.subtitulo}
                                                 </Text>
                                             </View>
 
@@ -441,7 +645,9 @@ export function FinancasMorador() {
                                 <Text style={[styles.kpiValor, { color: "#227dc3" }]}>
                                     {formatarMoeda(resumoCondominio?.saldo_mes)}
                                 </Text>
-                                <Text style={styles.kpiSub}>Consolidado do mês</Text>
+                                <Text style={styles.kpiSub}>
+                                    {periodoMes ? "Consolidado do mês" : "Resumo do mês atual"}
+                                </Text>
                             </View>
 
                             <View style={styles.kpiCard}>
@@ -535,74 +741,176 @@ export function FinancasMorador() {
                             <>
                                 <View style={styles.modalValorBox}>
                                     <Text style={styles.modalCategoria}>
-                                        {cobrancaSelecionada.categoria_nome}
+                                        {cobrancaSelecionada.origem === "proprietario"
+                                            ? "Cobrança do Proprietário"
+                                            : cobrancaSelecionada.original.categoria_nome}
                                     </Text>
                                     <Text style={styles.modalValor}>
                                         {formatarMoeda(cobrancaSelecionada.valor)}
                                     </Text>
                                 </View>
 
-                                <View style={styles.modalLinhaInfo}>
-                                    <Text style={styles.modalRotulo}>Unidade</Text>
-                                    <Text style={styles.modalDado}>
-                                        {cobrancaSelecionada.unidade} - {cobrancaSelecionada.bloco}
-                                    </Text>
-                                </View>
+                                {cobrancaSelecionada.origem === "condominio" ? (
+                                    <>
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Unidade</Text>
+                                            <Text style={styles.modalDado}>
+                                                {cobrancaSelecionada.original.unidade} - {cobrancaSelecionada.original.bloco}
+                                            </Text>
+                                        </View>
 
-                                <View style={styles.modalLinhaInfo}>
-                                    <Text style={styles.modalRotulo}>Vencimento</Text>
-                                    <Text style={styles.modalDado}>
-                                        {formatarDataIso(cobrancaSelecionada.data_vencimento)}
-                                    </Text>
-                                </View>
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Vencimento</Text>
+                                            <Text style={styles.modalDado}>
+                                                {formatarDataIso(cobrancaSelecionada.dataVencimento)}
+                                            </Text>
+                                        </View>
 
-                                <View style={styles.modalLinhaInfo}>
-                                    <Text style={styles.modalRotulo}>Situação</Text>
-                                    <Text
-                                        style={[
-                                            styles.modalDado,
-                                            {
-                                                color:
-                                                    cobrancaSelecionada.status === "pago"
-                                                        ? "#2E7D32"
-                                                        : cobrancaSelecionada.status === "atrasado"
-                                                        ? "#B44D4D"
-                                                        : "#A97A2A"
-                                            }
-                                        ]}
-                                    >
-                                        {cobrancaSelecionada.status === "pago"
-                                            ? "Pagamento confirmado"
-                                            : cobrancaSelecionada.status === "atrasado"
-                                            ? "Em atraso"
-                                            : "Aguardando pagamento"}
-                                    </Text>
-                                </View>
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Situação</Text>
+                                            <Text
+                                                style={[
+                                                    styles.modalDado,
+                                                    {
+                                                        color:
+                                                            cobrancaSelecionada.statusNormalizado === "pago"
+                                                                ? "#2E7D32"
+                                                                : cobrancaSelecionada.statusNormalizado === "atrasado"
+                                                                ? "#B44D4D"
+                                                                : "#A97A2A"
+                                                    }
+                                                ]}
+                                            >
+                                                {cobrancaSelecionada.statusNormalizado === "pago"
+                                                    ? "Pagamento confirmado"
+                                                    : cobrancaSelecionada.statusNormalizado === "atrasado"
+                                                    ? "Em atraso"
+                                                    : "Aguardando pagamento"}
+                                            </Text>
+                                        </View>
 
-                                {cobrancaSelecionada.status !== "pago" ? (
-                                    <TouchableOpacity
-                                        style={styles.botaoCopiarCodigo}
-                                        activeOpacity={0.8}
-                                        onPress={() => handleCopiarCodigoPagamento(cobrancaSelecionada)}
-                                    >
-                                        <Ionicons
-                                            name={codigoCopiado ? "checkmark-circle" : "copy-outline"}
-                                            size={18}
-                                            color="#FFFFFF"
-                                        />
-                                        <Text style={styles.botaoCopiarCodigoTexto}>
-                                            {codigoCopiado
-                                                ? "Código copiado para a área de transferência!"
-                                                : "Copiar Código PIX / Pagamento"}
-                                        </Text>
-                                    </TouchableOpacity>
+                                        {cobrancaSelecionada.statusNormalizado !== "pago" ? (
+                                            <TouchableOpacity
+                                                style={styles.botaoCopiarCodigo}
+                                                activeOpacity={0.8}
+                                                onPress={() => handleCopiarCodigoPagamento(cobrancaSelecionada.original)}
+                                            >
+                                                <Ionicons
+                                                    name={codigoCopiado ? "checkmark-circle" : "copy-outline"}
+                                                    size={18}
+                                                    color="#FFFFFF"
+                                                />
+                                                <Text style={styles.botaoCopiarCodigoTexto}>
+                                                    {codigoCopiado
+                                                        ? "Código copiado para a área de transferência!"
+                                                        : "Copiar Código PIX / Pagamento"}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        ) : (
+                                            <View style={styles.avisoQuitado}>
+                                                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" />
+                                                <Text style={styles.avisoQuitadoTexto}>
+                                                    Esta taxa já foi baixada pela administração.
+                                                </Text>
+                                            </View>
+                                        )}
+                                    </>
                                 ) : (
-                                    <View style={styles.avisoQuitado}>
-                                        <Ionicons name="checkmark-circle" size={18} color="#2E7D32" />
-                                        <Text style={styles.avisoQuitadoTexto}>
-                                            Esta taxa já foi baixada pela administração.
-                                        </Text>
-                                    </View>
+                                    <>
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Descrição</Text>
+                                            <Text style={styles.modalDado}>
+                                                {cobrancaSelecionada.original.descricao}
+                                            </Text>
+                                        </View>
+
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Emitida por</Text>
+                                            <Text style={styles.modalDado}>
+                                                {cobrancaSelecionada.original.emissor}
+                                            </Text>
+                                        </View>
+
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Unidade</Text>
+                                            <Text style={styles.modalDado}>
+                                                {cobrancaSelecionada.original.unidade}
+                                            </Text>
+                                        </View>
+
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Vencimento</Text>
+                                            <Text style={styles.modalDado}>
+                                                {formatarDataIso(cobrancaSelecionada.dataVencimento)}
+                                            </Text>
+                                        </View>
+
+                                        {cobrancaSelecionada.original.referencia ? (
+                                            <View style={styles.modalLinhaInfo}>
+                                                <Text style={styles.modalRotulo}>Referência</Text>
+                                                <Text style={styles.modalDado}>
+                                                    {cobrancaSelecionada.original.referencia}
+                                                </Text>
+                                            </View>
+                                        ) : null}
+
+                                        {cobrancaSelecionada.original.data_pagamento ? (
+                                            <View style={styles.modalLinhaInfo}>
+                                                <Text style={styles.modalRotulo}>Pagamento</Text>
+                                                <Text style={[styles.modalDado, { color: "#2E7D32" }]}>
+                                                    {formatarDataIso(cobrancaSelecionada.original.data_pagamento)}
+                                                    {cobrancaSelecionada.original.forma_pagamento
+                                                        ? ` · ${FORMAS_PAGAMENTO[cobrancaSelecionada.original.forma_pagamento] ?? cobrancaSelecionada.original.forma_pagamento}`
+                                                        : ""}
+                                                </Text>
+                                            </View>
+                                        ) : null}
+
+                                        <View style={styles.modalLinhaInfo}>
+                                            <Text style={styles.modalRotulo}>Situação</Text>
+                                            <Text
+                                                style={[
+                                                    styles.modalDado,
+                                                    {
+                                                        color:
+                                                            cobrancaSelecionada.statusNormalizado === "pago"
+                                                                ? "#2E7D32"
+                                                                : cobrancaSelecionada.statusNormalizado === "atrasado"
+                                                                ? "#B44D4D"
+                                                                : cobrancaSelecionada.statusNormalizado === "cancelado"
+                                                                ? "#62788C"
+                                                                : "#A97A2A"
+                                                    }
+                                                ]}
+                                            >
+                                                {cobrancaSelecionada.statusNormalizado === "pago"
+                                                    ? "Pagamento confirmado"
+                                                    : cobrancaSelecionada.statusNormalizado === "atrasado"
+                                                    ? "Em atraso"
+                                                    : cobrancaSelecionada.statusNormalizado === "cancelado"
+                                                    ? "Cancelada"
+                                                    : "Aguardando pagamento"}
+                                            </Text>
+                                        </View>
+
+                                        {cobrancaSelecionada.original.motivo_cancelamento ? (
+                                            <View style={styles.modalBlocoTexto}>
+                                                <Text style={styles.modalRotulo}>Motivo do cancelamento</Text>
+                                                <Text style={styles.modalTextoAdicional}>
+                                                    {cobrancaSelecionada.original.motivo_cancelamento}
+                                                </Text>
+                                            </View>
+                                        ) : null}
+
+                                        {cobrancaSelecionada.original.observacao ? (
+                                            <View style={styles.modalBlocoTexto}>
+                                                <Text style={styles.modalRotulo}>Observação</Text>
+                                                <Text style={styles.modalTextoAdicional}>
+                                                    {cobrancaSelecionada.original.observacao}
+                                                </Text>
+                                            </View>
+                                        ) : null}
+                                    </>
                                 )}
                             </>
                         )}
@@ -748,7 +1056,8 @@ const styles = StyleSheet.create({
         backgroundColor: "#EBF1F7",
         borderRadius: 12,
         padding: 4,
-        marginBottom: 12,
+        marginBottom: 14,
+        gap: 4,
     },
     abaItem: {
         flex: 1,
@@ -756,8 +1065,12 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         paddingVertical: 10,
+        paddingHorizontal: 10,
         borderRadius: 8,
         gap: 6,
+    },
+    filtrosScroll: {
+        marginBottom: 8,
     },
     abaItemAtiva: {
         backgroundColor: "#FFFFFF",
@@ -882,11 +1195,34 @@ const styles = StyleSheet.create({
         flex: 1,
         marginRight: 8,
     },
+    itemTituloLinha: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginBottom: 2,
+    },
     itemTitulo: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
         color: "#2B2B29",
-        marginBottom: 2,
+    },
+    itemTituloFlex: {
+        flexShrink: 1,
+    },
+    categoriaBadge: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    categoriaBadgeCondominio: {
+        backgroundColor: "#EBF3FA",
+    },
+    categoriaBadgeProprietario: {
+        backgroundColor: "#FFF8E1",
+    },
+    categoriaBadgeTexto: {
+        fontFamily: "Inter_600SemiBold",
+        fontSize: 9.5,
     },
     itemSubtitulo: {
         fontFamily: "Inter_400Regular",
@@ -993,6 +1329,16 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
         color: "#2B2B29",
+    },
+    modalBlocoTexto: {
+        paddingTop: 10,
+        gap: 4,
+    },
+    modalTextoAdicional: {
+        fontFamily: "Inter_400Regular",
+        fontSize: 12.5,
+        color: "#2B2B29",
+        lineHeight: 18,
     },
     botaoCopiarCodigo: {
         flexDirection: "row",

@@ -42,9 +42,10 @@ export function FinancasSindico() {
     const router = useRouter();
     const { usuario } = useAuth();
 
-    const dataAtual = new Date();
-    const [mes, setMes] = useState<number>(dataAtual.getMonth() + 1);
-    const [ano, setAno] = useState<number>(dataAtual.getFullYear());
+    const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(() => {
+        const hoje = new Date();
+        return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+    });
 
     const [abaAtiva, setAbaAtiva] = useState<"despesas" | "cobrancas">("despesas");
     const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "pagos">("todos");
@@ -77,10 +78,11 @@ export function FinancasSindico() {
         }
 
         try {
+            const paramsPeriodo = periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined;
             const [resumoRes, despesasRes, cobrancasRes, categoriasRes, estruturaRes] = await Promise.all([
-                getResumoFinanceiro(usuario.condominioId, mes, ano),
-                listarDespesas(usuario.condominioId, { mes, ano }),
-                listarCobrancas(usuario.condominioId, { mes, ano }),
+                getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
+                listarDespesas(usuario.condominioId, paramsPeriodo),
+                listarCobrancas(usuario.condominioId, paramsPeriodo),
                 listarCategorias(),
                 obterEstruturaCondominio(usuario.condominioId)
             ]);
@@ -96,28 +98,40 @@ export function FinancasSindico() {
             setCarregando(false);
             setRefreshing(false);
         }
-    }, [usuario?.condominioId, mes, ano]);
+    }, [usuario?.condominioId, periodoMes]);
 
     useEffect(() => {
         carregarDadosFinanceiros();
     }, [carregarDadosFinanceiros]);
 
     function handleMesAnterior() {
-        if (mes === 1) {
-            setMes(12);
-            setAno(a => a - 1);
-        } else {
-            setMes(m => m - 1);
-        }
+        setPeriodoMes((atual) => {
+            if (!atual) {
+                const hoje = new Date();
+                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+            }
+            if (atual.mes === 1) return { mes: 12, ano: atual.ano - 1 };
+            return { mes: atual.mes - 1, ano: atual.ano };
+        });
     }
 
     function handleProximoMes() {
-        if (mes === 12) {
-            setMes(1);
-            setAno(a => a + 1);
-        } else {
-            setMes(m => m + 1);
-        }
+        setPeriodoMes((atual) => {
+            if (!atual) {
+                const hoje = new Date();
+                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+            }
+            if (atual.mes === 12) return { mes: 1, ano: atual.ano + 1 };
+            return { mes: atual.mes + 1, ano: atual.ano };
+        });
+    }
+
+    function alternarPeriodoMes() {
+        setPeriodoMes((atual) => {
+            if (atual) return null;
+            const hoje = new Date();
+            return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
+        });
     }
 
     function confirmarPagamentoDespesa(item: DespesaItem) {
@@ -206,13 +220,35 @@ export function FinancasSindico() {
                         <Text style={styles.subtitulo}>Gestão financeira e fluxo de caixa</Text>
                     </View>
                     <View style={styles.seletorMes}>
-                        <TouchableOpacity onPress={handleMesAnterior} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel="Mês anterior"
+                            onPress={handleMesAnterior}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
                             <Ionicons name="chevron-back" size={18} color="#2B2B29" />
                         </TouchableOpacity>
-                        <Text style={styles.mesTexto}>
-                            {NOMES_MESES[mes - 1]}, {ano}
-                        </Text>
-                        <TouchableOpacity onPress={handleProximoMes} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                periodoMes
+                                    ? "Exibir todo o período"
+                                    : "Filtrar pelo mês atual"
+                            }
+                            onPress={alternarPeriodoMes}
+                        >
+                            <Text style={styles.mesTexto}>
+                                {periodoMes
+                                    ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
+                                    : "Todos"}
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel="Próximo mês"
+                            onPress={handleProximoMes}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
                             <Ionicons name="chevron-forward" size={18} color="#2B2B29" />
                         </TouchableOpacity>
                     </View>
@@ -220,7 +256,9 @@ export function FinancasSindico() {
 
                 {/* Card Saldo e Fluxo de Caixa do Mês */}
                 <View style={styles.cardSaldo}>
-                    <Text style={styles.cardSaldoLabel}>Saldo em Caixa do Condomínio</Text>
+                    <Text style={styles.cardSaldoLabel}>
+                        {periodoMes ? "Saldo em Caixa do Condomínio" : "Saldo em Caixa (Mês Atual)"}
+                    </Text>
                     <Text style={styles.cardSaldoValor}>
                         {formatarMoeda(resumo?.saldo_mes)}
                     </Text>
@@ -271,9 +309,17 @@ export function FinancasSindico() {
                     </View>
 
                     <View style={styles.kpiCard}>
-                        <Text style={styles.kpiLabel}>A Pagar no Mês</Text>
+                        <Text style={styles.kpiLabel}>
+                            {periodoMes ? "A Pagar no Mês" : "Total a Pagar"}
+                        </Text>
                         <Text style={[styles.kpiValor, { color: "#A97A2A" }]}>
-                            {formatarMoeda(resumo?.despesas_pendentes)}
+                            {formatarMoeda(
+                                periodoMes
+                                    ? resumo?.despesas_pendentes
+                                    : despesas
+                                          .filter(d => d.status === "pendente")
+                                          .reduce((acc, d) => acc + Number(d.valor || 0), 0)
+                            )}
                         </Text>
                         <Text style={styles.kpiSub}>
                             {despesas.filter(d => d.status === "pendente").length} contas pendentes
