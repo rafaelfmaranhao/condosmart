@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import type { BottomTabBarProps } from "expo-router/build/react-navigation/bottom-tabs";
 
 export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -11,7 +11,24 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
             onPointerLeave={() => setExpandida(false)}
             style={[s.barra, expandida ? s.barraExpandida : s.barraRecolhida]}
         >
-            {state.routes.map((route, index) => {
+            <View style={[s.topoMarca, expandida && s.topoMarcaExpandida]}>
+                <View style={s.logoBox}>
+                    <Image
+                        source={require("@/assets/images/icon-192.png")}
+                        style={s.logo}
+                        resizeMode="contain"
+                        accessibilityLabel="Logo CondoSmart"
+                    />
+                </View>
+                {expandida && (
+                    <Text numberOfLines={1} style={s.marcaTexto}>
+                        CondoSmart
+                    </Text>
+                )}
+            </View>
+
+            <View style={[s.itens, expandida ? s.itensExpandidos : s.itensRecolhidos]}>
+                {state.routes.map((route, index) => {
                 const { options } = descriptors[route.key];
 
                 if (("href" in options && options.href === null) || !options.tabBarIcon) return null;
@@ -59,6 +76,7 @@ export function BarraLateralPerfil({ state, descriptors, navigation }: BottomTab
                     </TouchableOpacity>
                 );
             })}
+            </View>
         </View>
     );
 }
@@ -71,8 +89,8 @@ const s = StyleSheet.create({
         bottom: 12,
         borderRadius: 25,
         backgroundColor: "#FFFFFF",
-        justifyContent: "center",
-        gap: 12,
+        paddingTop: 14,
+        paddingBottom: 12,
         paddingHorizontal: 8,
         zIndex: 100,
         overflow: "hidden",
@@ -89,6 +107,34 @@ const s = StyleSheet.create({
     barraRecolhida: { width: 64, alignItems: "center" },
 
     barraExpandida: { width: 204, alignItems: "stretch" },
+
+    topoMarca: {
+        width: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingBottom: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: "#EFEEEA",
+    },
+
+    topoMarcaExpandida: { width: "100%", paddingRight: 14 },
+
+    logoBox: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+
+    logo: { width: 34, height: 34, borderRadius: 9 },
+
+    marcaTexto: {
+        fontFamily: "Inter_700Bold",
+        fontSize: 16,
+        color: "#000000",
+        marginLeft: 4,
+    },
+
+    itens: { flex: 1, justifyContent: "center", gap: 12 },
+
+    itensRecolhidos: { alignItems: "center" },
+
+    itensExpandidos: { alignItems: "stretch" },
 
     item: { width: 48, height: 48, flexDirection: "row", alignItems: "center", borderRadius: 12 },
 
