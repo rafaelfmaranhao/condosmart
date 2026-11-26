@@ -49,7 +49,7 @@ export default function MoradorLayout() {
                                 <Ionicons
                                     name="home-outline"
                                     size={size}
-                                    color={color}
+                                    color={color as string}
                                 />
                             ),
                         }}
@@ -63,7 +63,7 @@ export default function MoradorLayout() {
                                 <Ionicons
                                     name="cube-outline"
                                     size={size}
-                                    color={color}
+                                    color={color as string}
                                 />
                             ),
                         }}
@@ -77,7 +77,7 @@ export default function MoradorLayout() {
                                 <Ionicons
                                     name="megaphone-outline"
                                     size={size}
-                                    color={color}
+                                    color={color as string}
                                 />
                             ),
                         }}
@@ -91,7 +91,7 @@ export default function MoradorLayout() {
                                 <Ionicons
                                     name="cash-outline"
                                     size={size}
-                                    color={color}
+                                    color={color as string}
                                 />
                             ),
                         }}
@@ -105,7 +105,7 @@ export default function MoradorLayout() {
                                 <Ionicons
                                     name="menu-outline"
                                     size={size}
-                                    color={color}
+                                    color={color as string}
                                 />
                             ),
                         }}
