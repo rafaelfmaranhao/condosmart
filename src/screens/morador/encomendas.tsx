@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { BotaoTema } from "@/components/SeletorTema";
+import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { listarMinhasEncomendas, Encomendas } from "@/services/encomendaService";
@@ -126,27 +127,15 @@ export default function MoradorEncomendasScreen() {
       </View>
 
       {/* SEGMENTED CONTROL (ABAS DE FILTRO) */}
-      <View style={styles.abasContainer}>
-        <TouchableOpacity
-          style={[styles.abaBotao, abaAtiva === "pendentes" && styles.abaBotaoAtiva]}
-          onPress={() => setAbaAtiva("pendentes")}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.abaTexto, abaAtiva === "pendentes" && styles.abaTextoAtivo]}>
-            Aguardando Retirada
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.abaBotao, abaAtiva === "historico" && styles.abaBotaoAtiva]}
-          onPress={() => setAbaAtiva("historico")}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.abaTexto, abaAtiva === "historico" && styles.abaTextoAtivo]}>
-            Histórico de Entregas
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <AbasSegmentadas
+        abas={[
+          { id: "pendentes", titulo: "Aguardando Retirada" },
+          { id: "historico", titulo: "Histórico de Entregas" },
+        ]}
+        ativa={abaAtiva}
+        aoSelecionar={setAbaAtiva}
+        style={{ marginBottom: 16 }}
+      />
 
       {/* CONTEÚDO PRINCIPAL */}
       {carregando ? (
@@ -211,30 +200,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     titulo: { fontSize: 22, fontFamily: "Inter_700Bold", color: cores.texto },
     subtitulo: { fontSize: 13, color: cores.textoSuave, marginTop: 2 },
-
-    abasContainer: {
-      flexDirection: "row",
-      backgroundColor: ehEscuro ? cores.abasFundo : "#E2E8F0",
-      borderRadius: 12,
-      padding: 4,
-      marginBottom: 16,
-    },
-    abaBotao: {
-      flex: 1,
-      paddingVertical: 10,
-      alignItems: "center",
-      borderRadius: 8,
-    },
-    abaBotaoAtiva: {
-      backgroundColor: cores.superficie,
-      shadowColor: cores.sombra,
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 2,
-      elevation: 2,
-    },
-    abaTexto: { fontSize: 13, fontWeight: "600", color: ehEscuro ? cores.textoSuave : "#64748B" },
-    abaTextoAtivo: { color: cores.primaria, fontWeight: "700" },
 
     listaConteudo: { paddingBottom: 40 },
     sombra: {

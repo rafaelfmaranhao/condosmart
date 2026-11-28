@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
     View,
     Text,
@@ -17,6 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { useAuth } from "../auth/AuthContext";
 import { BotaoTema } from "@/components/SeletorTema";
+import { AbasSegmentadas } from "@/components/AbasSegmentadas";
+import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import {
@@ -32,7 +34,6 @@ import {
     Particular
 } from "@/services/cobrancaParticularService";
 import {
-    NOMES_MESES,
     formatarDataIso,
     formatarMoeda
 } from "@/utils/formatadores";
@@ -85,7 +86,7 @@ export function FinancasMorador() {
     const styles = useEstilos(criarEstilos);
     const { usuario } = useAuth();
 
-    const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(null);
+    const [periodoMes, setPeriodoMes] = useState<PeriodoMes | null>(null);
 
     const [abaAtiva, setAbaAtiva] = useState<"minhas_taxas" | "prestacao_contas">("minhas_taxas");
     const [filtroCategoria, setFiltroCategoria] = useState<FiltroCategoria>("todas");
@@ -102,88 +103,86 @@ export function FinancasMorador() {
     const [cobrancaSelecionada, setCobrancaSelecionada] = useState<CobrancaUnificada | null>(null);
     const [codigoCopiado, setCodigoCopiado] = useState<boolean>(false);
 
-    const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
-        if (!usuario?.condominioId) return;
+    const jaCarregouRef = useRef(false);
+    const contextoCarregadoRef = useRef<string | undefined>(undefined);
+    const requisicaoRef = useRef(0);
 
-        if (isRefresh) {
-            setRefreshing(true);
-        } else {
-            setCarregando(true);
-        }
+    const carregarDadosFinanceiros = useCallback(
+        async (isRefresh = false, silencioso = false, recarregarParticulares = true) => {
+            if (!usuario?.condominioId) return;
 
-        try {
-            const [resumoRes, cobrancasRes, despesasRes, particularesRes] = await Promise.all([
-                getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
-                listarCobrancas(
-                    usuario.condominioId,
-                    periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined
-                ),
-                listarDespesas(
-                    usuario.condominioId,
-                    periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined
-                ),
-                usuario.vinculoId
-                    ? listarParticulares(usuario.vinculoId).catch(() => [])
-                    : Promise.resolve([] as Particular[]),
-            ]);
+            const reqId = ++requisicaoRef.current;
 
-            setResumoCondominio(resumoRes);
+            if (isRefresh) {
+                setRefreshing(true);
+            } else if (!silencioso && !jaCarregouRef.current) {
+                setCarregando(true);
+            }
 
-            const listaCobrancas = cobrancasRes || [];
-            const cobrancasDoMorador = listaCobrancas.filter((item: any) => {
-                if (item.usuario_id && usuario.usuarioId) {
-                    return String(item.usuario_id) === String(usuario.usuarioId);
+            try {
+                const paramsPeriodo = periodoMes
+                    ? { mes: periodoMes.mes, ano: periodoMes.ano }
+                    : undefined;
+                const [resumoRes, cobrancasRes, despesasRes, particularesRes] = await Promise.all([
+                    getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
+                    listarCobrancas(usuario.condominioId, paramsPeriodo),
+                    listarDespesas(usuario.condominioId, paramsPeriodo),
+                    recarregarParticulares && usuario.vinculoId
+                        ? listarParticulares(usuario.vinculoId).catch(() => [])
+                        : Promise.resolve(null),
+                ]);
+
+                if (reqId !== requisicaoRef.current) return;
+
+                setResumoCondominio(resumoRes);
+
+                const listaCobrancas = cobrancasRes || [];
+                const cobrancasDoMorador = listaCobrancas.filter((item: any) => {
+                    if (item.usuario_id && usuario.usuarioId) {
+                        return String(item.usuario_id) === String(usuario.usuarioId);
+                    }
+                    if (item.morador && usuario.nome) {
+                        return item.morador.toLowerCase().trim() === usuario.nome.toLowerCase().trim();
+                    }
+                    return true;
+                });
+
+                setMinhasCobrancas(cobrancasDoMorador);
+                if (particularesRes !== null) {
+                    setCobrancasParticulares(particularesRes);
                 }
-                if (item.morador && usuario.nome) {
-                    return item.morador.toLowerCase().trim() === usuario.nome.toLowerCase().trim();
+                setDespesasCondominio(despesasRes || []);
+                jaCarregouRef.current = true;
+            } catch (error) {
+                console.error("Erro ao buscar dados financeiros do morador:", error);
+            } finally {
+                if (reqId === requisicaoRef.current) {
+                    setCarregando(false);
+                    setRefreshing(false);
                 }
-                return true;
-            });
-
-            setMinhasCobrancas(cobrancasDoMorador);
-            setCobrancasParticulares(particularesRes || []);
-            setDespesasCondominio(despesasRes || []);
-        } catch (error) {
-            console.error("Erro ao buscar dados financeiros do morador:", error);
-        } finally {
-            setCarregando(false);
-            setRefreshing(false);
-        }
-    }, [usuario?.condominioId, usuario?.usuarioId, usuario?.vinculoId, usuario?.nome, periodoMes]);
+            }
+        },
+        [usuario?.condominioId, usuario?.usuarioId, usuario?.vinculoId, usuario?.nome, periodoMes],
+    );
 
     useEffect(() => {
-        carregarDadosFinanceiros();
-    }, [carregarDadosFinanceiros]);
+        if (!usuario?.condominioId) return;
 
-    function handleMesAnterior() {
-        setPeriodoMes((atual) => {
-            if (!atual) {
-                const hoje = new Date();
-                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-            }
-            if (atual.mes === 1) return { mes: 12, ano: atual.ano - 1 };
-            return { mes: atual.mes - 1, ano: atual.ano };
-        });
-    }
+        const chaveContexto = `${usuario.condominioId}:${usuario.vinculoId ?? ""}`;
+        const mudouContexto = contextoCarregadoRef.current !== chaveContexto;
+        if (mudouContexto) {
+            contextoCarregadoRef.current = chaveContexto;
+            jaCarregouRef.current = false;
+            void carregarDadosFinanceiros(false, false, true);
+            return;
+        }
 
-    function handleProximoMes() {
-        setPeriodoMes((atual) => {
-            if (!atual) {
-                const hoje = new Date();
-                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-            }
-            if (atual.mes === 12) return { mes: 1, ano: atual.ano + 1 };
-            return { mes: atual.mes + 1, ano: atual.ano };
-        });
-    }
+        const timer = setTimeout(() => {
+            void carregarDadosFinanceiros(false, true, false);
+        }, 150);
 
-    function alternarPeriodoMes() {
-        setPeriodoMes((atual) => {
-            if (atual) return null;
-            const hoje = new Date();
-            return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-        });
-    }
+        return () => clearTimeout(timer);
+    }, [usuario?.condominioId, usuario?.vinculoId, carregarDadosFinanceiros]);
 
     function obterIconeCategoria(categoriaNome: string): keyof typeof Ionicons.glyphMap {
         const cat = (categoriaNome || "").toLowerCase();
@@ -307,74 +306,27 @@ export function FinancasMorador() {
                         <Text style={styles.subtitulo}>Taxas da unidade, particulares e transparência</Text>
                     </View>
                     <View style={styles.headerAcoes}>
-                        <View style={styles.seletorMes}>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel="Mês anterior"
-                                onPress={handleMesAnterior}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="chevron-back" size={18} color={cores.texto} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                    periodoMes
-                                        ? "Exibir todo o período"
-                                        : "Filtrar pelo mês atual"
-                                }
-                                onPress={alternarPeriodoMes}
-                            >
-                                <Text style={styles.mesTexto}>
-                                    {periodoMes
-                                        ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
-                                        : "Todos"}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel="Próximo mês"
-                                onPress={handleProximoMes}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="chevron-forward" size={18} color={cores.texto} />
-                            </TouchableOpacity>
-                        </View>
+                        <SeletorPeriodo periodo={periodoMes} onChange={setPeriodoMes} />
                         {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 
-                <View style={styles.containerAbas}>
-                    <TouchableOpacity
-                        style={[styles.abaItem, abaAtiva === "minhas_taxas" && styles.abaItemAtiva]}
-                        onPress={() => setAbaAtiva("minhas_taxas")}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name="receipt-outline"
-                            size={16}
-                            color={abaAtiva === "minhas_taxas" ? cores.primaria : cores.textoSuave}
-                        />
-                        <Text style={[styles.abaTexto, abaAtiva === "minhas_taxas" && styles.abaTextoAtivo]}>
-                            Minhas Cobranças ({cobrancasUnificadasPeriodo.length})
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.abaItem, abaAtiva === "prestacao_contas" && styles.abaItemAtiva]}
-                        onPress={() => setAbaAtiva("prestacao_contas")}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name="shield-checkmark-outline"
-                            size={16}
-                            color={abaAtiva === "prestacao_contas" ? cores.primaria : cores.textoSuave}
-                        />
-                        <Text style={[styles.abaTexto, abaAtiva === "prestacao_contas" && styles.abaTextoAtivo]}>
-                            Prestação de Contas
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                <AbasSegmentadas
+                    abas={[
+                        {
+                            id: "minhas_taxas",
+                            titulo: `Minhas Cobranças (${cobrancasUnificadasPeriodo.length})`,
+                            icone: "receipt-outline",
+                        },
+                        {
+                            id: "prestacao_contas",
+                            titulo: "Prestação de Contas",
+                            icone: "shield-checkmark-outline",
+                        },
+                    ]}
+                    ativa={abaAtiva}
+                    aoSelecionar={setAbaAtiva}
+                />
 
                 {abaAtiva === "minhas_taxas" && (
                     <>
@@ -968,22 +920,6 @@ const criarEstilos = (cores: PaletaTema) =>
             color: cores.textoSuave,
             marginTop: 2,
         },
-        seletorMes: {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: cores.superficie,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            gap: 6,
-        },
-        mesTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 11.5,
-            color: cores.texto,
-        },
         cardPrincipal: {
             backgroundColor: cores.superficie,
             borderWidth: 1,
@@ -1062,43 +998,8 @@ const criarEstilos = (cores: PaletaTema) =>
             fontFamily: "Inter_700Bold",
             fontSize: 14.5,
         },
-        containerAbas: {
-            flexDirection: "row",
-            backgroundColor: cores.abasFundo,
-            borderRadius: 12,
-            padding: 4,
-            marginBottom: 14,
-            gap: 4,
-        },
-        abaItem: {
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            paddingHorizontal: 10,
-            borderRadius: 8,
-            gap: 6,
-        },
         filtrosScroll: {
             marginBottom: 8,
-        },
-        abaItemAtiva: {
-            backgroundColor: cores.superficie,
-            elevation: 1,
-            shadowColor: cores.sombra,
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.08,
-            shadowRadius: 2,
-        },
-        abaTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12.5,
-            color: cores.textoSuave,
-        },
-        abaTextoAtivo: {
-            fontFamily: "Inter_700Bold",
-            color: cores.primaria,
         },
         filtrosLinha: {
             flexDirection: "row",

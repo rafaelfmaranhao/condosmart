@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { 
     View, 
     Text, 
@@ -33,9 +33,11 @@ import { ModalDetalhesFinanceiro } from "@/components/ModalDetalhesFinanceiro";
 import { ModalAdicionarSaldo } from "@/components/ModalAdicionarSaldo";
 import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
 import { BotaoTema } from "@/components/SeletorTema";
+import { AbasSegmentadas } from "@/components/AbasSegmentadas";
+import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
-import { NOMES_MESES, formatarDataIso, formatarMoeda } from "@/utils/formatadores";
+import { formatarDataIso, formatarMoeda } from "@/utils/formatadores";
 
 export function FinancasSindico() {
     const insets = useSafeAreaInsets();
@@ -46,7 +48,7 @@ export function FinancasSindico() {
     const { width } = useWindowDimensions();
     const ehDesktop = Platform.OS === "web" && width >= 768;
 
-    const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(() => {
+    const [periodoMes, setPeriodoMes] = useState<PeriodoMes | null>(() => {
         const hoje = new Date();
         return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
     });
@@ -72,71 +74,86 @@ export function FinancasSindico() {
         item: DespesaItem | CobrancaItem;
     } | null>(null);
 
-    const carregarDadosFinanceiros = useCallback(async (isRefresh = false) => {
+    const jaCarregouRef = useRef(false);
+    const condominioCarregadoRef = useRef<string | undefined>(undefined);
+    const requisicaoRef = useRef(0);
+
+    const carregarEstrutura = useCallback(async () => {
         if (!usuario?.condominioId) return;
-
-        if (isRefresh) {
-            setRefreshing(true);
-        } else {
-            setCarregando(true);
-        }
-
         try {
-            const paramsPeriodo = periodoMes ? { mes: periodoMes.mes, ano: periodoMes.ano } : undefined;
-            const [resumoRes, despesasRes, cobrancasRes, categoriasRes, estruturaRes] = await Promise.all([
-                getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
-                listarDespesas(usuario.condominioId, paramsPeriodo),
-                listarCobrancas(usuario.condominioId, paramsPeriodo),
+            const [categoriasRes, estruturaRes] = await Promise.all([
                 listarCategorias(),
-                obterEstruturaCondominio(usuario.condominioId)
+                obterEstruturaCondominio(usuario.condominioId),
             ]);
-
-            setResumo(resumoRes);
-            setDespesas(despesasRes || []);
-            setCobrancas(cobrancasRes || []);
             setCategorias(categoriasRes || []);
             setBlocos(estruturaRes || []);
         } catch (error) {
-            console.error("Erro ao buscar dados financeiros:", error);
-        } finally {
-            setCarregando(false);
-            setRefreshing(false);
+            console.error("Erro ao buscar categorias e estrutura:", error);
         }
-    }, [usuario?.condominioId, periodoMes]);
+    }, [usuario?.condominioId]);
+
+    const carregarDadosFinanceiros = useCallback(
+        async (isRefresh = false, silencioso = false) => {
+            if (!usuario?.condominioId) return;
+
+            const reqId = ++requisicaoRef.current;
+
+            if (isRefresh) {
+                setRefreshing(true);
+            } else if (!silencioso && !jaCarregouRef.current) {
+                setCarregando(true);
+            }
+
+            try {
+                const paramsPeriodo = periodoMes
+                    ? { mes: periodoMes.mes, ano: periodoMes.ano }
+                    : undefined;
+                const [resumoRes, despesasRes, cobrancasRes] = await Promise.all([
+                    getResumoFinanceiro(usuario.condominioId, periodoMes?.mes, periodoMes?.ano),
+                    listarDespesas(usuario.condominioId, paramsPeriodo),
+                    listarCobrancas(usuario.condominioId, paramsPeriodo),
+                ]);
+
+                if (reqId !== requisicaoRef.current) return;
+
+                setResumo(resumoRes);
+                setDespesas(despesasRes || []);
+                setCobrancas(cobrancasRes || []);
+                jaCarregouRef.current = true;
+
+                if (isRefresh) {
+                    void carregarEstrutura();
+                }
+            } catch (error) {
+                console.error("Erro ao buscar dados financeiros:", error);
+            } finally {
+                if (reqId === requisicaoRef.current) {
+                    setCarregando(false);
+                    setRefreshing(false);
+                }
+            }
+        },
+        [usuario?.condominioId, periodoMes, carregarEstrutura],
+    );
 
     useEffect(() => {
-        carregarDadosFinanceiros();
-    }, [carregarDadosFinanceiros]);
+        if (!usuario?.condominioId) return;
 
-    function handleMesAnterior() {
-        setPeriodoMes((atual) => {
-            if (!atual) {
-                const hoje = new Date();
-                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-            }
-            if (atual.mes === 1) return { mes: 12, ano: atual.ano - 1 };
-            return { mes: atual.mes - 1, ano: atual.ano };
-        });
-    }
+        const mudouCondominio = condominioCarregadoRef.current !== usuario.condominioId;
+        if (mudouCondominio) {
+            condominioCarregadoRef.current = usuario.condominioId;
+            jaCarregouRef.current = false;
+            void carregarEstrutura();
+            void carregarDadosFinanceiros(false, false);
+            return;
+        }
 
-    function handleProximoMes() {
-        setPeriodoMes((atual) => {
-            if (!atual) {
-                const hoje = new Date();
-                return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-            }
-            if (atual.mes === 12) return { mes: 1, ano: atual.ano + 1 };
-            return { mes: atual.mes + 1, ano: atual.ano };
-        });
-    }
+        const timer = setTimeout(() => {
+            void carregarDadosFinanceiros(false, true);
+        }, 100);
 
-    function alternarPeriodoMes() {
-        setPeriodoMes((atual) => {
-            if (atual) return null;
-            const hoje = new Date();
-            return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
-        });
-    }
+        return () => clearTimeout(timer);
+    }, [usuario?.condominioId, carregarDadosFinanceiros, carregarEstrutura]);
 
     function confirmarPagamentoDespesa(item: DespesaItem) {
         setItemFinanceiroSelecionado({ tipo: "despesa", item });
@@ -210,39 +227,7 @@ export function FinancasSindico() {
                         <Text style={styles.subtitulo}>Gestão financeira e fluxo de caixa</Text>
                     </View>
                     <View style={styles.headerDireita}>
-                        <View style={styles.seletorMes}>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel="Mês anterior"
-                                onPress={handleMesAnterior}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="chevron-back" size={18} color={cores.texto} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                    periodoMes
-                                        ? "Exibir todo o período"
-                                        : "Filtrar pelo mês atual"
-                                }
-                                onPress={alternarPeriodoMes}
-                            >
-                                <Text style={styles.mesTexto}>
-                                    {periodoMes
-                                        ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
-                                        : "Todos"}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                accessibilityLabel="Próximo mês"
-                                onPress={handleProximoMes}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="chevron-forward" size={18} color={cores.texto} />
-                            </TouchableOpacity>
-                        </View>
+                        <SeletorPeriodo periodo={periodoMes} onChange={setPeriodoMes} />
                         {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
@@ -372,37 +357,23 @@ export function FinancasSindico() {
                 </View>
 
                 {/* Seletor de Abas */}
-                <View style={styles.containerAbas}>
-                    <TouchableOpacity 
-                        style={[styles.abaItem, abaAtiva === "despesas" && styles.abaItemAtiva]}
-                        onPress={() => setAbaAtiva("despesas")}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons 
-                            name="arrow-down-circle-outline" 
-                            size={16} 
-                            color={abaAtiva === "despesas" ? cores.primaria : cores.textoSuave} 
-                        />
-                        <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
-                            Contas a Pagar ({despesas.length})
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity 
-                        style={[styles.abaItem, abaAtiva === "cobrancas" && styles.abaItemAtiva]}
-                        onPress={() => setAbaAtiva("cobrancas")}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons 
-                            name="people-outline" 
-                            size={16} 
-                            color={abaAtiva === "cobrancas" ? cores.primaria : cores.textoSuave} 
-                        />
-                        <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
-                            Contas a Receber ({cobrancas.length})
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                <AbasSegmentadas
+                    abas={[
+                        {
+                            id: "despesas",
+                            titulo: `Contas a Pagar (${despesas.length})`,
+                            icone: "arrow-down-circle-outline",
+                        },
+                        {
+                            id: "cobrancas",
+                            titulo: `Contas a Receber (${cobrancas.length})`,
+                            icone: "people-outline",
+                        },
+                    ]}
+                    ativa={abaAtiva}
+                    aoSelecionar={setAbaAtiva}
+                    style={{ marginBottom: 12 }}
+                />
 
                 {/* Chips de Filtro */}
                 <View style={styles.filtrosLinha}>
@@ -654,22 +625,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             color: cores.textoSuave,
             marginTop: 2,
         },
-        seletorMes: {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: cores.superficie,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            gap: 6,
-        },
-        mesTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 11.5,
-            color: cores.texto,
-        },
         cardSaldo: {
             backgroundColor: cores.superficie,
             borderWidth: 1,
@@ -872,39 +827,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             fontFamily: "Inter_700Bold",
             fontSize: 12,
             color: cores.sucesso,
-        },
-        containerAbas: {
-            flexDirection: "row",
-            backgroundColor: cores.abasFundo,
-            borderRadius: 12,
-            padding: 4,
-            marginBottom: 12,
-        },
-        abaItem: {
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            borderRadius: 8,
-            gap: 6,
-        },
-        abaItemAtiva: {
-            backgroundColor: cores.superficie,
-            elevation: 1,
-            shadowColor: cores.sombra,
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.08,
-            shadowRadius: 2,
-        },
-        abaTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12.5,
-            color: cores.textoSuave,
-        },
-        abaTextoAtivo: {
-            fontFamily: "Inter_700Bold",
-            color: cores.primaria,
         },
         filtrosLinha: {
             flexDirection: "row",

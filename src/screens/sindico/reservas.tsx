@@ -26,6 +26,7 @@ import { obterEstruturaCondominio, BlocoItem } from "@/services/unidadeService";
 import { ModalNovoEspaco } from "@/components/ModalNovoEspaco";
 import { ModalNovaReserva } from "@/components/ModalNovaReserva";
 import { BotaoTema } from "@/components/SeletorTema";
+import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
@@ -183,39 +184,20 @@ export function ReservasScreen() {
                         </View>
                     ) : null}
 
-                    <View style={styles.abaContainer}>
-                        <TouchableOpacity
-                            style={[styles.abaItem, abaAtiva === "pendentes" && styles.abaItemAtiva]}
-                            onPress={() => setAbaAtiva("pendentes")}
-                        >
-                            <Text style={[styles.abaTexto, abaAtiva === "pendentes" && styles.abaTextoAtivo]}>
-                                Pendentes
-                            </Text>
-                            {reservasPendentes.length > 0 && (
-                                <View style={styles.badgeContador}>
-                                    <Text style={styles.badgeTexto}>{reservasPendentes.length}</Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.abaItem, abaAtiva === "espacos" && styles.abaItemAtiva]}
-                            onPress={() => setAbaAtiva("espacos")}
-                        >
-                            <Text style={[styles.abaTexto, abaAtiva === "espacos" && styles.abaTextoAtivo]}>
-                                Espaços ({espacos.length})
-                            </Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.abaItem, abaAtiva === "agenda" && styles.abaItemAtiva]}
-                            onPress={() => setAbaAtiva("agenda")}
-                        >
-                            <Text style={[styles.abaTexto, abaAtiva === "agenda" && styles.abaTextoAtivo]}>
-                                Agenda ({reservasAgenda.length})
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
+                    <AbasSegmentadas
+                        abas={[
+                            {
+                                id: "pendentes",
+                                titulo: "Pendentes",
+                                badge: reservasPendentes.length,
+                            },
+                            { id: "espacos", titulo: `Espaços (${espacos.length})` },
+                            { id: "agenda", titulo: `Agenda (${reservasAgenda.length})` },
+                        ]}
+                        ativa={abaAtiva}
+                        aoSelecionar={setAbaAtiva}
+                        style={{ marginBottom: 16 }}
+                    />
 
                     {carregando ? (
                         <View style={styles.loadingContainer}>
@@ -479,32 +461,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         },
         erroBannerTexto: { color: cores.erro, fontSize: 12.5, flex: 1 },
         loadingContainer: { paddingVertical: 50, alignItems: "center", justifyContent: "center" },
-        abaContainer: {
-            flexDirection: "row",
-            backgroundColor: ehEscuro ? cores.abasFundo : "#EAEAEA",
-            borderRadius: 12,
-            padding: 4,
-            marginBottom: 16,
-        },
-        abaItem: {
-            flex: 1,
-            flexDirection: "row",
-            paddingVertical: 8,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 8,
-        },
-        abaItemAtiva: { backgroundColor: cores.superficie },
-        abaTexto: { fontSize: 13, fontWeight: "600", color: ehEscuro ? cores.textoSuave : "#666666" },
-        abaTextoAtivo: { color: cores.primaria },
-        badgeContador: {
-            backgroundColor: ehEscuro ? "#DC2626" : "#E53935",
-            borderRadius: 10,
-            paddingHorizontal: 6,
-            paddingVertical: 1,
-            marginLeft: 6,
-        },
-        badgeTexto: { color: cores.branco, fontSize: 10, fontWeight: "700" },
         conteudo: { paddingBottom: 80 },
         cardPendente: {
             backgroundColor: cores.superficie,
