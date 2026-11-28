@@ -28,10 +28,10 @@ import {
     CategoriaItem
 } from "@/services/financeiroService";
 import { BlocoItem, obterEstruturaCondominio } from "@/services/unidadeService";
-import { ModalNovaDespesa } from "@/components/ModalNovaDespesa";
-import { ModalDetalhesFinanceiro } from "@/components/ModalDetalhesFinanceiro";
-import { ModalAdicionarSaldo } from "@/components/ModalAdicionarSaldo";
-import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
+import { ModalNovaDespesa } from "@/components/modals/ModalNovaDespesa";
+import { ModalDetalhesFinanceiro } from "@/components/modals/ModalDetalhesFinanceiro";
+import { ModalAdicionarSaldo } from "@/components/modals/ModalAdicionarSaldo";
+import { ModalNovaCobranca } from "@/components/modals/ModalNovaCobranca";
 import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";

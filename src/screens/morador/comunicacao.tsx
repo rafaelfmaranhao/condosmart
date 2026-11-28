@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { CardEnquetes } from "@/components/CardEnquetes";
-import { ModalNovaOcorrencia } from "@/components/ModalNovaOcorrencia";
+import { ModalNovaOcorrencia } from "@/components/modals/ModalNovaOcorrencia";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";

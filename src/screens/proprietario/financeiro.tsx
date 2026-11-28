@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { isAxiosError } from "axios";
-import { ModalBase, useModalFormStyles } from "@/components/ModalBase";
+import { ModalBase, useModalFormStyles } from "@/components/modals/ModalBase";
 import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";

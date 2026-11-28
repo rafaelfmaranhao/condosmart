@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvisosCard } from "@/components/CardAvisos";
 import { CardEnquetes } from "@/components/CardEnquetes";
-import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
+import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";

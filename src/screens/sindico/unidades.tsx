@@ -22,10 +22,10 @@ import {
     removerVinculoMorador
 } from "@/services/unidadeService";
 import { CategoriaItem, listarCategorias } from "@/services/financeiroService";
-import { ModalNovoBloco } from "@/components/ModalNovoBloco";
-import { ModalNovaUnidade } from "@/components/ModalNovaUnidade";
-import { ModalVincularMorador } from "@/components/ModalVincularMorador";
-import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
+import { ModalNovoBloco } from "@/components/modals/ModalNovoBloco";
+import { ModalNovaUnidade } from "@/components/modals/ModalNovaUnidade";
+import { ModalVincularMorador } from "@/components/modals/ModalVincularMorador";
+import { ModalNovaCobranca } from "@/components/modals/ModalNovaCobranca";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";

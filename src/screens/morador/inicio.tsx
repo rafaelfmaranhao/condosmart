@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
-import { ModalNovaReserva } from "@/components/ModalNovaReserva";
+import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";

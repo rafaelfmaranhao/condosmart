@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { Condominio } from "@/services/condominioService";
-import { ModalCondominio } from "@/components/ModalCondominio";
+import { ModalCondominio } from "@/components/modals/ModalCondominio";
 import { ContextoAtual } from "@/components/ContextoAtual";
 import { ListaCondominiosMenu } from "@/components/ListaCondominiosMenu";
 import { SeletorTemaMenu } from "@/components/SeletorTema";

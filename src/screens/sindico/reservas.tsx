@@ -23,8 +23,8 @@ import {
     cancelarReserva,
 } from "@/services/reservaService";
 import { obterEstruturaCondominio, BlocoItem } from "@/services/unidadeService";
-import { ModalNovoEspaco } from "@/components/ModalNovoEspaco";
-import { ModalNovaReserva } from "@/components/ModalNovaReserva";
+import { ModalNovoEspaco } from "@/components/modals/ModalNovoEspaco";
+import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
 import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";

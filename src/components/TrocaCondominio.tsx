@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "./modals/ModalBase";
 import { getPerfil, VinculoUsuario } from "@/services/authService";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { candidatoUnico, destinoContexto, nomePapel, vinculosDoPerfil } from "@/utils/contextoAtivo";
