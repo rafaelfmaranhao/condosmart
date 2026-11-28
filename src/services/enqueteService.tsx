@@ -30,13 +30,8 @@ export interface CriarEnquetePayload {
 
 
 export async function listarEnquetes(condominioId: string): Promise<EnqueteItem[]> {
-    try {
-        const response = await api.get<EnqueteItem[]>(`/comunicacao/enquetes/listar/${condominioId}`);
-        return response.data;
-    } catch {
-        const fallback = await api.get<EnqueteItem[]>(`/enquetes/listar/${condominioId}`);
-        return fallback.data;
-    }
+    const response = await api.get<EnqueteItem[]>(`/comunicacao/enquetes/listar/${condominioId}`);
+    return response.data;
 }
 
 
@@ -45,13 +40,8 @@ export async function criarEnquete(dados: CriarEnquetePayload): Promise<any> {
         const response = await api.post("/comunicacao/enquetes/cadastrar", dados);
         return response.data;
     } catch (err: any) {
-        try {
-            const fallback = await api.post("/enquetes/cadastrar", dados);
-            return fallback.data;
-        } catch (fallbackErr: any) {
-            const msg = fallbackErr?.response?.data?.erro || err?.response?.data?.erro || "Erro ao criar enquete.";
-            throw new Error(msg);
-        }
+        const msg = err?.response?.data?.erro || "Erro ao criar enquete.";
+        throw new Error(msg);
     }
 }
 
@@ -64,16 +54,8 @@ export async function votarEnquete(enqueteId: string, opcaoId: string): Promise<
         });
         return response.data;
     } catch (err: any) {
-        try {
-            const fallback = await api.post("/enquetes/votar", {
-                enquete_id: enqueteId,
-                opcao_id: opcaoId
-            });
-            return fallback.data;
-        } catch (fallbackErr: any) {
-            const msg = "Erro ao registrar voto.";
-            throw new Error(msg);
-        }
+        const msg = err?.response?.data?.erro || "Erro ao registrar voto.";
+        throw new Error(msg);
     }
 }
 
@@ -82,12 +64,7 @@ export async function deletarEnquete(enqueteId: string): Promise<any> {
         const response = await api.delete(`/comunicacao/enquetes/deletar/${enqueteId}`);
         return response.data;
     } catch (err: any) {
-        try {
-            const fallback = await api.delete(`/enquetes/deletar/${enqueteId}`);
-            return fallback.data;
-        } catch (fallbackErr: any) {
-            const msg = fallbackErr?.response?.data?.erro || err?.response?.data?.erro || "Erro ao excluir enquete.";
-            throw new Error(msg);
-        }
+        const msg = err?.response?.data?.erro || "Erro ao excluir enquete.";
+        throw new Error(msg);
     }
 }

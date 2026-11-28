@@ -27,16 +27,12 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
     const [deletandoId, setDeletandoId] = useState<string | null>(null);
 
     async function handleVotar(enqueteId: string, opcaoId: string) {
+        if (votandoOpcaoId !== null) return;
         try {
             setVotandoOpcaoId(opcaoId);
             await onVotar(enqueteId, opcaoId);
         } catch (error: any) {
-            const msg = error.message || "Erro ao registrar voto.";
-            if (Platform.OS === "web") {
-                window.alert(msg);
-            } else {
-                Alert.alert("Erro", msg);
-            }
+            console.error("Erro ao registrar voto:", error);
         } finally {
             setVotandoOpcaoId(null);
         }
@@ -193,7 +189,7 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                                         emProcessoDeVoto && styles.opcaoBotaoVotando
                                                     ]}
                                                     onPress={() => handleVotar(enquete.id, opcao.id)}
-                                                    disabled={emProcessoDeVoto}
+                                                    disabled={votandoOpcaoId !== null}
                                                     activeOpacity={0.7}
                                                 >
                                                     <View style={styles.opcaoRadio}>
