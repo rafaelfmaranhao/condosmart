@@ -28,20 +28,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getDashboardData, type DashboardData } from "@/services/dashboardsindico";
 import { listarAviso, deletarAviso, type Aviso } from "@/services/avisoService";
 import { getResumoFinanceiro, type ResumoFinanceiro } from "@/services/financeiroService";
-
-function formatarMoeda(valor?: number | null) {
-    return (valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataHoje() {
-    const data = new Date().toLocaleDateString("pt-BR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    });
-    const limpa = data.replace("-feira", "");
-    return limpa.charAt(0).toUpperCase() + limpa.slice(1);
-}
+import { formatarDataHoje, formatarMoeda } from "@/utils/formatadores";
 
 function corInadimplencia(taxa: number, cores: PaletaTema, ehEscuro: boolean) {
     if (taxa <= 0) return { texto: cores.sucesso, fundo: cores.sucessoFundo };

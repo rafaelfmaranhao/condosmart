@@ -23,21 +23,11 @@ import {
     type PainelProprietario,
     type UnidadeProprietario,
 } from "@/services/proprietarioService";
-
-function normalizar(texto: string) {
-    return texto
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("pt-BR");
-}
+import { formatarMoeda, normalizarTexto } from "@/utils/formatadores";
 
 function rotuloBloco(nome: string) {
     const limpo = nome.trim();
     return limpo.toLowerCase().startsWith("bloco") ? limpo : `Bloco ${limpo}`;
-}
-
-function formatarMoeda(valor?: number | null) {
-    return (valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 export default function UnidadesProprietario() {
@@ -130,13 +120,13 @@ export default function UnidadesProprietario() {
     }, [todasUnidades, blocosDisponiveis.length]);
 
     const blocosFiltrados = useMemo(() => {
-        const termo = normalizar(busca.trim());
+        const termo = normalizarTexto(busca);
         return blocosDisponiveis
             .filter((b) => blocoFiltro === null || b.nome === blocoFiltro)
             .map((b) => ({
                 nome: b.nome,
                 unidades: b.unidades.filter(
-                    (u) => !termo || normalizar(`${u.bloco} ${u.numero}`).includes(termo),
+                    (u) => !termo || normalizarTexto(`${u.bloco} ${u.numero}`).includes(termo),
                 ),
             }))
             .filter((b) => b.unidades.length > 0);

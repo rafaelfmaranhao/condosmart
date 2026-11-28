@@ -35,11 +35,14 @@ import {
     type PainelProprietario,
     type SituacaoCobranca,
 } from "@/services/proprietarioService";
-
-const NOMES_MESES = [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
-];
+import {
+    NOMES_MESES,
+    dataBrParaIso,
+    formatarDataBrInput,
+    formatarDataIso,
+    formatarMoeda,
+    hojeBr,
+} from "@/utils/formatadores";
 
 const FORMAS_PAGAMENTO = {
     pix: "Pix",
@@ -53,37 +56,6 @@ type FiltroStatusParticular = "todos" | "abertas" | "atrasada" | "paga" | "cance
 type AcaoParticular =
     | { tipo: "nova"; opcoes: OpcoesLancamento }
     | { tipo: "baixa" | "cancelamento"; item: Particular };
-
-function formatarMoeda(valor?: number | null) {
-    return (valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "Não registrado";
-    const partes = dataIso.split("T")[0].split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
-}
-
-function formatarDataBrInput(texto: string) {
-    const digitos = texto.replace(/\D/g, "").slice(0, 8);
-    if (digitos.length <= 2) return digitos;
-    if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
-    return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
-}
-
-function hojeBr() {
-    const agora = new Date();
-    const d = String(agora.getDate()).padStart(2, "0");
-    const m = String(agora.getMonth() + 1).padStart(2, "0");
-    return `${d}/${m}/${agora.getFullYear()}`;
-}
-
-function paraISO(valor: string) {
-    return valor.trim().split("/").reverse().join("-");
-}
 
 function mensagemErro(e: unknown) {
     return isAxiosError(e) && typeof e.response?.data?.erro === "string"
@@ -165,12 +137,12 @@ function ModalFormularioParticular({
                     vinculo_responsavel_id: escolha,
                     descricao,
                     valor: valor.trim().replace(",", "."),
-                    data_vencimento: paraISO(dia),
+                    data_vencimento: dataBrParaIso(dia),
                     referencia,
                     observacao,
                 });
             } else if (acao.tipo === "baixa") {
-                await confirmarRecebimento(acao.item.id, paraISO(dia), escolha);
+                await confirmarRecebimento(acao.item.id, dataBrParaIso(dia), escolha);
             } else if (acao.tipo === "cancelamento") {
                 await cancelarParticular(acao.item.id, descricao);
             }
@@ -1703,7 +1675,7 @@ export default function FinanceiroProprietario() {
                         <View style={styles.modalLinha}>
                             <Text style={styles.modalRotulo}>Pagamento registrado</Text>
                             <Text style={styles.modalDado}>
-                                {formatarDataIso(cobrancaCondoSelecionada.data_pagamento)}
+                                {formatarDataIso(cobrancaCondoSelecionada.data_pagamento, "Não registrado")}
                             </Text>
                         </View>
 

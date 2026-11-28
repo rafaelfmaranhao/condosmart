@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { DespesaItem, CobrancaItem } from "@/services/financeiroService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
+import { formatarDataIso, formatarMoeda } from "@/utils/formatadores";
 
 interface ModalDetalhesFinanceiroProps {
     visivel: boolean;
@@ -18,20 +19,6 @@ interface ModalDetalhesFinanceiroProps {
     item: DespesaItem | CobrancaItem | null;
     onFechar: () => void;
     onConfirmarPagamento?: (id: string) => Promise<void> | void;
-}
-
-function formatarMoeda(valor?: number | null) {
-    const num = valor ?? 0;
-    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "Não informada";
-    const partes = dataIso.split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
 }
 
 export function ModalDetalhesFinanceiro({
@@ -134,7 +121,7 @@ export function ModalDetalhesFinanceiro({
                     <View style={styles.infoTabela}>
                         <View style={styles.infoLinha}>
                             <Text style={styles.infoChave}>Vencimento:</Text>
-                            <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento)}</Text>
+                            <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento, "Não informada")}</Text>
                         </View>
 
                         {isPago && (

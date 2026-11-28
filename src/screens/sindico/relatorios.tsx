@@ -29,28 +29,15 @@ import {
     FiltroPeriodoRelatorio,
     UnidadeInadimplenteItem
 } from "@/services/financeiroService";
+import {
+    formatarDataIso,
+    formatarMoeda,
+    normalizarTexto
+} from "@/utils/formatadores";
 
 type TipoAba = "fluxo" | "categorias" | "inadimplencia";
 type PresetPeriodo = "tudo" | "mes_atual" | "30_dias" | "90_dias" | "ano_atual" | "personalizado";
 type OrdemInadimplencia = "valor" | "atraso" | "unidade";
-
-function normalizarBusca(texto: string) {
-    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
-}
-
-function formatarMoeda(valor?: number | null) {
-    const num = valor ?? 0;
-    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "-";
-    const partes = dataIso.split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
-}
 
 function calcularDatasPreset(preset: PresetPeriodo): FiltroPeriodoRelatorio {
     const hoje = new Date();
@@ -200,10 +187,10 @@ export function RelatoriosFinanceirosScreen() {
             .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), [relInadimplencia]);
     const blocoAtivo = blocoSelecionado !== null && blocosDisponiveis.includes(blocoSelecionado) ? blocoSelecionado : null;
     const unidadesFiltradas = useMemo(() => {
-        const busca = normalizarBusca(buscaUnidade);
+        const busca = normalizarTexto(buscaUnidade);
         return (relInadimplencia?.unidades ?? [])
             .filter(unidade => (blocoAtivo === null || unidade.bloco === blocoAtivo) &&
-                normalizarBusca(`${unidade.unidade} ${unidade.morador} ${unidade.bloco}`).includes(busca))
+                normalizarTexto(`${unidade.unidade} ${unidade.morador} ${unidade.bloco}`).includes(busca))
             .sort((a, b) => {
                 const desempate = a.bloco.localeCompare(b.bloco, "pt-BR", { numeric: true }) ||
                     a.unidade.localeCompare(b.unidade, "pt-BR", { numeric: true }) || a.unidade_id.localeCompare(b.unidade_id);

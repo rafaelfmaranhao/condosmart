@@ -31,11 +31,11 @@ import {
     listarParticulares,
     Particular
 } from "@/services/cobrancaParticularService";
-
-const NOMES_MESES = [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
-];
+import {
+    NOMES_MESES,
+    formatarDataIso,
+    formatarMoeda
+} from "@/utils/formatadores";
 
 const FORMAS_PAGAMENTO: Record<string, string> = {
     pix: "Pix",
@@ -183,20 +183,6 @@ export function FinancasMorador() {
             const hoje = new Date();
             return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() };
         });
-    }
-
-    function formatarMoeda(valor?: number | null) {
-        const num = valor ?? 0;
-        return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    }
-
-    function formatarDataIso(dataIso?: string | null) {
-        if (!dataIso) return "";
-        const partes = dataIso.split("-");
-        if (partes.length === 3) {
-            return `${partes[2]}/${partes[1]}/${partes[0]}`;
-        }
-        return dataIso;
     }
 
     function obterIconeCategoria(categoriaNome: string): keyof typeof Ionicons.glyphMap {

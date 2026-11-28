@@ -29,29 +29,7 @@ import {
     type PainelProprietario,
     type SituacaoCobranca,
 } from "@/services/proprietarioService";
-
-function formatarMoeda(valor?: number | null) {
-    return (valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "Não registrado";
-    const partes = dataIso.split("T")[0].split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
-}
-
-function formatarDataHoje() {
-    const data = new Date().toLocaleDateString("pt-BR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    });
-    const limpa = data.replace("-feira", "");
-    return limpa.charAt(0).toUpperCase() + limpa.slice(1);
-}
+import { formatarDataHoje, formatarDataIso, formatarMoeda } from "@/utils/formatadores";
 
 function statusCobrancaVisual(status: SituacaoCobranca, cores: PaletaTema, ehEscuro: boolean) {
     if (status === "pago") {
@@ -552,7 +530,7 @@ export default function InicioProprietario() {
                         <View style={styles.modalLinha}>
                             <Text style={styles.modalRotulo}>Pagamento registrado</Text>
                             <Text style={styles.modalDado}>
-                                {formatarDataIso(cobrancaSelecionada.data_pagamento)}
+                                {formatarDataIso(cobrancaSelecionada.data_pagamento, "Não registrado")}
                             </Text>
                         </View>
 
