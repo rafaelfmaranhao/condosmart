@@ -1401,7 +1401,7 @@ export default function FinanceiroProprietario() {
                                                             style={styles.itemSubtitulo}
                                                             numberOfLines={1}
                                                         >
-                                                            Bloco {item.bloco} · Unid.{" "}
+                                                            {item.bloco} · Unid.{" "}
                                                             {item.unidade} • Vence{" "}
                                                             {formatarDataIso(item.data_vencimento)}
                                                         </Text>
@@ -1651,7 +1651,7 @@ export default function FinanceiroProprietario() {
                 titulo="Detalhes da Cobrança"
                 subtitulo={
                     cobrancaCondoSelecionada
-                        ? `Bloco ${cobrancaCondoSelecionada.bloco} · Unidade ${cobrancaCondoSelecionada.unidade}`
+                        ? `${cobrancaCondoSelecionada.bloco} · Unidade ${cobrancaCondoSelecionada.unidade}`
                         : undefined
                 }
                 icone="receipt-outline"

@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
@@ -46,6 +47,8 @@ export function ModalAssistenteIA({
   const { usuario } = useAuth();
   const { cores, ehEscuro } = useTema();
   const styles = useEstilos(criarEstilos);
+  const { width } = useWindowDimensions();
+  const ehDesktop = Platform.OS === "web" && width >= 768;
   const [mensagem, setMensagens] = useState<MensagemChat[]>([
     MENSAGEM_BOAS_VINDAS,
   ]);
@@ -126,10 +129,10 @@ export function ModalAssistenteIA({
       onRequestClose={onFechar}
     >
       <KeyboardAvoidingView
-        style={styles.overlay}
+        style={[styles.overlay, ehDesktop && styles.overlayWeb]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.container}>
+        <View style={[styles.container, ehDesktop && styles.containerWeb]}>
           {/* Cabeçalho */}
           <View style={styles.header}>
             <View style={styles.headerEsquerda}>
@@ -276,12 +279,31 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
       backgroundColor: ehEscuro ? cores.overlay : "rgba(15, 23, 42, 0.45)",
       justifyContent: "flex-end",
     },
+    overlayWeb: {
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
+    },
     container: {
       height: "82%",
       backgroundColor: ehEscuro ? cores.fundo : "#F8FAFC",
       borderTopLeftRadius: 22,
       borderTopRightRadius: 22,
       overflow: "hidden",
+    },
+    containerWeb: {
+      width: "100%",
+      maxWidth: 480,
+      height: "78%",
+      maxHeight: 680,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+      shadowColor: cores.sombra,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: ehEscuro ? 0.4 : 0.16,
+      shadowRadius: 20,
+      elevation: 8,
     },
     header: {
       flexDirection: "row",
