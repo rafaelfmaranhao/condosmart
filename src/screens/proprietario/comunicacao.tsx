@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { View, Text, TextInput, ActivityIndicator } from "react-native";
+import { useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
 import {
@@ -16,11 +17,13 @@ import {
     AbasSegmentadas,
     ChipFiltro,
     Vazio,
-    p,
+    useEstilosProprietario,
 } from "@/components/proprietario/ElementosProprietario";
 
 export default function ComunicacaoProprietario() {
     const { usuario } = useAuth();
+    const p = useEstilosProprietario();
+    const { cores } = useTema();
 
     const condominio = usuario!.condominioId;
 
@@ -93,7 +96,7 @@ export default function ComunicacaoProprietario() {
             <TextInput
                 accessibilityLabel="Buscar publicação"
                 placeholder={aba === "avisos" ? "Buscar nos avisos" : "Buscar nas enquetes"}
-                placeholderTextColor="#8D8B84"
+                placeholderTextColor={cores.textoSuave}
                 style={p.input}
                 value={busca}
                 onChangeText={setBusca}
@@ -120,7 +123,7 @@ export default function ComunicacaoProprietario() {
 
             {atual.carregando ? (
                 <View style={p.carregando}>
-                    <ActivityIndicator color="#227dc3" size="small" />
+                    <ActivityIndicator color={cores.primaria} size="small" />
                     <Text style={p.carregandoTexto}>Carregando publicações…</Text>
                 </View>
             ) : (

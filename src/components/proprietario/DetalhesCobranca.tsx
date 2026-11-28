@@ -1,12 +1,14 @@
 import { View, Text } from "react-native";
 import { ModalBase } from "@/components/ModalBase";
 import type { CobrancaProprietario } from "@/services/proprietarioService";
-import { dataCurta, moeda, p, Situacao } from "./ElementosProprietario";
+import { dataCurta, moeda, Situacao, useEstilosProprietario } from "./ElementosProprietario";
 
 export function DetalhesCobranca({item,onFechar,}: {
     item: CobrancaProprietario | null;
     onFechar: () => void;
 }) {
+    const p = useEstilosProprietario();
+
     return (
         <ModalBase
             visivel={item !== null}

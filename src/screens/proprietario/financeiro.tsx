@@ -9,6 +9,8 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { PainelCobrancasParticulares } from "@/components/proprietario/PainelCobrancasParticulares";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
@@ -27,7 +29,7 @@ import {
     PaginaProprietario,
     Vazio,
     moeda,
-    p,
+    useEstilosProprietario,
 } from "@/components/proprietario/ElementosProprietario";
 import { DetalhesCobranca } from "@/components/proprietario/DetalhesCobranca";
 
@@ -42,6 +44,9 @@ export default function FinanceiroProprietario() {
     const { aba } = useLocalSearchParams<{ aba?: string }>();
     const router = useRouter();
     const { usuario } = useAuth();
+    const p = useEstilosProprietario();
+    const s = useEstilos(criarEstilos);
+    const { cores, ehEscuro } = useTema();
 
     const [abaAtiva, setAbaAtiva] = useState<AbaFinanceiro>(
         aba === "condominio" ? "condominio" : "particulares",
@@ -161,7 +166,7 @@ export default function FinanceiroProprietario() {
                         onPress={mesAnterior}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
-                        <Ionicons name="chevron-back" size={17} color="#2B2B29" />
+                        <Ionicons name="chevron-back" size={17} color={cores.texto} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -186,7 +191,7 @@ export default function FinanceiroProprietario() {
                         onPress={proximoMes}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
-                        <Ionicons name="chevron-forward" size={17} color="#2B2B29" />
+                        <Ionicons name="chevron-forward" size={17} color={cores.texto} />
                     </TouchableOpacity>
                 </View>
             }
@@ -227,7 +232,7 @@ export default function FinanceiroProprietario() {
                 <View style={s.conteudoCondominio}>
                     {consultaCondominio.carregando ? (
                         <View style={p.carregando}>
-                            <ActivityIndicator color="#227dc3" size="small" />
+                            <ActivityIndicator color={cores.primaria} size="small" />
                             <Text style={p.carregandoTexto}>Consultando cobranças…</Text>
                         </View>
                     ) : (
@@ -239,15 +244,15 @@ export default function FinanceiroProprietario() {
                                     esquerda={{
                                         rotulo: "A Vencer",
                                         valor: moeda(dadosCondominio.resumo.pendente.valor),
-                                        cor: "#A97A2A",
-                                        fundoIcone: "#FFF6DF",
+                                        cor: cores.aviso,
+                                        fundoIcone: ehEscuro ? cores.avisoFundo : "#FFF6DF",
                                         icone: "time-outline",
                                     }}
                                     direita={{
                                         rotulo: "Em Atraso",
                                         valor: moeda(dadosCondominio.resumo.atrasado.valor),
-                                        cor: "#B44D4D",
-                                        fundoIcone: "#FCE8E8",
+                                        cor: cores.erro,
+                                        fundoIcone: cores.erroFundo,
                                         icone: "alert",
                                     }}
                                 />
@@ -258,7 +263,7 @@ export default function FinanceiroProprietario() {
                                             rotulo: "Pagas",
                                             valor: moeda(dadosCondominio.resumo.pago.valor),
                                             subtitulo: `${dadosCondominio.resumo.pago.quantidade} quitada(s)`,
-                                            cor: "#2E7D32",
+                                            cor: cores.sucesso,
                                         },
                                         {
                                             rotulo: "Lançamentos",
@@ -266,7 +271,7 @@ export default function FinanceiroProprietario() {
                                             subtitulo: periodoMes
                                                 ? `${NOMES_MESES[periodoMes.mes - 1]}/${periodoMes.ano}`
                                                 : "todo o histórico",
-                                            cor: "#227dc3",
+                                            cor: cores.primaria,
                                         },
                                     ]}
                                 />
@@ -404,24 +409,25 @@ export default function FinanceiroProprietario() {
     );
 }
 
-const s = StyleSheet.create({
-    seletorMes: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 10,
-        paddingVertical: 7,
-        gap: 6,
-    },
+const criarEstilos = (cores: PaletaTema) =>
+    StyleSheet.create({
+        seletorMes: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 7,
+            gap: 6,
+        },
 
-    mesTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#2B2B29",
-    },
+        mesTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.texto,
+        },
 
-    conteudoCondominio: { gap: 14 },
-});
+        conteudoCondominio: { gap: 14 },
+    });

@@ -9,11 +9,16 @@ import {
     RefreshControl,
     Modal,
     Alert,
+    Platform,
+    useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { useAuth } from "../auth/AuthContext";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import {
     getResumoFinanceiro,
     listarDespesas,
@@ -74,6 +79,10 @@ function normalizarStatusParticular(status: Particular["status"]): StatusNormali
 
 export function FinancasMorador() {
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
     const { usuario } = useAuth();
 
     const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(null);
@@ -282,7 +291,7 @@ export function FinancasMorador() {
     if (carregando && !refreshing) {
         return (
             <View style={[styles.container, styles.loadingCenter]}>
-                <ActivityIndicator size="large" color="#227dc3" />
+                <ActivityIndicator size="large" color={cores.primaria} />
                 <Text style={styles.loadingTexto}>Carregando suas finanças...</Text>
             </View>
         );
@@ -300,49 +309,52 @@ export function FinancasMorador() {
                         onRefresh={() => {
                             void carregarDadosFinanceiros(true);
                         }}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
                
                 <View style={styles.header}>
-                    <View>
+                    <View style={styles.headerTexto}>
                         <Text style={styles.titulo}>Minhas Finanças</Text>
                         <Text style={styles.subtitulo}>Taxas da unidade, particulares e transparência</Text>
                     </View>
-                    <View style={styles.seletorMes}>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel="Mês anterior"
-                            onPress={handleMesAnterior}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                            <Ionicons name="chevron-back" size={18} color="#2B2B29" />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel={
-                                periodoMes
-                                    ? "Exibir todo o período"
-                                    : "Filtrar pelo mês atual"
-                            }
-                            onPress={alternarPeriodoMes}
-                        >
-                            <Text style={styles.mesTexto}>
-                                {periodoMes
-                                    ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
-                                    : "Todos"}
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel="Próximo mês"
-                            onPress={handleProximoMes}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                            <Ionicons name="chevron-forward" size={18} color="#2B2B29" />
-                        </TouchableOpacity>
+                    <View style={styles.headerAcoes}>
+                        <View style={styles.seletorMes}>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Mês anterior"
+                                onPress={handleMesAnterior}
+                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            >
+                                <Ionicons name="chevron-back" size={18} color={cores.texto} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                    periodoMes
+                                        ? "Exibir todo o período"
+                                        : "Filtrar pelo mês atual"
+                                }
+                                onPress={alternarPeriodoMes}
+                            >
+                                <Text style={styles.mesTexto}>
+                                    {periodoMes
+                                        ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
+                                        : "Todos"}
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Próximo mês"
+                                onPress={handleProximoMes}
+                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            >
+                                <Ionicons name="chevron-forward" size={18} color={cores.texto} />
+                            </TouchableOpacity>
+                        </View>
+                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 
@@ -355,7 +367,7 @@ export function FinancasMorador() {
                         <Ionicons
                             name="receipt-outline"
                             size={16}
-                            color={abaAtiva === "minhas_taxas" ? "#227dc3" : "#8D8B84"}
+                            color={abaAtiva === "minhas_taxas" ? cores.primaria : cores.textoSuave}
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "minhas_taxas" && styles.abaTextoAtivo]}>
                             Minhas Cobranças ({cobrancasUnificadasPeriodo.length})
@@ -370,7 +382,7 @@ export function FinancasMorador() {
                         <Ionicons
                             name="shield-checkmark-outline"
                             size={16}
-                            color={abaAtiva === "prestacao_contas" ? "#227dc3" : "#8D8B84"}
+                            color={abaAtiva === "prestacao_contas" ? cores.primaria : cores.textoSuave}
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "prestacao_contas" && styles.abaTextoAtivo]}>
                             Prestação de Contas
@@ -390,10 +402,10 @@ export function FinancasMorador() {
                                         styles.badgeSituacao,
                                         {
                                             backgroundColor: possuiAtraso
-                                                ? "#FCE8E8"
+                                                ? cores.erroFundo
                                                 : totalEmAberto > 0
-                                                ? "#F5EEDE"
-                                                : "#E8F5E9"
+                                                ? cores.avisoFundo
+                                                : cores.sucessoFundo
                                         }
                                     ]}
                                 >
@@ -402,10 +414,10 @@ export function FinancasMorador() {
                                             styles.badgeSituacaoTexto,
                                             {
                                                 color: possuiAtraso
-                                                    ? "#B44D4D"
+                                                    ? cores.erro
                                                     : totalEmAberto > 0
-                                                    ? "#A97A2A"
-                                                    : "#2E7D32"
+                                                    ? cores.aviso
+                                                    : cores.sucesso
                                             }
                                         ]}
                                     >
@@ -421,7 +433,7 @@ export function FinancasMorador() {
                             <Text
                                 style={[
                                     styles.cardPrincipalValor,
-                                    { color: possuiAtraso ? "#B44D4D" : "#227dc3" }
+                                    { color: possuiAtraso ? cores.erro : cores.primaria }
                                 ]}
                             >
                                 {formatarMoeda(totalEmAberto)}
@@ -432,14 +444,14 @@ export function FinancasMorador() {
                             <View style={styles.resumoLinha}>
                                 <View style={styles.resumoColuna}>
                                     <View style={styles.iconeRotulo}>
-                                        <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
-                                            <Ionicons name="checkmark" size={12} color="#2E7D32" />
+                                        <View style={[styles.miniBadgeIcon, { backgroundColor: cores.sucessoFundo }]}>
+                                            <Ionicons name="checkmark" size={12} color={cores.sucesso} />
                                         </View>
                                         <Text style={styles.resumoRotulo}>
                                             {periodoMes ? "Pago no Mês" : "Total Pago"}
                                         </Text>
                                     </View>
-                                    <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>
+                                    <Text style={[styles.resumoValor, { color: cores.sucesso }]}>
                                         {formatarMoeda(totalPago)}
                                     </Text>
                                 </View>
@@ -448,12 +460,12 @@ export function FinancasMorador() {
 
                                 <View style={styles.resumoColuna}>
                                     <View style={styles.iconeRotulo}>
-                                        <View style={[styles.miniBadgeIcon, { backgroundColor: "#EBF3FA" }]}>
-                                            <Ionicons name="document-text-outline" size={12} color="#227dc3" />
+                                        <View style={[styles.miniBadgeIcon, { backgroundColor: cores.primariaFundo }]}>
+                                            <Ionicons name="document-text-outline" size={12} color={cores.primaria} />
                                         </View>
                                         <Text style={styles.resumoRotulo}>Lançamentos</Text>
                                     </View>
-                                    <Text style={[styles.resumoValor, { color: "#2B2B29" }]}>
+                                    <Text style={[styles.resumoValor, { color: cores.texto }]}>
                                         {cobrancasPorCategoria.length} {cobrancasPorCategoria.length === 1 ? "cobrança" : "cobranças"}
                                     </Text>
                                 </View>
@@ -522,7 +534,7 @@ export function FinancasMorador() {
 
                             {cobrancasFiltradas.length === 0 ? (
                                 <View style={styles.estadoVazio}>
-                                    <Ionicons name="checkmark-circle-outline" size={38} color="#CADCEC" />
+                                    <Ionicons name="checkmark-circle-outline" size={38} color={cores.borda} />
                                     <Text style={styles.estadoVazioTitulo}>Nenhuma cobrança encontrada</Text>
                                     <Text style={styles.estadoVazioSub}>
                                         Não há cobranças registradas para este filtro no período selecionado.
@@ -535,21 +547,21 @@ export function FinancasMorador() {
                                     const isCancelado = item.statusNormalizado === "cancelado";
                                     const isProprietario = item.origem === "proprietario";
 
-                                    let badgeBg = "#E8F5E9";
-                                    let badgeColor = "#2E7D32";
+                                    let badgeBg = cores.sucessoFundo;
+                                    let badgeColor = cores.sucesso;
                                     let statusNome = "Pago";
 
                                     if (isCancelado) {
-                                        badgeBg = "#EEF2F6";
-                                        badgeColor = "#62788C";
+                                        badgeBg = cores.neutroBadgeFundo;
+                                        badgeColor = cores.neutroBadge;
                                         statusNome = "Cancelada";
                                     } else if (isAtrasado) {
-                                        badgeBg = "#FCE8E8";
-                                        badgeColor = "#B44D4D";
+                                        badgeBg = cores.erroFundo;
+                                        badgeColor = cores.erro;
                                         statusNome = "Atrasado";
                                     } else if (!isPago) {
-                                        badgeBg = "#F5EEDE";
-                                        badgeColor = "#A97A2A";
+                                        badgeBg = cores.avisoFundo;
+                                        badgeColor = cores.aviso;
                                         statusNome = "Pendente";
                                     }
 
@@ -566,7 +578,7 @@ export function FinancasMorador() {
                                             <View
                                                 style={[
                                                     styles.itemIconeContainer,
-                                                    isProprietario && { backgroundColor: "#FFF8E1" }
+                                                    isProprietario && { backgroundColor: cores.avisoFundoClaro }
                                                 ]}
                                             >
                                                 <Ionicons
@@ -580,10 +592,10 @@ export function FinancasMorador() {
                                                     size={20}
                                                     color={
                                                         isAtrasado
-                                                            ? "#B44D4D"
+                                                            ? cores.erro
                                                             : isProprietario
-                                                            ? "#A97A2A"
-                                                            : "#227dc3"
+                                                            ? cores.aviso
+                                                            : cores.primaria
                                                     }
                                                 />
                                             </View>
@@ -602,7 +614,7 @@ export function FinancasMorador() {
                                                         <Text
                                                             style={[
                                                                 styles.categoriaBadgeTexto,
-                                                                { color: isProprietario ? "#A97A2A" : "#227dc3" }
+                                                                { color: isProprietario ? cores.aviso : cores.primaria }
                                                             ]}
                                                         >
                                                             {isProprietario ? "Proprietário" : "Condomínio"}
@@ -633,7 +645,7 @@ export function FinancasMorador() {
                 {abaAtiva === "prestacao_contas" && (
                     <>
                         <View style={styles.bannerTransparencia}>
-                            <Ionicons name="information-circle-outline" size={18} color="#227dc3" />
+                            <Ionicons name="information-circle-outline" size={18} color={cores.primaria} />
                             <Text style={styles.bannerTransparenciaTexto}>
                                 Acompanhe como os recursos do condomínio estão sendo aplicados neste mês.
                             </Text>
@@ -642,7 +654,7 @@ export function FinancasMorador() {
                         <View style={styles.kpiLinha}>
                             <View style={styles.kpiCard}>
                                 <Text style={styles.kpiLabel}>Saldo em Caixa</Text>
-                                <Text style={[styles.kpiValor, { color: "#227dc3" }]}>
+                                <Text style={[styles.kpiValor, { color: cores.primaria }]}>
                                     {formatarMoeda(resumoCondominio?.saldo_mes)}
                                 </Text>
                                 <Text style={styles.kpiSub}>
@@ -652,7 +664,7 @@ export function FinancasMorador() {
 
                             <View style={styles.kpiCard}>
                                 <Text style={styles.kpiLabel}>Despesas Pagas</Text>
-                                <Text style={[styles.kpiValor, { color: "#B44D4D" }]}>
+                                <Text style={[styles.kpiValor, { color: cores.erro }]}>
                                     {formatarMoeda(resumoCondominio?.despesas_pagas)}
                                 </Text>
                                 <Text style={styles.kpiSub}>
@@ -666,7 +678,7 @@ export function FinancasMorador() {
 
                             {despesasCondominio.length === 0 ? (
                                 <View style={styles.estadoVazio}>
-                                    <Ionicons name="document-outline" size={36} color="#CADCEC" />
+                                    <Ionicons name="document-outline" size={36} color={cores.borda} />
                                     <Text style={styles.estadoVazioTitulo}>Nenhuma despesa registrada</Text>
                                     <Text style={styles.estadoVazioSub}>
                                         A administração ainda não lançou despesas para este mês.
@@ -683,7 +695,7 @@ export function FinancasMorador() {
                                             style={[styles.itemLinha, index === 0 && { borderTopWidth: 0 }]}
                                         >
                                             <View style={styles.itemIconeContainer}>
-                                                <Ionicons name={iconeNome} size={20} color="#227dc3" />
+                                                <Ionicons name={iconeNome} size={20} color={cores.primaria} />
                                             </View>
 
                                             <View style={styles.itemInfo}>
@@ -700,13 +712,13 @@ export function FinancasMorador() {
                                                 <View
                                                     style={[
                                                         styles.statusBadge,
-                                                        { backgroundColor: isPago ? "#E8F5E9" : "#F5EEDE" }
+                                                        { backgroundColor: isPago ? cores.sucessoFundo : cores.avisoFundo }
                                                     ]}
                                                 >
                                                     <Text
                                                         style={[
                                                             styles.statusBadgeTexto,
-                                                            { color: isPago ? "#2E7D32" : "#A97A2A" }
+                                                            { color: isPago ? cores.sucesso : cores.aviso }
                                                         ]}
                                                     >
                                                         {isPago ? "Pago" : "Previsto"}
@@ -733,7 +745,7 @@ export function FinancasMorador() {
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitulo}>Detalhes da Cobrança</Text>
                             <TouchableOpacity onPress={() => setCobrancaSelecionada(null)}>
-                                <Ionicons name="close" size={22} color="#8D8B84" />
+                                <Ionicons name="close" size={22} color={cores.textoSuave} />
                             </TouchableOpacity>
                         </View>
 
@@ -774,10 +786,10 @@ export function FinancasMorador() {
                                                     {
                                                         color:
                                                             cobrancaSelecionada.statusNormalizado === "pago"
-                                                                ? "#2E7D32"
+                                                                ? cores.sucesso
                                                                 : cobrancaSelecionada.statusNormalizado === "atrasado"
-                                                                ? "#B44D4D"
-                                                                : "#A97A2A"
+                                                                ? cores.erro
+                                                                : cores.aviso
                                                     }
                                                 ]}
                                             >
@@ -798,7 +810,7 @@ export function FinancasMorador() {
                                                 <Ionicons
                                                     name={codigoCopiado ? "checkmark-circle" : "copy-outline"}
                                                     size={18}
-                                                    color="#FFFFFF"
+                                                    color={cores.branco}
                                                 />
                                                 <Text style={styles.botaoCopiarCodigoTexto}>
                                                     {codigoCopiado
@@ -808,7 +820,7 @@ export function FinancasMorador() {
                                             </TouchableOpacity>
                                         ) : (
                                             <View style={styles.avisoQuitado}>
-                                                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" />
+                                                <Ionicons name="checkmark-circle" size={18} color={cores.sucesso} />
                                                 <Text style={styles.avisoQuitadoTexto}>
                                                     Esta taxa já foi baixada pela administração.
                                                 </Text>
@@ -857,7 +869,7 @@ export function FinancasMorador() {
                                         {cobrancaSelecionada.original.data_pagamento ? (
                                             <View style={styles.modalLinhaInfo}>
                                                 <Text style={styles.modalRotulo}>Pagamento</Text>
-                                                <Text style={[styles.modalDado, { color: "#2E7D32" }]}>
+                                                <Text style={[styles.modalDado, { color: cores.sucesso }]}>
                                                     {formatarDataIso(cobrancaSelecionada.original.data_pagamento)}
                                                     {cobrancaSelecionada.original.forma_pagamento
                                                         ? ` · ${FORMAS_PAGAMENTO[cobrancaSelecionada.original.forma_pagamento] ?? cobrancaSelecionada.original.forma_pagamento}`
@@ -874,12 +886,12 @@ export function FinancasMorador() {
                                                     {
                                                         color:
                                                             cobrancaSelecionada.statusNormalizado === "pago"
-                                                                ? "#2E7D32"
+                                                                ? cores.sucesso
                                                                 : cobrancaSelecionada.statusNormalizado === "atrasado"
-                                                                ? "#B44D4D"
+                                                                ? cores.erro
                                                                 : cobrancaSelecionada.statusNormalizado === "cancelado"
-                                                                ? "#62788C"
-                                                                : "#A97A2A"
+                                                                ? cores.neutroBadge
+                                                                : cores.aviso
                                                     }
                                                 ]}
                                             >
@@ -921,453 +933,472 @@ export function FinancasMorador() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
-    loadingCenter: {
-        justifyContent: "center",
-        alignItems: "center",
-        gap: 12,
-    },
-    loadingTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-        color: "#8D8B84",
-    },
-    conteudo: {
-        padding: 16,
-        paddingBottom: 48,
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 16,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 24,
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    seletorMes: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        gap: 6,
-    },
-    mesTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#2B2B29",
-    },
-    cardPrincipal: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 18,
-        marginBottom: 14,
-        elevation: 2,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-    },
-    cardPrincipalTopo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 6,
-    },
-    cardPrincipalLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-    },
-    badgeSituacao: {
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 8,
-    },
-    badgeSituacaoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 10.5,
-    },
-    cardPrincipalValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 30,
-    },
-    divisorHorizontal: {
-        height: 1,
-        backgroundColor: "#EFEEEA",
-        marginVertical: 14,
-    },
-    resumoLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    resumoColuna: {
-        flex: 1,
-    },
-    divisorVertical: {
-        width: 1,
-        height: 36,
-        backgroundColor: "#EFEEEA",
-        marginHorizontal: 12,
-    },
-    iconeRotulo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: 4,
-    },
-    miniBadgeIcon: {
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    resumoRotulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
-    resumoValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14.5,
-    },
-    containerAbas: {
-        flexDirection: "row",
-        backgroundColor: "#EBF1F7",
-        borderRadius: 12,
-        padding: 4,
-        marginBottom: 14,
-        gap: 4,
-    },
-    abaItem: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 10,
-        paddingHorizontal: 10,
-        borderRadius: 8,
-        gap: 6,
-    },
-    filtrosScroll: {
-        marginBottom: 8,
-    },
-    abaItemAtiva: {
-        backgroundColor: "#FFFFFF",
-        elevation: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.08,
-        shadowRadius: 2,
-    },
-    abaTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-    },
-    abaTextoAtivo: {
-        fontFamily: "Inter_700Bold",
-        color: "#227dc3",
-    },
-    filtrosLinha: {
-        flexDirection: "row",
-        gap: 8,
-        marginBottom: 14,
-    },
-    chip: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    chipAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    chipTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
-    chipTextoAtivo: {
-        color: "#FFFFFF",
-    },
-    bannerTransparencia: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        backgroundColor: "#EBF3FA",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 12,
-        padding: 12,
-        marginBottom: 12,
-    },
-    bannerTransparenciaTexto: {
-        flex: 1,
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#2B2B29",
-    },
-    kpiLinha: {
-        flexDirection: "row",
-        gap: 10,
-        marginBottom: 14,
-    },
-    kpiCard: {
-        flex: 1,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 16,
-        padding: 12,
-        elevation: 1,
-    },
-    kpiLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginBottom: 2,
-    },
-    kpiValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 18,
-    },
-    kpiSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    cardLista: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        elevation: 2,
-    },
-    listaTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 12,
-    },
-    itemLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 12,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
-    itemIconeContainer: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#F0F5FA",
-        justifyContent: "center",
-        alignItems: "center",
-        marginRight: 10,
-    },
-    itemInfo: {
-        flex: 1,
-        marginRight: 8,
-    },
-    itemTituloLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: 2,
-    },
-    itemTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    itemTituloFlex: {
-        flexShrink: 1,
-    },
-    categoriaBadge: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
-    categoriaBadgeCondominio: {
-        backgroundColor: "#EBF3FA",
-    },
-    categoriaBadgeProprietario: {
-        backgroundColor: "#FFF8E1",
-    },
-    categoriaBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 9.5,
-    },
-    itemSubtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
-    itemValorContainer: {
-        alignItems: "flex-end",
-    },
-    itemValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 4,
-    },
-    statusBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
-    statusBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 10.5,
-    },
-    estadoVazio: {
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 32,
-        gap: 8,
-    },
-    estadoVazioTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-        color: "#2B2B29",
-        marginTop: 4,
-    },
-    estadoVazioSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        textAlign: "center",
-        paddingHorizontal: 20,
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: "rgba(0,0,0,0.45)",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 20,
-    },
-    modalCard: {
-        width: "100%",
-        maxWidth: 420,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 20,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    modalHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 14,
-    },
-    modalTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
-    modalValorBox: {
-        backgroundColor: "#F7F9FC",
-        borderRadius: 14,
-        padding: 14,
-        alignItems: "center",
-        marginBottom: 16,
-        borderWidth: 1,
-        borderColor: "#EFEEEA",
-    },
-    modalCategoria: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-        marginBottom: 4,
-    },
-    modalValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 26,
-        color: "#227dc3",
-    },
-    modalLinhaInfo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        paddingVertical: 10,
-        borderBottomWidth: 1,
-        borderBottomColor: "#EFEEEA",
-    },
-    modalRotulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
-    modalDado: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    modalBlocoTexto: {
-        paddingTop: 10,
-        gap: 4,
-    },
-    modalTextoAdicional: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        lineHeight: 18,
-    },
-    botaoCopiarCodigo: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#227dc3",
-        borderRadius: 12,
-        paddingVertical: 13,
-        gap: 8,
-        marginTop: 18,
-    },
-    botaoCopiarCodigoTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#FFFFFF",
-    },
-    avisoQuitado: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#E8F5E9",
-        borderRadius: 12,
-        padding: 12,
-        gap: 8,
-        marginTop: 18,
-    },
-    avisoQuitadoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2E7D32",
-    },
-});
+const criarEstilos = (cores: PaletaTema) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        loadingCenter: {
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 12,
+        },
+        loadingTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+            color: cores.textoSuave,
+        },
+        conteudo: {
+            padding: 16,
+            paddingBottom: 48,
+        },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            marginBottom: 16,
+        },
+        headerTexto: {
+            flex: 1,
+            minWidth: 160,
+        },
+        headerAcoes: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            flexShrink: 0,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 24,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        seletorMes: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            gap: 6,
+        },
+        mesTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.texto,
+        },
+        cardPrincipal: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 18,
+            marginBottom: 14,
+            elevation: 2,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 3,
+        },
+        cardPrincipalTopo: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 6,
+        },
+        cardPrincipalLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+        },
+        badgeSituacao: {
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 8,
+        },
+        badgeSituacaoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 10.5,
+        },
+        cardPrincipalValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 30,
+        },
+        divisorHorizontal: {
+            height: 1,
+            backgroundColor: cores.bordaSutil,
+            marginVertical: 14,
+        },
+        resumoLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        resumoColuna: {
+            flex: 1,
+        },
+        divisorVertical: {
+            width: 1,
+            height: 36,
+            backgroundColor: cores.bordaSutil,
+            marginHorizontal: 12,
+        },
+        iconeRotulo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 4,
+        },
+        miniBadgeIcon: {
+            width: 18,
+            height: 18,
+            borderRadius: 9,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        resumoRotulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
+        resumoValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14.5,
+        },
+        containerAbas: {
+            flexDirection: "row",
+            backgroundColor: cores.abasFundo,
+            borderRadius: 12,
+            padding: 4,
+            marginBottom: 14,
+            gap: 4,
+        },
+        abaItem: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            paddingHorizontal: 10,
+            borderRadius: 8,
+            gap: 6,
+        },
+        filtrosScroll: {
+            marginBottom: 8,
+        },
+        abaItemAtiva: {
+            backgroundColor: cores.superficie,
+            elevation: 1,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.08,
+            shadowRadius: 2,
+        },
+        abaTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+        },
+        abaTextoAtivo: {
+            fontFamily: "Inter_700Bold",
+            color: cores.primaria,
+        },
+        filtrosLinha: {
+            flexDirection: "row",
+            gap: 8,
+            marginBottom: 14,
+        },
+        chip: {
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            backgroundColor: cores.superficie,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        chipAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        chipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
+        chipTextoAtivo: {
+            color: cores.branco,
+        },
+        bannerTransparencia: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            backgroundColor: cores.superficieDestaque,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 12,
+        },
+        bannerTransparenciaTexto: {
+            flex: 1,
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.texto,
+        },
+        kpiLinha: {
+            flexDirection: "row",
+            gap: 10,
+            marginBottom: 14,
+        },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 16,
+            padding: 12,
+            elevation: 1,
+        },
+        kpiLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginBottom: 2,
+        },
+        kpiValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 18,
+        },
+        kpiSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        cardLista: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            elevation: 2,
+        },
+        listaTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 12,
+        },
+        itemLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingVertical: 12,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        itemIconeContainer: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.superficieSutil,
+            justifyContent: "center",
+            alignItems: "center",
+            marginRight: 10,
+        },
+        itemInfo: {
+            flex: 1,
+            marginRight: 8,
+        },
+        itemTituloLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 2,
+        },
+        itemTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        itemTituloFlex: {
+            flexShrink: 1,
+        },
+        categoriaBadge: {
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            borderRadius: 6,
+        },
+        categoriaBadgeCondominio: {
+            backgroundColor: cores.primariaFundo,
+        },
+        categoriaBadgeProprietario: {
+            backgroundColor: cores.avisoFundoClaro,
+        },
+        categoriaBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 9.5,
+        },
+        itemSubtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
+        itemValorContainer: {
+            alignItems: "flex-end",
+        },
+        itemValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 4,
+        },
+        statusBadge: {
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+        },
+        statusBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 10.5,
+        },
+        estadoVazio: {
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 32,
+            gap: 8,
+        },
+        estadoVazioTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+            color: cores.texto,
+            marginTop: 4,
+        },
+        estadoVazioSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            textAlign: "center",
+            paddingHorizontal: 20,
+        },
+        modalOverlay: {
+            flex: 1,
+            backgroundColor: cores.overlay,
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 20,
+        },
+        modalCard: {
+            width: "100%",
+            maxWidth: 420,
+            backgroundColor: cores.superficie,
+            borderRadius: 20,
+            padding: 20,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        modalHeader: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 14,
+        },
+        modalTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
+        modalValorBox: {
+            backgroundColor: cores.fundo,
+            borderRadius: 14,
+            padding: 14,
+            alignItems: "center",
+            marginBottom: 16,
+            borderWidth: 1,
+            borderColor: cores.bordaSutil,
+        },
+        modalCategoria: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginBottom: 4,
+        },
+        modalValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 26,
+            color: cores.primaria,
+        },
+        modalLinhaInfo: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: 12,
+            paddingVertical: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: cores.bordaSutil,
+        },
+        modalRotulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+            flexShrink: 0,
+        },
+        modalDado: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+            flex: 1,
+            flexShrink: 1,
+            textAlign: "right",
+        },
+        modalBlocoTexto: {
+            paddingTop: 10,
+            gap: 4,
+        },
+        modalTextoAdicional: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.texto,
+            lineHeight: 18,
+        },
+        botaoCopiarCodigo: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.primaria,
+            borderRadius: 12,
+            paddingVertical: 13,
+            gap: 8,
+            marginTop: 18,
+        },
+        botaoCopiarCodigoTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.branco,
+        },
+        avisoQuitado: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.sucessoFundo,
+            borderRadius: 12,
+            padding: 12,
+            gap: 8,
+            marginTop: 18,
+        },
+        avisoQuitadoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.sucesso,
+        },
+    });

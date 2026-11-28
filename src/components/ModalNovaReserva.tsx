@@ -6,9 +6,10 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
-import { ModalBase, modalFormStyles } from "./ModalBase";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { EspacoComumItem, criarReserva } from "@/services/reservaService";
 import { BlocoItem } from "@/services/unidadeService";
+import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalNovaReservaProps {
   visivel: boolean;
@@ -27,6 +28,8 @@ export function ModalNovaReserva({
   blocos = [],
   unidadeFixaId,
 }: ModalNovaReservaProps) {
+  const { cores } = useTema();
+  const modalFormStyles = useModalFormStyles();
   const [espacoId, setEspacoId] = useState("");
   const [unidadeId, setUnidadeId] = useState("");
   const [dataReserva, setDataReserva] = useState("");
@@ -182,7 +185,7 @@ export function ModalNovaReserva({
       <TextInput
         style={modalFormStyles.input}
         placeholder="2026-11-15"
-        placeholderTextColor="#9C9A94"
+        placeholderTextColor={cores.textoTerciario}
         value={dataReserva}
         onChangeText={(txt) => {
           setDataReserva(txt);
@@ -196,7 +199,7 @@ export function ModalNovaReserva({
           <TextInput
             style={modalFormStyles.input}
             placeholder="14:00"
-            placeholderTextColor="#9C9A94"
+            placeholderTextColor={cores.textoTerciario}
             value={horaInicio}
             onChangeText={(txt) => {
               setHoraInicio(txt);
@@ -209,7 +212,7 @@ export function ModalNovaReserva({
           <TextInput
             style={modalFormStyles.input}
             placeholder="18:00"
-            placeholderTextColor="#9C9A94"
+            placeholderTextColor={cores.textoTerciario}
             value={horaFim}
             onChangeText={(txt) => {
               setHoraFim(txt);

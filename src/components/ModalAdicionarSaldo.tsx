@@ -13,6 +13,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CategoriaItem, cadastrarReceita } from "@/services/financeiroService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalAdicionarSaldoProps {
     visivel: boolean;
@@ -30,6 +32,8 @@ export function ModalAdicionarSaldo({
     categoriasReceita
 }: ModalAdicionarSaldoProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [descricao, setDescricao] = useState("");
     const [valorTexto, setValorTexto] = useState("");
@@ -110,7 +114,7 @@ export function ModalAdicionarSaldo({
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color="#2B2B29" />
+                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
                     </TouchableOpacity>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.titulo}>Adicionar Saldo ao Caixa</Text>
@@ -124,7 +128,7 @@ export function ModalAdicionarSaldo({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: Aporte de Caixa, Rendimento, Saldo Inicial"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={descricao}
                         onChangeText={setDescricao}
                     />
@@ -133,7 +137,7 @@ export function ModalAdicionarSaldo({
                     <TextInput
                         style={styles.input}
                         placeholder="0,00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="decimal-pad"
                         value={valorTexto}
                         onChangeText={setValorTexto}
@@ -150,7 +154,7 @@ export function ModalAdicionarSaldo({
                         <Ionicons
                             name={dropdownAberto ? "chevron-up" : "chevron-down"}
                             size={18}
-                            color="#8D8B84"
+                            color={cores.textoSuave}
                         />
                     </TouchableOpacity>
 
@@ -190,7 +194,7 @@ export function ModalAdicionarSaldo({
                     <TextInput
                         style={styles.input}
                         placeholder="AAAA-MM-DD"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={dataRecebimento}
                         onChangeText={setDataRecebimento}
                     />
@@ -212,10 +216,10 @@ export function ModalAdicionarSaldo({
                             activeOpacity={0.8}
                         >
                             {salvando ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
+                                <ActivityIndicator size="small" color={cores.branco} />
                             ) : (
                                 <>
-                                    <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+                                    <Ionicons name="add-circle" size={18} color={cores.branco} />
                                     <Text style={styles.botaoSalvarTexto}>Adicionar ao Caixa</Text>
                                 </>
                             )}
@@ -227,129 +231,131 @@ export function ModalAdicionarSaldo({
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-        paddingHorizontal: 16,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 20,
-    },
-    botaoVoltar: {
-        paddingTop: 4,
-    },
-    titulo: {
-        fontSize: 22,
-        fontWeight: "700",
-        color: "#2E7D32",
-    },
-    subtitulo: {
-        fontSize: 13,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 16,
-        padding: 18,
-        borderWidth: 1,
-        borderColor: "#E9E8E4",
-        elevation: 2,
-    },
-    label: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: "#2B2B29",
-        marginBottom: 8,
-    },
-    input: {
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontSize: 14,
-        color: "#2B2B29",
-        backgroundColor: "#FBFFFF",
-        marginBottom: 18,
-    },
-    dropdown: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        backgroundColor: "#FAFAF8",
-        marginBottom: 18,
-    },
-    dropdownTexto: {
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    dropdownLista: {
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        marginBottom: 18,
-        overflow: "hidden",
-    },
-    dropdownItem: {
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F5F4F0",
-    },
-    dropdownItemSelecionado: {
-        backgroundColor: "#E8F5E9",
-    },
-    dropdownItemTexto: {
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    dropdownItemTextoSelecionado: {
-        color: "#2E7D32",
-        fontWeight: "700",
-    },
-    botoesLinha: {
-        flexDirection: "row",
-        gap: 12,
-        marginTop: 6,
-    },
-    botaoCancelar: {
-        flex: 1,
-        borderWidth: 1.5,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingVertical: 14,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    botaoCancelarTexto: {
-        color: "#8D8B84",
-        fontWeight: "600",
-        fontSize: 14,
-    },
-    botaoSalvar: {
-        flex: 1.5,
-        backgroundColor: "#2E7D32",
-        borderRadius: 10,
-        paddingVertical: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-    },
-    botaoSalvarTexto: {
-        color: "#FFFFFF",
-        fontWeight: "600",
-        fontSize: 14,
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+            paddingHorizontal: 16,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 20,
+        },
+        botaoVoltar: {
+            paddingTop: 4,
+        },
+        titulo: {
+            fontSize: 22,
+            fontWeight: "700",
+            color: cores.sucesso,
+        },
+        subtitulo: {
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        card: {
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 18,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E9E8E4",
+            elevation: 2,
+        },
+        label: {
+            fontSize: 14,
+            fontWeight: "600",
+            color: cores.texto,
+            marginBottom: 8,
+        },
+        input: {
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            fontSize: 14,
+            color: cores.texto,
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#FBFFFF",
+            marginBottom: 18,
+        },
+        dropdown: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#FAFAF8",
+            marginBottom: 18,
+        },
+        dropdownTexto: {
+            fontSize: 14,
+            color: cores.texto,
+        },
+        dropdownLista: {
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            marginBottom: 18,
+            overflow: "hidden",
+        },
+        dropdownItem: {
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.bordaSutil : "#F5F4F0",
+        },
+        dropdownItemSelecionado: {
+            backgroundColor: cores.sucessoFundo,
+        },
+        dropdownItemTexto: {
+            fontSize: 14,
+            color: cores.texto,
+        },
+        dropdownItemTextoSelecionado: {
+            color: cores.sucesso,
+            fontWeight: "700",
+        },
+        botoesLinha: {
+            flexDirection: "row",
+            gap: 12,
+            marginTop: 6,
+        },
+        botaoCancelar: {
+            flex: 1,
+            borderWidth: 1.5,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingVertical: 14,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        botaoCancelarTexto: {
+            color: cores.textoSuave,
+            fontWeight: "600",
+            fontSize: 14,
+        },
+        botaoSalvar: {
+            flex: 1.5,
+            backgroundColor: ehEscuro ? "#15803D" : "#2E7D32",
+            borderRadius: 10,
+            paddingVertical: 14,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+        },
+        botaoSalvarTexto: {
+            color: cores.branco,
+            fontWeight: "600",
+            fontSize: 14,
+        },
+    });
+}

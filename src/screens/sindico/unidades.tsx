@@ -8,7 +8,8 @@ import {
     ActivityIndicator,
     RefreshControl,
     Alert,
-    Platform
+    Platform,
+    useWindowDimensions
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,10 +26,17 @@ import { ModalNovoBloco } from "@/components/ModalNovoBloco";
 import { ModalNovaUnidade } from "@/components/ModalNovaUnidade";
 import { ModalVincularMorador } from "@/components/ModalVincularMorador";
 import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export function UnidadesScreen() {
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [estrutura, setEstrutura] = useState<BlocoItem[]>([]);
@@ -191,15 +199,15 @@ export function UnidadesScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={() => carregarDados(true)}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
                 <View>
                 {/* Header Superior */}
                 <View style={styles.header}>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={styles.titulo}>Unidades e Blocos</Text>
                         <Text style={styles.subtitulo}>
                             {usuario?.condominioNome || "Gestão de Imóveis e Moradores"}
@@ -213,7 +221,7 @@ export function UnidadesScreen() {
                             onPress={() => setModalBlocoVisivel(true)}
                             activeOpacity={0.8}
                         >
-                            <Ionicons name="add" size={16} color="#227dc3" />
+                            <Ionicons name="add" size={16} color={cores.primaria} />
                             <Text style={styles.botaoNovoBlocoTexto}>Bloco</Text>
                         </TouchableOpacity>
 
@@ -222,41 +230,43 @@ export function UnidadesScreen() {
                             onPress={() => handleAbrirCriarUnidade()}
                             activeOpacity={0.8}
                         >
-                            <Ionicons name="add" size={16} color="#FFFFFF" />
+                            <Ionicons name="add" size={16} color={cores.branco} />
                             <Text style={styles.botaoNovaUnidadeTexto}>Unidade</Text>
                         </TouchableOpacity>
+
+                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 
                 {/* KPIs e Indicadores */}
                 <View style={styles.kpiContainer}>
                     <View style={styles.kpiCard}>
-                        <View style={[styles.kpiIcone, { backgroundColor: "#EBF3FA" }]}>
-                            <Ionicons name="business" size={18} color="#227dc3" />
+                        <View style={[styles.kpiIcone, { backgroundColor: cores.primariaFundo }]}>
+                            <Ionicons name="business" size={18} color={cores.primaria} />
                         </View>
                         <Text style={styles.kpiValor}>{metricas.totalBlocos}</Text>
                         <Text style={styles.kpiLabel}>Blocos</Text>
                     </View>
 
                     <View style={styles.kpiCard}>
-                        <View style={[styles.kpiIcone, { backgroundColor: "#F3E8FF" }]}>
-                            <Ionicons name="home" size={18} color="#7E22CE" />
+                        <View style={[styles.kpiIcone, { backgroundColor: cores.roxoFundo }]}>
+                            <Ionicons name="home" size={18} color={cores.roxo} />
                         </View>
                         <Text style={styles.kpiValor}>{metricas.totalUnidades}</Text>
                         <Text style={styles.kpiLabel}>Unidades</Text>
                     </View>
 
                     <View style={styles.kpiCard}>
-                        <View style={[styles.kpiIcone, { backgroundColor: "#E8F5E9" }]}>
-                            <Ionicons name="people" size={18} color="#2E7D32" />
+                        <View style={[styles.kpiIcone, { backgroundColor: cores.sucessoFundo }]}>
+                            <Ionicons name="people" size={18} color={cores.sucesso} />
                         </View>
                         <Text style={styles.kpiValor}>{metricas.totalOcupadas}</Text>
                         <Text style={styles.kpiLabel}>Ocupadas</Text>
                     </View>
 
                     <View style={styles.kpiCard}>
-                        <View style={[styles.kpiIcone, { backgroundColor: "#FEF3C7" }]}>
-                            <Ionicons name="key" size={18} color="#D97706" />
+                        <View style={[styles.kpiIcone, { backgroundColor: ehEscuro ? cores.avisoFundo : "#FEF3C7" }]}>
+                            <Ionicons name="key" size={18} color={ehEscuro ? cores.aviso : "#D97706"} />
                         </View>
                         <Text style={styles.kpiValor}>{metricas.taxaOcupacao}%</Text>
                         <Text style={styles.kpiLabel}>Ocupação</Text>
@@ -312,13 +322,13 @@ export function UnidadesScreen() {
                 {/* Conteúdo Principal */}
                 {carregando && !refreshing ? (
                     <View style={styles.loadingContainer}>
-                        <ActivityIndicator size="large" color="#227dc3" />
+                        <ActivityIndicator size="large" color={cores.primaria} />
                         <Text style={styles.loadingTexto}>Carregando estrutura do condomínio...</Text>
                     </View>
                 ) : estrutura.length === 0 ? (
                     <View style={styles.cardVazio}>
                         <View style={styles.cardVazioIcone}>
-                            <Ionicons name="business-outline" size={44} color="#227dc3" />
+                            <Ionicons name="business-outline" size={44} color={cores.primaria} />
                         </View>
                         <Text style={styles.cardVazioTitulo}>Nenhum bloco cadastrado</Text>
                         <Text style={styles.cardVazioSub}>
@@ -329,7 +339,7 @@ export function UnidadesScreen() {
                             onPress={() => setModalBlocoVisivel(true)}
                             activeOpacity={0.8}
                         >
-                            <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+                            <Ionicons name="add-circle-outline" size={18} color={cores.branco} />
                             <Text style={styles.botaoPrimeiroBlocoTexto}>Cadastrar Primeiro Bloco</Text>
                         </TouchableOpacity>
                     </View>
@@ -340,7 +350,7 @@ export function UnidadesScreen() {
                             <View style={styles.blocoHeader}>
                                 <View style={styles.blocoHeaderInfo}>
                                     <View style={styles.iconeBlocoBadge}>
-                                        <Ionicons name="business" size={16} color="#227dc3" />
+                                        <Ionicons name="business" size={16} color={cores.primaria} />
                                     </View>
                                     <Text style={styles.blocoNome}>{bloco.nome}</Text>
                                     <View style={styles.badgeQtdUnidades}>
@@ -355,7 +365,7 @@ export function UnidadesScreen() {
                                     onPress={() => handleAbrirCriarUnidade(bloco.id)}
                                     activeOpacity={0.7}
                                 >
-                                    <Ionicons name="add" size={15} color="#227dc3" />
+                                    <Ionicons name="add" size={15} color={cores.primaria} />
                                     <Text style={styles.botaoAdicionarNaSecaoTexto}>Unidade</Text>
                                 </TouchableOpacity>
                             </View>
@@ -391,7 +401,7 @@ export function UnidadesScreen() {
                                                             <Ionicons 
                                                                 name={temMorador ? "home" : "home-outline"} 
                                                                 size={16} 
-                                                                color={temMorador ? "#2E7D32" : "#8D8B84"} 
+                                                                color={temMorador ? cores.sucesso : cores.textoSuave} 
                                                             />
                                                         </View>
                                                         <Text style={styles.unidadeNumero}>
@@ -441,7 +451,7 @@ export function UnidadesScreen() {
                                                                             <Ionicons 
                                                                                 name={ehProprietario ? "key" : "person"} 
                                                                                 size={10} 
-                                                                                color={ehProprietario ? "#7E22CE" : "#0284C7"} 
+                                                                                color={ehProprietario ? cores.roxo : (ehEscuro ? cores.primaria : "#0284C7")} 
                                                                             />
                                                                             <Text style={[
                                                                                 styles.tipoVinculoBadgeTexto,
@@ -458,7 +468,7 @@ export function UnidadesScreen() {
                                                                         onPress={() => handleConfirmarRemoverVinculo(morador, unidade.numero)}
                                                                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                                                     >
-                                                                        <Ionicons name="trash-outline" size={16} color="#B44D4D" />
+                                                                        <Ionicons name="trash-outline" size={16} color={cores.erro} />
                                                                     </TouchableOpacity>
                                                                 </View>
                                                             );
@@ -471,7 +481,7 @@ export function UnidadesScreen() {
                                                                 onPress={() => handleAbrirVincular(unidade, bloco.nome)}
                                                                 activeOpacity={0.7}
                                                             >
-                                                                <Ionicons name="person-add-outline" size={13} color="#227dc3" />
+                                                                <Ionicons name="person-add-outline" size={13} color={cores.primaria} />
                                                                 <Text style={styles.botaoAdicionarMaisVinculoTexto}>
                                                                     Vincular Pessoa
                                                                 </Text>
@@ -482,7 +492,7 @@ export function UnidadesScreen() {
                                                                 onPress={() => handleAbrirCobrancaUnidade(unidade, bloco.id, bloco.nome)}
                                                                 activeOpacity={0.7}
                                                             >
-                                                                <Ionicons name="receipt-outline" size={13} color="#2E7D32" />
+                                                                <Ionicons name="receipt-outline" size={13} color={cores.sucesso} />
                                                                 <Text style={styles.botaoGerarTaxaUnidadeTexto}>
                                                                     Gerar Taxa
                                                                 </Text>
@@ -500,7 +510,7 @@ export function UnidadesScreen() {
                                                                 onPress={() => handleAbrirVincular(unidade, bloco.nome)}
                                                                 activeOpacity={0.7}
                                                             >
-                                                                <Ionicons name="person-add-outline" size={14} color="#227dc3" />
+                                                                <Ionicons name="person-add-outline" size={14} color={cores.primaria} />
                                                                 <Text style={styles.botaoVincularMoradorTexto}>
                                                                     Vincular
                                                                 </Text>
@@ -511,7 +521,7 @@ export function UnidadesScreen() {
                                                                 onPress={() => handleAbrirCobrancaUnidade(unidade, bloco.id, bloco.nome)}
                                                                 activeOpacity={0.7}
                                                             >
-                                                                <Ionicons name="receipt-outline" size={14} color="#2E7D32" />
+                                                                <Ionicons name="receipt-outline" size={14} color={cores.sucesso} />
                                                                 <Text style={styles.botaoGerarTaxaUnidadeTexto}>
                                                                     Taxa
                                                                 </Text>
@@ -579,460 +589,462 @@ export function UnidadesScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
-    conteudo: {
-        paddingHorizontal: 16,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 16,
-        gap: 12,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 22,
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    headerAcoes: {
-        flexDirection: "row",
-        gap: 8,
-    },
-    botaoNovoBloco: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#EBF3FA",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 10,
-        gap: 4,
-    },
-    botaoNovoBlocoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#227dc3",
-    },
-    botaoNovaUnidade: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#227dc3",
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 10,
-        gap: 4,
-        elevation: 1,
-    },
-    botaoNovaUnidadeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#FFFFFF",
-    },
-    kpiContainer: {
-        flexDirection: "row",
-        gap: 8,
-        marginBottom: 16,
-    },
-    kpiCard: {
-        flex: 1,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        alignItems: "center",
-        elevation: 1,
-    },
-    kpiIcone: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-        marginBottom: 6,
-    },
-    kpiValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
-    kpiLabel: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 1,
-    },
-    filtroSecao: {
-        marginBottom: 16,
-    },
-    filtroContainer: {
-        flexDirection: "row",
-        gap: 8,
-    },
-    filtroPill: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        paddingHorizontal: 14,
-        paddingVertical: 7,
-        borderRadius: 10,
-    },
-    filtroPillAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    filtroPillTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#5C5A55",
-    },
-    filtroPillTextoAtivo: {
-        color: "#FFFFFF",
-    },
-    loadingContainer: {
-        paddingVertical: 50,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-    },
-    loadingTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
-    cardVazio: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 18,
-        padding: 30,
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        marginTop: 10,
-    },
-    cardVazioIcone: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-        marginBottom: 16,
-    },
-    cardVazioTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 17,
-        fontWeight: "700",
-        color: "#2B2B29",
-        marginBottom: 6,
-    },
-    cardVazioSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-        textAlign: "center",
-        lineHeight: 19,
-        marginBottom: 20,
-    },
-    botaoPrimeiroBloco: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#227dc3",
-        paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 12,
-        gap: 8,
-    },
-    botaoPrimeiroBlocoTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#FFFFFF",
-    },
-    secaoBloco: {
-        marginBottom: 20,
-    },
-    blocoHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    blocoHeaderInfo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
-    iconeBlocoBadge: {
-        width: 26,
-        height: 26,
-        borderRadius: 6,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    blocoNome: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
-    badgeQtdUnidades: {
-        backgroundColor: "#F0EFEB",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
-    badgeQtdUnidadesTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#5C5A55",
-    },
-    botaoAdicionarNaSecao: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 3,
-        paddingVertical: 4,
-        paddingHorizontal: 8,
-    },
-    botaoAdicionarNaSecaoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#227dc3",
-    },
-    blocoSemUnidades: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 18,
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        gap: 6,
-    },
-    blocoSemUnidadesTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#8D8B84",
-    },
-    linkCriarUnidade: {
-        paddingVertical: 4,
-    },
-    linkCriarUnidadeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#227dc3",
-    },
-    gridUnidades: {
-        gap: 10,
-    },
-    cardUnidade: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        elevation: 1,
-    },
-    unidadeTopo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    unidadeNumeroContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-    },
-    unidadeIcone: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    unidadeIconeOcupada: {
-        backgroundColor: "#E8F5E9",
-    },
-    unidadeIconeVaga: {
-        backgroundColor: "#F2F2F2",
-    },
-    unidadeNumero: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 15,
-        color: "#2B2B29",
-    },
-    statusBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
-    statusBadgeOcupada: {
-        backgroundColor: "#E8F5E9",
-    },
-    statusBadgeVaga: {
-        backgroundColor: "#F2F2F2",
-    },
-    statusBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-    },
-    statusBadgeTextoOcupada: {
-        color: "#2E7D32",
-    },
-    statusBadgeTextoVaga: {
-        color: "#8D8B84",
-    },
-    moradoresLista: {
-        marginTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#F2F2F2",
-        paddingTop: 10,
-        gap: 8,
-    },
-    moradorItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-    },
-    moradorAvatar: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: "#227dc3",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    moradorAvatarProprietario: {
-        backgroundColor: "#7E22CE",
-    },
-    moradorAvatarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#FFFFFF",
-    },
-    moradorNome: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    moradorEmail: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-        marginTop: 1,
-    },
-    tipoVinculoBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "flex-start",
-        backgroundColor: "#EBF3FA",
-        borderWidth: 1,
-        borderColor: "#BAE6FD",
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 4,
-        marginTop: 3,
-        gap: 3,
-    },
-    tipoVinculoBadgeProprietario: {
-        backgroundColor: "#F3E8FF",
-        borderColor: "#E9D5FF",
-    },
-    tipoVinculoBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 10,
-        color: "#0284C7",
-    },
-    tipoVinculoBadgeTextoProprietario: {
-        color: "#7E22CE",
-    },
-    botaoDesvincular: {
-        padding: 6,
-    },
-    botaoAdicionarMaisVinculo: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 8,
-        paddingVertical: 7,
-        gap: 4,
-    },
-    botaoAdicionarMaisVinculoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#227dc3",
-    },
-    acoesUnidadeLinha: {
-        flexDirection: "row",
-        gap: 8,
-        marginTop: 6,
-    },
-    botaoGerarTaxaUnidade: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#E8F5E9",
-        borderWidth: 1,
-        borderColor: "#C8E6C9",
-        borderRadius: 8,
-        paddingVertical: 7,
-        gap: 4,
-    },
-    botaoGerarTaxaVaga: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#E8F5E9",
-        borderWidth: 1,
-        borderColor: "#C8E6C9",
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 6,
-        gap: 4,
-    },
-    botaoGerarTaxaUnidadeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#2E7D32",
-    },
-    unidadeVagaAcao: {
-        marginTop: 8,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: "#F2F2F2",
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    unidadeVagaTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        fontStyle: "italic",
-    },
-    botaoVincularMorador: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#EBF3FA",
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 6,
-        gap: 4,
-    },
-    botaoVincularMoradorTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        conteudo: {
+            paddingHorizontal: 16,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 16,
+            gap: 12,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 22,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        headerAcoes: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
+        botaoNovoBloco: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.primariaFundo,
+            borderWidth: 1,
+            borderColor: cores.primariaBorda,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 10,
+            gap: 4,
+        },
+        botaoNovoBlocoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.primaria,
+        },
+        botaoNovaUnidade: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.primaria,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 10,
+            gap: 4,
+            elevation: 1,
+        },
+        botaoNovaUnidadeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.branco,
+        },
+        kpiContainer: {
+            flexDirection: "row",
+            gap: 8,
+            marginBottom: 16,
+        },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            alignItems: "center",
+            elevation: 1,
+        },
+        kpiIcone: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+            marginBottom: 6,
+        },
+        kpiValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
+        kpiLabel: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 1,
+        },
+        filtroSecao: {
+            marginBottom: 16,
+        },
+        filtroContainer: {
+            flexDirection: "row",
+            gap: 8,
+        },
+        filtroPill: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            paddingHorizontal: 14,
+            paddingVertical: 7,
+            borderRadius: 10,
+        },
+        filtroPillAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        filtroPillTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSecundario,
+        },
+        filtroPillTextoAtivo: {
+            color: cores.branco,
+        },
+        loadingContainer: {
+            paddingVertical: 50,
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+        },
+        loadingTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+        },
+        cardVazio: {
+            backgroundColor: cores.superficie,
+            borderRadius: 18,
+            padding: 30,
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: cores.borda,
+            marginTop: 10,
+        },
+        cardVazioIcone: {
+            width: 70,
+            height: 70,
+            borderRadius: 35,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+            marginBottom: 16,
+        },
+        cardVazioTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 17,
+            fontWeight: "700",
+            color: cores.texto,
+            marginBottom: 6,
+        },
+        cardVazioSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+            textAlign: "center",
+            lineHeight: 19,
+            marginBottom: 20,
+        },
+        botaoPrimeiroBloco: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.primaria,
+            paddingHorizontal: 18,
+            paddingVertical: 12,
+            borderRadius: 12,
+            gap: 8,
+        },
+        botaoPrimeiroBlocoTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.branco,
+        },
+        secaoBloco: {
+            marginBottom: 20,
+        },
+        blocoHeader: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10,
+        },
+        blocoHeaderInfo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
+        iconeBlocoBadge: {
+            width: 26,
+            height: 26,
+            borderRadius: 6,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        blocoNome: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
+        badgeQtdUnidades: {
+            backgroundColor: ehEscuro ? cores.chipFundo : "#F0EFEB",
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+        },
+        badgeQtdUnidadesTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: cores.textoSecundario,
+        },
+        botaoAdicionarNaSecao: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 3,
+            paddingVertical: 4,
+            paddingHorizontal: 8,
+        },
+        botaoAdicionarNaSecaoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.primaria,
+        },
+        blocoSemUnidades: {
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 18,
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: cores.borda,
+            gap: 6,
+        },
+        blocoSemUnidadesTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+        },
+        linkCriarUnidade: {
+            paddingVertical: 4,
+        },
+        linkCriarUnidadeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.primaria,
+        },
+        gridUnidades: {
+            gap: 10,
+        },
+        cardUnidade: {
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            elevation: 1,
+        },
+        unidadeTopo: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        unidadeNumeroContainer: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+        },
+        unidadeIcone: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        unidadeIconeOcupada: {
+            backgroundColor: cores.sucessoFundo,
+        },
+        unidadeIconeVaga: {
+            backgroundColor: ehEscuro ? cores.chipFundo : "#F2F2F2",
+        },
+        unidadeNumero: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 15,
+            color: cores.texto,
+        },
+        statusBadge: {
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+        },
+        statusBadgeOcupada: {
+            backgroundColor: cores.sucessoFundo,
+        },
+        statusBadgeVaga: {
+            backgroundColor: ehEscuro ? cores.chipFundo : "#F2F2F2",
+        },
+        statusBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+        },
+        statusBadgeTextoOcupada: {
+            color: cores.sucesso,
+        },
+        statusBadgeTextoVaga: {
+            color: cores.textoSuave,
+        },
+        moradoresLista: {
+            marginTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#F2F2F2",
+            paddingTop: 10,
+            gap: 8,
+        },
+        moradorItem: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+        },
+        moradorAvatar: {
+            width: 30,
+            height: 30,
+            borderRadius: 15,
+            backgroundColor: cores.primaria,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        moradorAvatarProprietario: {
+            backgroundColor: ehEscuro ? "#9333EA" : "#7E22CE",
+        },
+        moradorAvatarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.branco,
+        },
+        moradorNome: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        moradorEmail: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+            marginTop: 1,
+        },
+        tipoVinculoBadge: {
+            flexDirection: "row",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            backgroundColor: cores.primariaFundo,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.primariaBorda : "#BAE6FD",
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            borderRadius: 4,
+            marginTop: 3,
+            gap: 3,
+        },
+        tipoVinculoBadgeProprietario: {
+            backgroundColor: cores.roxoFundo,
+            borderColor: cores.roxoBorda,
+        },
+        tipoVinculoBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 10,
+            color: ehEscuro ? cores.primaria : "#0284C7",
+        },
+        tipoVinculoBadgeTextoProprietario: {
+            color: cores.roxo,
+        },
+        botaoDesvincular: {
+            padding: 6,
+        },
+        botaoAdicionarMaisVinculo: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 8,
+            paddingVertical: 7,
+            gap: 4,
+        },
+        botaoAdicionarMaisVinculoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.primaria,
+        },
+        acoesUnidadeLinha: {
+            flexDirection: "row",
+            gap: 8,
+            marginTop: 6,
+        },
+        botaoGerarTaxaUnidade: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.sucessoFundo,
+            borderWidth: 1,
+            borderColor: cores.sucessoBorda,
+            borderRadius: 8,
+            paddingVertical: 7,
+            gap: 4,
+        },
+        botaoGerarTaxaVaga: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.sucessoFundo,
+            borderWidth: 1,
+            borderColor: cores.sucessoBorda,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            borderRadius: 6,
+            gap: 4,
+        },
+        botaoGerarTaxaUnidadeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.sucesso,
+        },
+        unidadeVagaAcao: {
+            marginTop: 8,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#F2F2F2",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+        },
+        unidadeVagaTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            fontStyle: "italic",
+        },
+        botaoVincularMorador: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.primariaFundo,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            borderRadius: 6,
+            gap: 4,
+        },
+        botaoVincularMoradorTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
+    });

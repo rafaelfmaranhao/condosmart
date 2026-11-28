@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PaletaTema, TEMA_CLARO, adaptarCorTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 export interface ModalBaseProps {
     visivel: boolean;
@@ -49,7 +51,11 @@ export function ModalBase({
     children,
 }: ModalBaseProps) {
     const insets = useSafeAreaInsets();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const desabilitado = salvando || desabilitarSalvar;
+    const corDestaqueAdaptada = adaptarCorTema(corDestaque, ehEscuro);
+    const corIconeFundoAdaptada = adaptarCorTema(corIconeFundo, ehEscuro);
 
     return (
         <Modal
@@ -72,8 +78,8 @@ export function ModalBase({
                     {/* Cabeçalho Padronizado */}
                     <View style={styles.header}>
                         {icone && (
-                            <View style={[styles.headerIcone, { backgroundColor: corIconeFundo }]}>
-                                <Ionicons name={icone} size={20} color={corDestaque} />
+                            <View style={[styles.headerIcone, { backgroundColor: corIconeFundoAdaptada }]}>
+                                <Ionicons name={icone} size={20} color={corDestaqueAdaptada} />
                             </View>
                         )}
                         <View style={styles.headerTextos}>
@@ -86,7 +92,7 @@ export function ModalBase({
                             style={styles.botaoFechar}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         >
-                            <Ionicons name="close" size={20} color="#8D8B84" />
+                            <Ionicons name="close" size={20} color={cores.textoSuave} />
                         </TouchableOpacity>
                     </View>
 
@@ -102,7 +108,7 @@ export function ModalBase({
                         {/* Banner de Erro Inline Padronizado */}
                         {erro ? (
                             <View style={styles.erroContainer}>
-                                <Ionicons name="alert-circle" size={16} color="#B44D4D" />
+                                <Ionicons name="alert-circle" size={16} color={cores.erro} />
                                 <Text style={styles.erroTexto}>{erro}</Text>
                             </View>
                         ) : null}
@@ -125,7 +131,7 @@ export function ModalBase({
                                 <TouchableOpacity
                                     style={[
                                         styles.botaoSalvar,
-                                        { backgroundColor: corDestaque },
+                                        { backgroundColor: corDestaqueAdaptada },
                                         desabilitado && { opacity: 0.7 },
                                     ]}
                                     onPress={onSalvar}
@@ -133,7 +139,7 @@ export function ModalBase({
                                     activeOpacity={0.8}
                                 >
                                     {salvando ? (
-                                        <ActivityIndicator color="#FFFFFF" size="small" />
+                                        <ActivityIndicator color={cores.branco} size="small" />
                                     ) : (
                                         <Text style={styles.botaoSalvarTexto}>{textoSalvar}</Text>
                                     )}
@@ -150,200 +156,210 @@ export function ModalBase({
 /**
  * Estilos reutilizáveis para inputs, labels, chips e linhas dentro de qualquer Modal.
  */
-export const modalFormStyles = StyleSheet.create({
-    label: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        marginBottom: 6,
-    },
-    input: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 11,
-        fontFamily: "Inter_400Regular",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 14,
-    },
-    inputErro: {
-        borderColor: "#B44D4D",
-        backgroundColor: "#FDF2F2",
-    },
-    linhaInputs: {
-        flexDirection: "row",
-        gap: 10,
-    },
-    switchLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingTop: 10,
-        marginTop: 2,
-        marginBottom: 8,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
-    switchSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    chipsScroll: {
-        marginBottom: 14,
-        maxHeight: 40,
-    },
-    chipItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 7,
-        borderRadius: 8,
-        backgroundColor: "#F1F5F9",
-        borderWidth: 1,
-        borderColor: "#CBD5E1",
-        marginRight: 8,
-    },
-    chipItemAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    chipTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#334155"
-    },
-    chipTextoAtivo: {
-        color: "#FFFFFF",
-    },
-});
+function criarModalFormStyles(cores: PaletaTema, ehEscuro = false) {
+    return StyleSheet.create({
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 6,
+        },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 11,
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 14,
+        },
+        inputErro: {
+            borderColor: cores.erro,
+            backgroundColor: cores.erroFundoSuave,
+        },
+        linhaInputs: {
+            flexDirection: "row",
+            gap: 10,
+        },
+        switchLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingTop: 10,
+            marginTop: 2,
+            marginBottom: 8,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        switchSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        chipsScroll: {
+            marginBottom: 14,
+            maxHeight: 40,
+        },
+        chipItem: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 8,
+            backgroundColor: cores.chipFundo,
+            borderWidth: 1,
+            borderColor: cores.bordaForte,
+            marginRight: 8,
+        },
+        chipItemAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        chipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: ehEscuro ? cores.textoSecundario : "#334155",
+        },
+        chipTextoAtivo: {
+            color: cores.branco,
+        },
+    });
+}
 
-const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.45)",
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 16,
-    },
-    card: {
-        width: "100%",
-        maxHeight: "90%",
-        backgroundColor: "#FFFFFF",
-        borderRadius: 20,
-        padding: 22,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        elevation: 8,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 16,
-    },
-    headerIcone: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    headerTextos: {
-        flex: 1,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16.5,
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    botaoFechar: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    corpoScrollWrapper: {
-        marginHorizontal: -4,
-    },
-    corpoScroll: {
-        paddingHorizontal: 4,
-        paddingTop: 4,
-        paddingBottom: 4,
-    },
-    erroContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FDF2F2",
-        paddingHorizontal: 12,
-        paddingVertical: 9,
-        borderRadius: 8,
-        gap: 8,
-        marginTop: 4,
-        marginBottom: 8,
-    },
-    erroTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#B44D4D",
-        flex: 1,
-    },
-    rodapeWrapper: {
-        marginTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
-        paddingTop: 12,
-    },
-    botoesLinha: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 10,
-        marginTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
-        paddingTop: 12,
-    },
-    botaoCancelar: {
-        paddingHorizontal: 16,
-        paddingVertical: 11,
-        borderRadius: 10,
-        backgroundColor: "#F0EFEB",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    botaoCancelarTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#5C5A55",
-    },
-    botaoSalvar: {
-        paddingHorizontal: 20,
-        paddingVertical: 11,
-        borderRadius: 10,
-        justifyContent: "center",
-        alignItems: "center",
-        minWidth: 135,
-    },
-    botaoSalvarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#FFFFFF"
-    },
-});
+export const modalFormStyles = criarModalFormStyles(TEMA_CLARO);
+
+export function useModalFormStyles() {
+    return useEstilos(criarModalFormStyles);
+}
+
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        overlay: {
+            flex: 1,
+            backgroundColor: cores.overlay,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: 16,
+        },
+        card: {
+            width: "100%",
+            maxHeight: "90%",
+            backgroundColor: cores.superficie,
+            borderRadius: 20,
+            padding: 22,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            elevation: 8,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.15,
+            shadowRadius: 12,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 16,
+        },
+        headerIcone: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        headerTextos: {
+            flex: 1,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16.5,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        botaoFechar: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        corpoScrollWrapper: {
+            marginHorizontal: -4,
+        },
+        corpoScroll: {
+            paddingHorizontal: 4,
+            paddingTop: 4,
+            paddingBottom: 4,
+        },
+        erroContainer: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.erroFundoSuave,
+            paddingHorizontal: 12,
+            paddingVertical: 9,
+            borderRadius: 8,
+            gap: 8,
+            marginTop: 4,
+            marginBottom: 8,
+        },
+        erroTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.erro,
+            flex: 1,
+        },
+        rodapeWrapper: {
+            marginTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#F1F5F9",
+            paddingTop: 12,
+        },
+        botoesLinha: {
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            gap: 10,
+            marginTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#F1F5F9",
+            paddingTop: 12,
+        },
+        botaoCancelar: {
+            paddingHorizontal: 16,
+            paddingVertical: 11,
+            borderRadius: 10,
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#F0EFEB",
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        botaoCancelarTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.textoSecundario,
+        },
+        botaoSalvar: {
+            paddingHorizontal: 20,
+            paddingVertical: 11,
+            borderRadius: 10,
+            justifyContent: "center",
+            alignItems: "center",
+            minWidth: 135,
+        },
+        botaoSalvarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.branco,
+        },
+    });
+}
 

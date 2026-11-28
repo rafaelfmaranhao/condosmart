@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
 import {
@@ -21,7 +23,7 @@ import {
     PaginaProprietario,
     Vazio,
     moeda,
-    p,
+    useEstilosProprietario,
 } from "@/components/proprietario/ElementosProprietario";
 
 function normalizar(texto: string) {
@@ -39,6 +41,9 @@ function rotuloBloco(nome: string) {
 export default function UnidadesProprietario() {
     const { usuario, selecionarPerfil } = useAuth();
     const router = useRouter();
+    const p = useEstilosProprietario();
+    const s = useEstilos(criarEstilos);
+    const { cores, ehEscuro } = useTema();
 
     const condominio = usuario!.condominioId;
 
@@ -141,8 +146,8 @@ export default function UnidadesProprietario() {
                     {/* KPIs no padrão de Unidades do Síndico */}
                     <View style={s.kpiContainer}>
                         <View style={s.kpiCard}>
-                            <View style={[s.kpiIcone, { backgroundColor: "#EBF3FA" }]}>
-                                <Ionicons name="business" size={18} color="#227dc3" />
+                            <View style={[s.kpiIcone, { backgroundColor: cores.primariaFundo }]}>
+                                <Ionicons name="business" size={18} color={cores.primaria} />
                             </View>
                             <Text style={s.kpiValor}>{metricas.totalBlocos}</Text>
                             <Text style={s.kpiLabel}>
@@ -151,8 +156,8 @@ export default function UnidadesProprietario() {
                         </View>
 
                         <View style={s.kpiCard}>
-                            <View style={[s.kpiIcone, { backgroundColor: "#F3E8FF" }]}>
-                                <Ionicons name="home" size={18} color="#7E22CE" />
+                            <View style={[s.kpiIcone, { backgroundColor: cores.roxoFundo }]}>
+                                <Ionicons name="home" size={18} color={cores.roxo} />
                             </View>
                             <Text style={s.kpiValor}>{metricas.totalUnidades}</Text>
                             <Text style={s.kpiLabel}>
@@ -166,14 +171,24 @@ export default function UnidadesProprietario() {
                                     s.kpiIcone,
                                     {
                                         backgroundColor:
-                                            metricas.totalEmAberto > 0 ? "#FEF3C7" : "#E8F5E9",
+                                            metricas.totalEmAberto > 0
+                                                ? ehEscuro
+                                                    ? cores.avisoFundo
+                                                    : "#FEF3C7"
+                                                : cores.sucessoFundo,
                                     },
                                 ]}
                             >
                                 <Ionicons
                                     name="receipt"
                                     size={18}
-                                    color={metricas.totalEmAberto > 0 ? "#D97706" : "#2E7D32"}
+                                    color={
+                                        metricas.totalEmAberto > 0
+                                            ? ehEscuro
+                                                ? cores.aviso
+                                                : "#D97706"
+                                            : cores.sucesso
+                                    }
                                 />
                             </View>
                             <Text style={s.kpiValor} numberOfLines={1} adjustsFontSizeToFit>
@@ -185,11 +200,11 @@ export default function UnidadesProprietario() {
 
                     {/* Campo de Busca */}
                     <View style={s.buscaContainer}>
-                        <Ionicons name="search-outline" size={17} color="#8D8B84" />
+                        <Ionicons name="search-outline" size={17} color={cores.textoSuave} />
                         <TextInput
                             accessibilityLabel="Buscar unidade ou bloco"
                             placeholder="Buscar por bloco ou número da unidade..."
-                            placeholderTextColor="#8D8B84"
+                            placeholderTextColor={cores.textoSuave}
                             style={s.buscaInput}
                             value={busca}
                             onChangeText={setBusca}
@@ -201,7 +216,11 @@ export default function UnidadesProprietario() {
                                 onPress={() => setBusca("")}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                             >
-                                <Ionicons name="close-circle" size={17} color="#8D8B84" />
+                                <Ionicons
+                                    name="close-circle"
+                                    size={17}
+                                    color={cores.textoSuave}
+                                />
                             </TouchableOpacity>
                         )}
                     </View>
@@ -232,7 +251,7 @@ export default function UnidadesProprietario() {
             {erro ? (
                 <View accessibilityRole="alert" style={p.erro}>
                     <View style={p.erroTopo}>
-                        <Ionicons name="alert-circle-outline" size={18} color="#B44D4D" />
+                        <Ionicons name="alert-circle-outline" size={18} color={cores.erro} />
                         <Text style={[p.erroTexto, p.flex]}>{erro}</Text>
                     </View>
                 </View>
@@ -252,7 +271,7 @@ export default function UnidadesProprietario() {
                     <View style={s.blocoHeader}>
                         <View style={s.blocoHeaderInfo}>
                             <View style={s.iconeBlocoBadge}>
-                                <Ionicons name="business" size={16} color="#227dc3" />
+                                <Ionicons name="business" size={16} color={cores.primaria} />
                             </View>
                             <Text style={s.blocoNome}>{rotuloBloco(bloco.nome)}</Text>
                             <View style={s.badgeQtdUnidades}>
@@ -293,10 +312,12 @@ export default function UnidadesProprietario() {
                                                     size={16}
                                                     color={
                                                         ativa
-                                                            ? "#227dc3"
+                                                            ? cores.primaria
                                                             : temPendencia
-                                                              ? "#D97706"
-                                                              : "#2E7D32"
+                                                              ? ehEscuro
+                                                                  ? cores.aviso
+                                                                  : "#D97706"
+                                                              : cores.sucesso
                                                     }
                                                 />
                                             </View>
@@ -310,7 +331,7 @@ export default function UnidadesProprietario() {
                                                 <Ionicons
                                                     name="checkmark-circle"
                                                     size={12}
-                                                    color="#227dc3"
+                                                    color={cores.primaria}
                                                 />
                                                 <Text
                                                     style={[
@@ -359,8 +380,8 @@ export default function UnidadesProprietario() {
                                                         {
                                                             color:
                                                                 u.em_aberto > 0
-                                                                    ? "#B44D4D"
-                                                                    : "#2E7D32",
+                                                                    ? cores.erro
+                                                                    : cores.sucesso,
                                                         },
                                                     ]}
                                                 >
@@ -391,7 +412,7 @@ export default function UnidadesProprietario() {
                                                         <Ionicons
                                                             name="home-outline"
                                                             size={14}
-                                                            color="#227dc3"
+                                                            color={cores.primaria}
                                                         />
                                                         <Text style={s.botaoAcaoSecundarioTexto}>
                                                             Ir para Início
@@ -411,7 +432,7 @@ export default function UnidadesProprietario() {
                                                         <Ionicons
                                                             name="receipt-outline"
                                                             size={14}
-                                                            color="#2E7D32"
+                                                            color={cores.sucesso}
                                                         />
                                                         <Text style={s.botaoAcaoVerdeTexto}>
                                                             Ver Finanças
@@ -433,14 +454,14 @@ export default function UnidadesProprietario() {
                                                     {selecionando === u.id ? (
                                                         <ActivityIndicator
                                                             size="small"
-                                                            color="#227dc3"
+                                                            color={cores.primaria}
                                                         />
                                                     ) : (
                                                         <>
                                                             <Ionicons
                                                                 name="swap-horizontal"
                                                                 size={15}
-                                                                color="#227dc3"
+                                                                color={cores.primaria}
                                                             />
                                                             <Text style={s.botaoAcaoSecundarioTexto}>
                                                                 Acompanhar esta unidade
@@ -461,255 +482,256 @@ export default function UnidadesProprietario() {
     );
 }
 
-const s = StyleSheet.create({
-    kpiContainer: {
-        flexDirection: "row",
-        gap: 8,
-    },
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        kpiContainer: {
+            flexDirection: "row",
+            gap: 8,
+        },
 
-    kpiCard: {
-        flex: 1,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        alignItems: "center",
-        elevation: 1,
-    },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            alignItems: "center",
+            elevation: 1,
+        },
 
-    kpiIcone: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-        marginBottom: 6,
-    },
+        kpiIcone: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+            marginBottom: 6,
+        },
 
-    kpiValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
+        kpiValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
 
-    kpiLabel: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 1,
-    },
+        kpiLabel: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 1,
+        },
 
-    buscaContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 12,
-        minHeight: 44,
-        gap: 8,
-    },
+        buscaContainer: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 12,
+            minHeight: 44,
+            gap: 8,
+        },
 
-    buscaInput: {
-        flex: 1,
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#2B2B29",
-        paddingVertical: 8,
-    },
+        buscaInput: {
+            flex: 1,
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.texto,
+            paddingVertical: 8,
+        },
 
-    secaoBloco: {
-        marginTop: 4,
-    },
+        secaoBloco: {
+            marginTop: 4,
+        },
 
-    blocoHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
+        blocoHeader: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10,
+        },
 
-    blocoHeaderInfo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
+        blocoHeaderInfo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
 
-    iconeBlocoBadge: {
-        width: 26,
-        height: 26,
-        borderRadius: 6,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        iconeBlocoBadge: {
+            width: 26,
+            height: 26,
+            borderRadius: 6,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    blocoNome: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
+        blocoNome: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
 
-    badgeQtdUnidades: {
-        backgroundColor: "#F0EFEB",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
+        badgeQtdUnidades: {
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#F0EFEB",
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+        },
 
-    badgeQtdUnidadesTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#5C5A55",
-    },
+        badgeQtdUnidadesTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: cores.textoSecundario,
+        },
 
-    gridUnidades: {
-        gap: 10,
-    },
+        gridUnidades: {
+            gap: 10,
+        },
 
-    cardUnidade: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        elevation: 1,
-    },
+        cardUnidade: {
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            elevation: 1,
+        },
 
-    cardUnidadeAtiva: {
-        borderColor: "#227dc3",
-        backgroundColor: "#F8FBFE",
-    },
+        cardUnidadeAtiva: {
+            borderColor: cores.primaria,
+            backgroundColor: ehEscuro ? cores.superficieDestaque : "#F8FBFE",
+        },
 
-    unidadeTopo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 8,
-    },
+        unidadeTopo: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 8,
+        },
 
-    unidadeNumeroContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        flex: 1,
-        minWidth: 0,
-    },
+        unidadeNumeroContainer: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            flex: 1,
+            minWidth: 0,
+        },
 
-    unidadeIcone: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        unidadeIcone: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    unidadeIconeAtiva: { backgroundColor: "#EBF3FA" },
-    unidadeIconePendente: { backgroundColor: "#FEF3C7" },
-    unidadeIconeEmDia: { backgroundColor: "#E8F5E9" },
+        unidadeIconeAtiva: { backgroundColor: cores.primariaFundo },
+        unidadeIconePendente: { backgroundColor: ehEscuro ? cores.avisoFundo : "#FEF3C7" },
+        unidadeIconeEmDia: { backgroundColor: cores.sucessoFundo },
 
-    unidadeNumero: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 15,
-        color: "#2B2B29",
-    },
+        unidadeNumero: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 15,
+            color: cores.texto,
+        },
 
-    statusBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
+        statusBadge: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+        },
 
-    statusBadgeAtiva: { backgroundColor: "#EBF3FA" },
-    statusBadgePendente: { backgroundColor: "#FFF6DF" },
-    statusBadgeEmDia: { backgroundColor: "#E8F5E9" },
+        statusBadgeAtiva: { backgroundColor: cores.primariaFundo },
+        statusBadgePendente: { backgroundColor: ehEscuro ? cores.avisoFundo : "#FFF6DF" },
+        statusBadgeEmDia: { backgroundColor: cores.sucessoFundo },
 
-    statusBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-    },
+        statusBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+        },
 
-    statusBadgeTextoAtiva: { color: "#227dc3" },
-    statusBadgeTextoPendente: { color: "#A97A2A" },
-    statusBadgeTextoEmDia: { color: "#2E7D32" },
+        statusBadgeTextoAtiva: { color: cores.primaria },
+        statusBadgeTextoPendente: { color: cores.aviso },
+        statusBadgeTextoEmDia: { color: cores.sucesso },
 
-    unidadeDetalhes: {
-        marginTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#F2F2F2",
-        paddingTop: 10,
-        gap: 10,
-    },
+        unidadeDetalhes: {
+            marginTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#F2F2F2",
+            paddingTop: 10,
+            gap: 10,
+        },
 
-    unidadeValoresLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "flex-end",
-    },
+        unidadeValoresLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+        },
 
-    unidadeValorRotulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
+        unidadeValorRotulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
 
-    unidadeValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        marginTop: 2,
-    },
+        unidadeValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            marginTop: 2,
+        },
 
-    unidadeQtdTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
+        unidadeQtdTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
 
-    acoesUnidadeLinha: {
-        flexDirection: "row",
-        gap: 8,
-    },
+        acoesUnidadeLinha: {
+            flexDirection: "row",
+            gap: 8,
+        },
 
-    botaoAcaoSecundario: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        gap: 5,
-    },
+        botaoAcaoSecundario: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 8,
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            gap: 5,
+        },
 
-    botaoAcaoSecundarioTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
+        botaoAcaoSecundarioTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
 
-    botaoAcaoVerde: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#E8F5E9",
-        borderWidth: 1,
-        borderColor: "#C8E6C9",
-        borderRadius: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        gap: 5,
-    },
+        botaoAcaoVerde: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.sucessoFundo,
+            borderWidth: 1,
+            borderColor: cores.sucessoBorda,
+            borderRadius: 8,
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            gap: 5,
+        },
 
-    botaoAcaoVerdeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#2E7D32",
-    },
-});
+        botaoAcaoVerdeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.sucesso,
+        },
+    });

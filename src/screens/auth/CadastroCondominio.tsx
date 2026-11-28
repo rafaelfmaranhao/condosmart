@@ -14,10 +14,14 @@ import { useRouter } from "expo-router";
 import { useAuth } from "./AuthContext";
 import { cadastrarCondominio } from "@/services/condominioService";
 import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export default function CriarCondominio() {
     const router = useRouter();
     const { usuario, selecionarContexto, loadingAuth } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [nome, setNome] = useState("");
     const [endereco, setEndereco] = useState("");
@@ -36,7 +40,7 @@ export default function CriarCondominio() {
             <View style={styles.container}>
                 <ActivityIndicator
                     size="large"
-                    color="#3A5A8C"
+                    color={ehEscuro ? cores.primaria : '#3A5A8C'}
                 />
             </View>
         );
@@ -108,7 +112,7 @@ export default function CriarCondominio() {
                 <TextInput
                     style={styles.input}
                     placeholder="Ex.: Residencial Jardim das Flores"
-                    placeholderTextColor="#9C9A94"
+                    placeholderTextColor={cores.textoTerciario}
                     value={nome}
                     onChangeText={setNome}
                 />
@@ -118,7 +122,7 @@ export default function CriarCondominio() {
                 <TextInput
                     style={styles.input}
                     placeholder="Rua, número, bairro, cidade"
-                    placeholderTextColor="#9C9A94"
+                    placeholderTextColor={cores.textoTerciario}
                     value={endereco}
                     onChangeText={setEndereco}
                 />
@@ -128,7 +132,7 @@ export default function CriarCondominio() {
                 <TextInput
                     style={styles.input}
                     placeholder="00.000.000/0000-00"
-                    placeholderTextColor="#9C9A94"
+                    placeholderTextColor={cores.textoTerciario}
                     keyboardType="numeric"
                     maxLength={18}
                     value={cnpj}
@@ -144,7 +148,7 @@ export default function CriarCondominio() {
                     activeOpacity={0.8}
                 >
                     {carregando ? (
-                        <ActivityIndicator color='#ffffff' />
+                        <ActivityIndicator color={cores.branco} />
                     ) : (
                         <Text style={styles.botaoTexto}>Criar condomínio</Text>
                     )}
@@ -154,35 +158,35 @@ export default function CriarCondominio() {
     );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     container: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#FAFAF8',
+        backgroundColor: ehEscuro ? cores.fundo : '#FAFAF8',
         padding: 24,
     },
 
     card: {
         width: '100%',
         maxWidth: 340,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: cores.superficie,
         borderRadius: 16,
         padding: 24,
         borderWidth: 1,
-        borderColor: '#E2E0DA',
+        borderColor: ehEscuro ? cores.borda : '#E2E0DA',
     },
 
     titulo: {
         fontSize: 18,
         fontWeight: '600',
-        color: '#2B2B29',
+        color: cores.texto,
         marginBottom: 8,
     },
 
     subtitulo: {
         fontSize: 12.5,
-        color: '#8D8B84',
+        color: cores.textoSuave,
         marginBottom: 20,
         lineHeight: 18,
     },
@@ -190,29 +194,30 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 12,
         fontWeight: '600',
-        color: '#2B2B29',
+        color: cores.texto,
         marginBottom: 6,
     },
 
     input: {
         borderWidth: 1,
-        borderColor: '#E2E0DA',
+        borderColor: ehEscuro ? cores.borda : '#E2E0DA',
         borderRadius: 8,
         paddingHorizontal: 12,
         paddingVertical: 10,
         fontSize: 14,
-        color: '#2B2B29',
+        color: cores.texto,
+        backgroundColor: ehEscuro ? cores.superficieSecundaria : 'transparent',
         marginBottom: 14,
     },
 
     erro: {
-        color: '#B44D4D',
+        color: cores.erro,
         fontSize: 12,
         marginBottom: 10,
     },
 
     botao: {
-        backgroundColor: '#3A5A8C',
+        backgroundColor: ehEscuro ? cores.primariaEscura : '#3A5A8C',
         borderRadius: 8,
         paddingVertical: 12,
         alignItems: 'center',
@@ -221,7 +226,7 @@ const styles = StyleSheet.create({
     },
 
     botaoTexto: {
-        color: '#FFFFFF',
+        color: cores.branco,
         fontWeight: '600',
         fontSize: 14,
     },

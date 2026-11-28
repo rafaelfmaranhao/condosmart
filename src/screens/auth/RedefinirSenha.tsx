@@ -13,8 +13,12 @@ import {
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { redefinirSenha } from '@/services/authService';
+import { PaletaTema } from '@/constants/theme';
+import { useEstilos, useTema } from '@/contexts/ThemeContext';
 
 export default function RedefinirSenhaScreen() {
+  const { cores, ehEscuro } = useTema();
+  const styles = useEstilos(criarEstilos);
 
   const params = useLocalSearchParams<{ email?: string }>();
 
@@ -72,7 +76,7 @@ export default function RedefinirSenhaScreen() {
           <TextInput
             style={styles.input}
             placeholder="seu@email.com"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -83,7 +87,7 @@ export default function RedefinirSenhaScreen() {
           <TextInput
             style={styles.input}
             placeholder="Código recebido"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
             value={codigo}
             onChangeText={setCodigo}
             autoCapitalize="none"
@@ -93,7 +97,7 @@ export default function RedefinirSenhaScreen() {
           <TextInput
             style={styles.input}
             placeholder="Mínimo 8 caracteres"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
             value={novaSenha}
             onChangeText={setNovaSenha}
             secureTextEntry
@@ -107,7 +111,7 @@ export default function RedefinirSenhaScreen() {
             disabled={carregando}
           >
             {carregando ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={cores.branco} />
             ) : (
               <Text style={styles.botaoTexto}>Alterar Senha</Text>
             )}
@@ -127,10 +131,10 @@ export default function RedefinirSenhaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: ehEscuro ? cores.fundo : '#FAFAFA',
   },
   scrollContainer: {
     flexGrow: 1,
@@ -141,20 +145,20 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#1769A9',
+    color: ehEscuro ? cores.primaria : cores.primariaEscura,
     marginBottom: 20,
     textAlign: 'center',
   },
   card: {
     width: '100%',
     maxWidth: 350,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: cores.superficie,
     borderRadius: 16,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#E2E0DA',
+    borderColor: ehEscuro ? cores.borda : '#E2E0DA',
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: cores.sombra,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -162,13 +166,13 @@ const styles = StyleSheet.create({
   titulo: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#2B2B29',
+    color: cores.texto,
     textAlign: 'center',
     marginBottom: 6,
   },
   taglineCard: {
     fontSize: 13,
-    color: '#8D8B84',
+    color: cores.textoSuave,
     textAlign: 'center',
     marginBottom: 24,
     lineHeight: 18,
@@ -176,28 +180,28 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2B2B29',
+    color: cores.texto,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E2E0DA',
+    borderColor: ehEscuro ? cores.borda : '#E2E0DA',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#2B2B29',
+    color: cores.texto,
     marginBottom: 16,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: ehEscuro ? cores.superficieSecundaria : '#FAFAFA',
   },
   erro: {
-    color: '#B44D4D',
+    color: cores.erro,
     fontSize: 12,
     marginBottom: 12,
     textAlign: 'center',
   },
   botao: {
-    backgroundColor: '#1769A9',
+    backgroundColor: cores.primariaEscura,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -207,7 +211,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   botaoTexto: {
-    color: '#FFFFFF',
+    color: cores.branco,
     fontWeight: '600',
     fontSize: 15,
   },
@@ -217,10 +221,10 @@ const styles = StyleSheet.create({
   },
   textoVoltar: {
     fontSize: 13,
-    color: '#8D8B84',
+    color: cores.textoSuave,
   },
   linkDestaque: {
-    color: '#1769A9',
+    color: ehEscuro ? cores.primaria : cores.primariaEscura,
     fontWeight: '600',
   },
 });

@@ -11,6 +11,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { criarBloco } from "@/services/unidadeService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalNovoBlocoProps {
     visivel: boolean;
@@ -26,6 +28,8 @@ export function ModalNovoBloco({
     condominioId
 }: ModalNovoBlocoProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
     const [nome, setNome] = useState("");
     const [erro, setErro] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -74,14 +78,14 @@ export function ModalNovoBloco({
                     {/* Header */}
                     <View style={styles.header}>
                         <View style={styles.headerIcone}>
-                            <Ionicons name="business-outline" size={20} color="#227dc3" />
+                            <Ionicons name="business-outline" size={20} color={cores.primaria} />
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.titulo}>Novo Bloco / Torre</Text>
                             <Text style={styles.subtitulo}>Organize os grupos de unidades do condomínio</Text>
                         </View>
                         <TouchableOpacity onPress={handleFechar} style={styles.botaoFechar}>
-                            <Ionicons name="close" size={20} color="#8D8B84" />
+                            <Ionicons name="close" size={20} color={cores.textoSuave} />
                         </TouchableOpacity>
                     </View>
 
@@ -90,7 +94,7 @@ export function ModalNovoBloco({
                     <TextInput
                         style={[styles.input, erro ? styles.inputErro : null]}
                         placeholder="Ex.: Bloco A, Torre Sul, Edifício Solar"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={nome}
                         onChangeText={(txt) => {
                             setNome(txt);
@@ -102,7 +106,7 @@ export function ModalNovoBloco({
                     {/* Mensagem de Erro Inline */}
                     {erro ? (
                         <View style={styles.erroContainer}>
-                            <Ionicons name="alert-circle" size={16} color="#B44D4D" />
+                            <Ionicons name="alert-circle" size={16} color={cores.erro} />
                             <Text style={styles.erroTexto}>{erro}</Text>
                         </View>
                     ) : null}
@@ -124,7 +128,7 @@ export function ModalNovoBloco({
                             activeOpacity={0.8}
                         >
                             {salvando ? (
-                                <ActivityIndicator color="#FFFFFF" size="small" />
+                                <ActivityIndicator color={cores.branco} size="small" />
                             ) : (
                                 <Text style={styles.botaoSalvarTexto}>Cadastrar Bloco</Text>
                             )}
@@ -136,126 +140,128 @@ export function ModalNovoBloco({
     );
 }
 
-const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.45)",
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 16,
-    },
-    card: {
-        width: "100%",
-        maxWidth: 420,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 20,
-        padding: 22,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        elevation: 8,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 18,
-    },
-    headerIcone: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16.5,
-        fontWeight: "700",
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    botaoFechar: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    label: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        marginBottom: 6,
-    },
-    input: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-        color: "#2B2B29",
-        marginBottom: 16,
-    },
-    inputErro: {
-        borderColor: "#B44D4D",
-        backgroundColor: "#FDF2F2",
-    },
-    erroContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FDF2F2",
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 8,
-        gap: 8,
-        marginBottom: 16,
-    },
-    erroTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#B44D4D",
-        flex: 1,
-    },
-    botoesLinha: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 10,
-    },
-    botaoCancelar: {
-        paddingHorizontal: 16,
-        paddingVertical: 11,
-        borderRadius: 10,
-        backgroundColor: "#F0EFEB",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    botaoCancelarTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#5C5A55",
-    },
-    botaoSalvar: {
-        paddingHorizontal: 20,
-        paddingVertical: 11,
-        borderRadius: 10,
-        backgroundColor: "#227dc3",
-        justifyContent: "center",
-        alignItems: "center",
-        minWidth: 130,
-    },
-    botaoSalvarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#FFFFFF",
-        fontWeight: "700",
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        overlay: {
+            flex: 1,
+            backgroundColor: cores.overlay,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: 16,
+        },
+        card: {
+            width: "100%",
+            maxWidth: 420,
+            backgroundColor: cores.superficie,
+            borderRadius: 20,
+            padding: 22,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            elevation: 8,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 18,
+        },
+        headerIcone: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16.5,
+            fontWeight: "700",
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        botaoFechar: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 6,
+        },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            color: cores.texto,
+            marginBottom: 16,
+        },
+        inputErro: {
+            borderColor: cores.erro,
+            backgroundColor: cores.erroFundoSuave,
+        },
+        erroContainer: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.erroFundoSuave,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 8,
+            gap: 8,
+            marginBottom: 16,
+        },
+        erroTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.erro,
+            flex: 1,
+        },
+        botoesLinha: {
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            gap: 10,
+        },
+        botaoCancelar: {
+            paddingHorizontal: 16,
+            paddingVertical: 11,
+            borderRadius: 10,
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#F0EFEB",
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        botaoCancelarTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.textoSecundario,
+        },
+        botaoSalvar: {
+            paddingHorizontal: 20,
+            paddingVertical: 11,
+            borderRadius: 10,
+            backgroundColor: cores.primaria,
+            justifyContent: "center",
+            alignItems: "center",
+            minWidth: 130,
+        },
+        botaoSalvarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.branco,
+            fontWeight: "700",
+        },
+    });
+}

@@ -7,12 +7,17 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Platform,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { CardEnquetes } from "@/components/CardEnquetes";
 import { ModalNovaOcorrencia } from "@/components/ModalNovaOcorrencia";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import {
   listarEnquetes,
   votarEnquete,
@@ -24,18 +29,41 @@ import {
   StatusOcorrencia,
 } from "@/services/ocorrenciaService";
 
-const STATUS_CONFIG: Record<
-  StatusOcorrencia,
-  { label: string; bg: string; color: string }
-> = {
-  aberta: { label: "Aberta", bg: "#FFF7E6", color: "#D39F3E" },
-  em_analise: { label: "Em Análise", bg: "#EBF3FA", color: "#227dc3" },
-  resolvida: { label: "Resolvida", bg: "#E6F9F0", color: "#10B981" },
-  arquivada: { label: "Arquivada", bg: "#F1F5F9", color: "#64748B" },
-};
+function obterStatusConfig(
+  cores: PaletaTema,
+  ehEscuro: boolean
+): Record<StatusOcorrencia, { label: string; bg: string; color: string }> {
+  return {
+    aberta: {
+      label: "Aberta",
+      bg: ehEscuro ? cores.avisoFundo : "#FFF7E6",
+      color: ehEscuro ? cores.aviso : "#D39F3E",
+    },
+    em_analise: {
+      label: "Em Análise",
+      bg: cores.primariaFundo,
+      color: cores.primaria,
+    },
+    resolvida: {
+      label: "Resolvida",
+      bg: ehEscuro ? cores.sucessoFundo : "#E6F9F0",
+      color: ehEscuro ? cores.sucesso : "#10B981",
+    },
+    arquivada: {
+      label: "Arquivada",
+      bg: ehEscuro ? cores.neutroBadgeFundo : "#F1F5F9",
+      color: ehEscuro ? cores.neutroBadge : "#64748B",
+    },
+  };
+}
 
 export default function ComunicacaoMorador() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const ehDesktop = Platform.OS === "web" && width >= 768;
+  const { cores, ehEscuro } = useTema();
+  const styles = useEstilos(criarEstilos);
+  const statusConfig = obterStatusConfig(cores, ehEscuro);
   const { usuario } = useAuth();
 
   const [enquetes, setEnquetes] = useState<EnqueteItem[]>([]);
@@ -115,7 +143,12 @@ export default function ComunicacaoMorador() {
       style={styles.container}
       contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[cores.primaria]}
+          tintColor={cores.primaria}
+        />
       }
     >
       <View style={styles.header}>
@@ -126,14 +159,17 @@ export default function ComunicacaoMorador() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.botaoReclamacao}
-          onPress={() => setModalOcorrenciaVisivel(true)}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-          <Text style={styles.botaoReclamacaoTexto}>Reclamação</Text>
-        </TouchableOpacity>
+        <View style={styles.headerAcoes}>
+          <TouchableOpacity
+            style={styles.botaoReclamacao}
+            onPress={() => setModalOcorrenciaVisivel(true)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="add-circle-outline" size={18} color={cores.branco} />
+            <Text style={styles.botaoReclamacaoTexto}>Reclamação</Text>
+          </TouchableOpacity>
+          {!ehDesktop && <BotaoTema compacto />}
+        </View>
       </View>
 
       <CardEnquetes
@@ -145,7 +181,11 @@ export default function ComunicacaoMorador() {
       <View style={styles.secaoCard}>
         <View style={styles.headerSecao}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Ionicons name="chatbox-ellipses" size={18} color="#D39F3E" />
+            <Ionicons
+              name="chatbox-ellipses"
+              size={18}
+              color={ehEscuro ? cores.aviso : "#D39F3E"}
+            />
             <Text style={styles.tituloSecao}>Minhas Reclamações</Text>
           </View>
           <Text style={styles.subtituloSecao}>
@@ -156,12 +196,12 @@ export default function ComunicacaoMorador() {
         {loadingOcorrencias ? (
           <ActivityIndicator
             size="small"
-            color="#227dc3"
+            color={cores.primaria}
             style={{ marginVertical: 20 }}
           />
         ) : ocorrencias.length === 0 ? (
           <View style={styles.vazioContainer}>
-            <Ionicons name="document-text-outline" size={32} color="#CBD5E1" />
+            <Ionicons name="document-text-outline" size={32} color={cores.bordaForte} />
             <Text style={styles.vazioTexto}>
               Você ainda não abriu nenhuma reclamação.
             </Text>
@@ -173,7 +213,7 @@ export default function ComunicacaoMorador() {
           <View style={{ gap: 12 }}>
             {ocorrencias.map((item) => {
               const badge =
-                STATUS_CONFIG[item.status] || STATUS_CONFIG.aberta;
+                statusConfig[item.status] || statusConfig.aberta;
 
               return (
                 <View key={item.id} style={styles.ocorrenciaItem}>
@@ -237,148 +277,156 @@ export default function ComunicacaoMorador() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F7F9FC",
-  },
-  conteudo: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 4,
-  },
-  titulo: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#2B2B29",
-  },
-  subtitulo: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 12.5,
-    color: "#8D8B84",
-    marginTop: 2,
-  },
-  botaoReclamacao: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1769A9",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
-  },
-  botaoReclamacaoTexto: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  secaoCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  headerSecao: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  tituloSecao: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#2B2B29",
-  },
-  subtituloSecao: {
-    fontSize: 12,
-    color: "#8D8B84",
-  },
-  vazioContainer: {
-    alignItems: "center",
-    paddingVertical: 24,
-    gap: 6,
-  },
-  vazioTexto: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#64748B",
-  },
-  vazioSubtexto: {
-    fontSize: 12,
-    color: "#94A3B8",
-    textAlign: "center",
-  },
-  ocorrenciaItem: {
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 12,
-    padding: 14,
-    backgroundColor: "#FAFAF9",
-    gap: 6,
-  },
-  ocorrenciaTopo: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  ocorrenciaCategoria: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#64748B",
-    letterSpacing: 0.5,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  statusBadgeTexto: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  ocorrenciaTitulo: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1E293B",
-  },
-  ocorrenciaDescricao: {
-    fontSize: 13,
-    color: "#475569",
-    lineHeight: 19,
-  },
-  respostaBox: {
-    marginTop: 6,
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: "#EBF3FA",
-    borderLeftWidth: 3,
-    borderLeftColor: "#227dc3",
-  },
-  respostaLabel: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: "#1769A9",
-    marginBottom: 2,
-  },
-  respostaTexto: {
-    fontSize: 12.5,
-    color: "#1E293B",
-  },
-  ocorrenciaData: {
-    fontSize: 11,
-    color: "#94A3B8",
-    marginTop: 4,
-  },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: cores.fundo,
+    },
+    conteudo: {
+      padding: 16,
+      paddingBottom: 40,
+      gap: 16,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      marginBottom: 4,
+    },
+    headerAcoes: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    titulo: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 24,
+      fontWeight: "800",
+      color: cores.texto,
+    },
+    subtitulo: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 12.5,
+      color: cores.textoSuave,
+      marginTop: 2,
+    },
+    botaoReclamacao: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: cores.primariaEscura,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 10,
+      gap: 6,
+    },
+    botaoReclamacaoTexto: {
+      color: cores.branco,
+      fontSize: 13,
+      fontWeight: "700",
+    },
+    secaoCard: {
+      backgroundColor: cores.superficie,
+      borderRadius: 16,
+      padding: 16,
+      borderWidth: ehEscuro ? 1 : 0,
+      borderColor: cores.borda,
+      shadowColor: cores.sombra,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    headerSecao: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 14,
+    },
+    tituloSecao: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: cores.texto,
+    },
+    subtituloSecao: {
+      fontSize: 12,
+      color: cores.textoSuave,
+    },
+    vazioContainer: {
+      alignItems: "center",
+      paddingVertical: 24,
+      gap: 6,
+    },
+    vazioTexto: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: ehEscuro ? cores.textoSecundario : "#64748B",
+    },
+    vazioSubtexto: {
+      fontSize: 12,
+      color: ehEscuro ? cores.textoSuave : "#94A3B8",
+      textAlign: "center",
+    },
+    ocorrenciaItem: {
+      borderWidth: 1,
+      borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+      borderRadius: 12,
+      padding: 14,
+      backgroundColor: ehEscuro ? cores.superficieSecundaria : "#FAFAF9",
+      gap: 6,
+    },
+    ocorrenciaTopo: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    ocorrenciaCategoria: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: ehEscuro ? cores.textoSuave : "#64748B",
+      letterSpacing: 0.5,
+    },
+    statusBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    statusBadgeTexto: {
+      fontSize: 11,
+      fontWeight: "700",
+    },
+    ocorrenciaTitulo: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: ehEscuro ? cores.texto : "#1E293B",
+    },
+    ocorrenciaDescricao: {
+      fontSize: 13,
+      color: ehEscuro ? cores.textoSecundario : "#475569",
+      lineHeight: 19,
+    },
+    respostaBox: {
+      marginTop: 6,
+      padding: 10,
+      borderRadius: 8,
+      backgroundColor: cores.primariaFundo,
+      borderLeftWidth: 3,
+      borderLeftColor: cores.primaria,
+    },
+    respostaLabel: {
+      fontSize: 11.5,
+      fontWeight: "700",
+      color: ehEscuro ? cores.primaria : cores.primariaEscura,
+      marginBottom: 2,
+    },
+    respostaTexto: {
+      fontSize: 12.5,
+      color: ehEscuro ? cores.texto : "#1E293B",
+    },
+    ocorrenciaData: {
+      fontSize: 11,
+      color: ehEscuro ? cores.textoSuave : "#94A3B8",
+      marginTop: 4,
+    },
+  });

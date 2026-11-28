@@ -8,7 +8,8 @@ import {
     ActivityIndicator,
     RefreshControl,
     Alert,
-    Platform
+    Platform,
+    useWindowDimensions
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +32,9 @@ import { ModalNovaDespesa } from "@/components/ModalNovaDespesa";
 import { ModalDetalhesFinanceiro } from "@/components/ModalDetalhesFinanceiro";
 import { ModalAdicionarSaldo } from "@/components/ModalAdicionarSaldo";
 import { ModalNovaCobranca } from "@/components/ModalNovaCobranca";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 const NOMES_MESES = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -41,6 +45,10 @@ export function FinancasSindico() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario } = useAuth();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [periodoMes, setPeriodoMes] = useState<{ mes: number; ano: number } | null>(() => {
         const hoje = new Date();
@@ -192,7 +200,7 @@ export function FinancasSindico() {
     if (carregando && !refreshing) {
         return (
             <View style={[styles.container, styles.loadingCenter]}>
-                <ActivityIndicator size="large" color="#227dc3" />
+                <ActivityIndicator size="large" color={cores.primaria} />
                 <Text style={styles.loadingTexto}>Carregando finanças...</Text>
             </View>
         );
@@ -208,49 +216,52 @@ export function FinancasSindico() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={() => carregarDadosFinanceiros(true)}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
                 {/* Header com Seletor de Mês Dinâmico */}
                 <View style={styles.header}>
-                    <View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={styles.titulo}>Finanças</Text>
                         <Text style={styles.subtitulo}>Gestão financeira e fluxo de caixa</Text>
                     </View>
-                    <View style={styles.seletorMes}>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel="Mês anterior"
-                            onPress={handleMesAnterior}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                            <Ionicons name="chevron-back" size={18} color="#2B2B29" />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel={
-                                periodoMes
-                                    ? "Exibir todo o período"
-                                    : "Filtrar pelo mês atual"
-                            }
-                            onPress={alternarPeriodoMes}
-                        >
-                            <Text style={styles.mesTexto}>
-                                {periodoMes
-                                    ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
-                                    : "Todos"}
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel="Próximo mês"
-                            onPress={handleProximoMes}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                            <Ionicons name="chevron-forward" size={18} color="#2B2B29" />
-                        </TouchableOpacity>
+                    <View style={styles.headerDireita}>
+                        <View style={styles.seletorMes}>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Mês anterior"
+                                onPress={handleMesAnterior}
+                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            >
+                                <Ionicons name="chevron-back" size={18} color={cores.texto} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                    periodoMes
+                                        ? "Exibir todo o período"
+                                        : "Filtrar pelo mês atual"
+                                }
+                                onPress={alternarPeriodoMes}
+                            >
+                                <Text style={styles.mesTexto}>
+                                    {periodoMes
+                                        ? `${NOMES_MESES[periodoMes.mes - 1]}, ${periodoMes.ano}`
+                                        : "Todos"}
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Próximo mês"
+                                onPress={handleProximoMes}
+                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            >
+                                <Ionicons name="chevron-forward" size={18} color={cores.texto} />
+                            </TouchableOpacity>
+                        </View>
+                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 
@@ -269,12 +280,12 @@ export function FinancasSindico() {
                         {/* Receitas pagas */}
                         <View style={styles.resumoColuna}>
                             <View style={styles.iconeRotulo}>
-                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#E8F5E9" }]}>
-                                    <Ionicons name="arrow-up" size={12} color="#2E7D32" />
+                                <View style={[styles.miniBadgeIcon, { backgroundColor: cores.sucessoFundo }]}>
+                                    <Ionicons name="arrow-up" size={12} color={cores.sucesso} />
                                 </View>
                                 <Text style={styles.resumoRotulo}>Entradas (Pagas)</Text>
                             </View>
-                            <Text style={[styles.resumoValor, { color: "#2E7D32" }]}>
+                            <Text style={[styles.resumoValor, { color: cores.sucesso }]}>
                                 + {formatarMoeda(resumo?.receitas_pagas)}
                             </Text>
                         </View>
@@ -284,12 +295,12 @@ export function FinancasSindico() {
                         {/* Despesas pagas */}
                         <View style={styles.resumoColuna}>
                             <View style={styles.iconeRotulo}>
-                                <View style={[styles.miniBadgeIcon, { backgroundColor: "#FCE8E8" }]}>
-                                    <Ionicons name="arrow-down" size={12} color="#B44D4D" />
+                                <View style={[styles.miniBadgeIcon, { backgroundColor: cores.erroFundo }]}>
+                                    <Ionicons name="arrow-down" size={12} color={cores.erro} />
                                 </View>
                                 <Text style={styles.resumoRotulo}>Saídas (Pagas)</Text>
                             </View>
-                            <Text style={[styles.resumoValor, { color: "#B44D4D" }]}>
+                            <Text style={[styles.resumoValor, { color: cores.erro }]}>
                                 - {formatarMoeda(resumo?.despesas_pagas)}
                             </Text>
                         </View>
@@ -300,7 +311,7 @@ export function FinancasSindico() {
                 <View style={styles.kpiLinha}>
                     <View style={styles.kpiCard}>
                         <Text style={styles.kpiLabel}>Inadimplência</Text>
-                        <Text style={[styles.kpiValor, { color: "#B44D4D" }]}>
+                        <Text style={[styles.kpiValor, { color: cores.erro }]}>
                             {resumo?.inadimplencia.taxa_percentual.toFixed(1) ?? "0.0"}%
                         </Text>
                         <Text style={styles.kpiSub}>
@@ -312,7 +323,7 @@ export function FinancasSindico() {
                         <Text style={styles.kpiLabel}>
                             {periodoMes ? "A Pagar no Mês" : "Total a Pagar"}
                         </Text>
-                        <Text style={[styles.kpiValor, { color: "#A97A2A" }]}>
+                        <Text style={[styles.kpiValor, { color: cores.aviso }]}>
                             {formatarMoeda(
                                 periodoMes
                                     ? resumo?.despesas_pendentes
@@ -335,7 +346,7 @@ export function FinancasSindico() {
                 >
                     <View style={styles.bannerRelatoriosEsquerda}>
                         <View style={styles.bannerRelatoriosIcone}>
-                            <Ionicons name="stats-chart" size={18} color="#227dc3" />
+                            <Ionicons name="stats-chart" size={18} color={cores.primaria} />
                         </View>
                         <View>
                             <Text style={styles.bannerRelatoriosTitulo}>Relatórios Financeiros & Balancete</Text>
@@ -344,7 +355,7 @@ export function FinancasSindico() {
                     </View>
                     <View style={styles.bannerRelatoriosDireita}>
                         <Text style={styles.bannerRelatoriosLink}>Abrir</Text>
-                        <Ionicons name="chevron-forward" size={16} color="#227dc3" />
+                        <Ionicons name="chevron-forward" size={16} color={cores.primaria} />
                     </View>
                 </TouchableOpacity>
 
@@ -355,7 +366,7 @@ export function FinancasSindico() {
                         activeOpacity={0.8}
                         onPress={() => setModalNovaDespesaVisivel(true)}
                     >
-                        <Ionicons name="add" size={18} color="#FFFFFF" />
+                        <Ionicons name="add" size={18} color={cores.branco} />
                         <Text style={styles.botaoPrincipalTexto}>Lançar Despesa</Text>
                     </TouchableOpacity>
 
@@ -364,7 +375,7 @@ export function FinancasSindico() {
                         activeOpacity={0.8}
                         onPress={() => setModalNovaCobrancaVisivel(true)}
                     >
-                        <Ionicons name="receipt-outline" size={17} color="#227dc3" />
+                        <Ionicons name="receipt-outline" size={17} color={cores.primaria} />
                         <Text style={styles.botaoSecundarioTexto}>Gerar Taxas</Text>
                     </TouchableOpacity>
 
@@ -373,7 +384,7 @@ export function FinancasSindico() {
                         activeOpacity={0.8}
                         onPress={() => setModalAdicionarSaldoVisivel(true)}
                     >
-                        <Ionicons name="add-circle-outline" size={18} color="#2E7D32" />
+                        <Ionicons name="add-circle-outline" size={18} color={cores.sucesso} />
                         <Text style={styles.botaoAdicionarSaldoTexto}>Adicionar Saldo</Text>
                     </TouchableOpacity>
                 </View>
@@ -388,7 +399,7 @@ export function FinancasSindico() {
                         <Ionicons 
                             name="arrow-down-circle-outline" 
                             size={16} 
-                            color={abaAtiva === "despesas" ? "#227dc3" : "#8D8B84"} 
+                            color={abaAtiva === "despesas" ? cores.primaria : cores.textoSuave} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "despesas" && styles.abaTextoAtivo]}>
                             Contas a Pagar ({despesas.length})
@@ -403,7 +414,7 @@ export function FinancasSindico() {
                         <Ionicons 
                             name="people-outline" 
                             size={16} 
-                            color={abaAtiva === "cobrancas" ? "#227dc3" : "#8D8B84"} 
+                            color={abaAtiva === "cobrancas" ? cores.primaria : cores.textoSuave} 
                         />
                         <Text style={[styles.abaTexto, abaAtiva === "cobrancas" && styles.abaTextoAtivo]}>
                             Contas a Receber ({cobrancas.length})
@@ -448,7 +459,7 @@ export function FinancasSindico() {
                         
                         {despesasFiltradas.length === 0 ? (
                             <View style={styles.estadoVazio}>
-                                <Ionicons name="receipt-outline" size={36} color="#CADCEC" />
+                                <Ionicons name="receipt-outline" size={36} color={cores.borda} />
                                 <Text style={styles.estadoVazioTitulo}>Nenhuma despesa para este período</Text>
                                 <Text style={styles.estadoVazioSub}>
                                     Toque em "Nova Despesa" acima para lançar uma nova conta do condomínio.
@@ -470,7 +481,7 @@ export function FinancasSindico() {
                                         onPress={() => confirmarPagamentoDespesa(item)}
                                     >
                                         <View style={styles.itemIconeContainer}>
-                                            <Ionicons name={iconeNome} size={20} color="#227dc3" />
+                                            <Ionicons name={iconeNome} size={20} color={cores.primaria} />
                                         </View>
 
                                         <View style={styles.itemInfo}>
@@ -484,11 +495,11 @@ export function FinancasSindico() {
                                             <Text style={styles.itemValor}>{formatarMoeda(item.valor)}</Text>
                                             <View style={[
                                                 styles.statusBadge, 
-                                                { backgroundColor: isPago ? "#E8F5E9" : "#F5EEDE" }
+                                                { backgroundColor: isPago ? cores.sucessoFundo : cores.avisoFundo }
                                             ]}>
                                                 <Text style={[
                                                     styles.statusBadgeTexto, 
-                                                    { color: isPago ? "#2E7D32" : "#A97A2A" }
+                                                    { color: isPago ? cores.sucesso : cores.aviso }
                                                 ]}>
                                                     {isPago ? "Pago" : "A Pagar"}
                                                 </Text>
@@ -508,7 +519,7 @@ export function FinancasSindico() {
                         
                         {cobrancasFiltradas.length === 0 ? (
                             <View style={styles.estadoVazio}>
-                                <Ionicons name="people-outline" size={36} color="#CADCEC" />
+                                <Ionicons name="people-outline" size={36} color={cores.borda} />
                                 <Text style={styles.estadoVazioTitulo}>Nenhuma cobrança encontrada</Text>
                                 <Text style={styles.estadoVazioSub}>
                                     Toque em "Gerar Taxas" acima para lançar as taxas condominiais das unidades.
@@ -519,17 +530,17 @@ export function FinancasSindico() {
                                 const isPago = item.status === "pago";
                                 const isAtrasado = item.status === "atrasado";
 
-                                let badgeBg = "#E8F5E9";
-                                let badgeColor = "#2E7D32";
+                                let badgeBg = cores.sucessoFundo;
+                                let badgeColor = cores.sucesso;
                                 let statusNome = "Pago";
 
                                 if (isAtrasado) {
-                                    badgeBg = "#FCE8E8";
-                                    badgeColor = "#B44D4D";
+                                    badgeBg = cores.erroFundo;
+                                    badgeColor = cores.erro;
                                     statusNome = "Atrasado";
                                 } else if (!isPago) {
-                                    badgeBg = "#F5EEDE";
-                                    badgeColor = "#A97A2A";
+                                    badgeBg = cores.avisoFundo;
+                                    badgeColor = cores.aviso;
                                     statusNome = "Pendente";
                                 }
 
@@ -543,8 +554,8 @@ export function FinancasSindico() {
                                         activeOpacity={0.7}
                                         onPress={() => confirmarPagamentoCobranca(item)}
                                     >
-                                        <View style={[styles.itemIconeContainer, { backgroundColor: "#EBF3FA" }]}>
-                                            <Ionicons name="home-outline" size={18} color="#227dc3" />
+                                        <View style={[styles.itemIconeContainer, { backgroundColor: cores.primariaFundo }]}>
+                                            <Ionicons name="home-outline" size={18} color={cores.primaria} />
                                         </View>
 
                                         <View style={styles.itemInfo}>
@@ -618,399 +629,406 @@ export function FinancasSindico() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
-    loadingCenter: {
-        justifyContent: "center",
-        alignItems: "center",
-        gap: 12,
-    },
-    loadingTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-        color: "#8D8B84",
-    },
-    conteudo: {
-        padding: 16,
-        paddingBottom: 48,
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 16,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 24,
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    seletorMes: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        gap: 6,
-    },
-    mesTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#2B2B29",
-    },
-    cardSaldo: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 18,
-        marginBottom: 14,
-        elevation: 2,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-    },
-    cardSaldoLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-        marginBottom: 4,
-    },
-    cardSaldoValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 30,
-        color: "#227dc3"
-    },
-    saldoDivisor: {
-        height: 1,
-        backgroundColor: "#EFEEEA",
-        marginVertical: 14,
-    },
-    resumoLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    resumoColuna: {
-        flex: 1,
-    },
-    divisorVertical: {
-        width: 1,
-        height: 36,
-        backgroundColor: "#EFEEEA",
-        marginHorizontal: 12,
-    },
-    iconeRotulo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: 4,
-    },
-    miniBadgeIcon: {
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    resumoRotulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
-    resumoValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14.5
-    },
-    kpiLinha: {
-        flexDirection: "row",
-        gap: 10,
-        marginBottom: 14,
-    },
-    kpiCard: {
-        flex: 1,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 16,
-        padding: 12,
-        elevation: 1,
-    },
-    kpiLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginBottom: 2,
-    },
-    kpiValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20
-    },
-    kpiSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    bannerRelatorios: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: "#EBF3FA",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 14,
-        padding: 12,
-        marginBottom: 14,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    bannerRelatoriosEsquerda: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        flex: 1,
-    },
-    bannerRelatoriosIcone: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        justifyContent: "center",
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    bannerRelatoriosTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#227dc3",
-    },
-    bannerRelatoriosSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#5B7A98",
-        marginTop: 1,
-    },
-    bannerRelatoriosDireita: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 2,
-    },
-    bannerRelatoriosLink: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
-    botoesAcao: {
-        flexDirection: "row",
-        gap: 8,
-        marginBottom: 16,
-    },
-    botaoPrincipal: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#227dc3",
-        borderRadius: 10,
-        paddingVertical: 11,
-        paddingHorizontal: 6,
-        gap: 4,
-        elevation: 2,
-    },
-    botaoPrincipalTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#FFFFFF"
-    },
-    botaoSecundario: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#227dc3",
-        borderRadius: 10,
-        paddingVertical: 11,
-        paddingHorizontal: 6,
-        gap: 4,
-    },
-    botaoSecundarioTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#227dc3"
-    },
-    botaoAdicionarSaldo: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#E8F5E9",
-        borderWidth: 1,
-        borderColor: "#C8E6C9",
-        borderRadius: 10,
-        paddingVertical: 11,
-        paddingHorizontal: 6,
-        gap: 4,
-        elevation: 1,
-    },
-    botaoAdicionarSaldoTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#2E7D32"
-    },
-    containerAbas: {
-        flexDirection: "row",
-        backgroundColor: "#EBF1F7",
-        borderRadius: 12,
-        padding: 4,
-        marginBottom: 12,
-    },
-    abaItem: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 10,
-        borderRadius: 8,
-        gap: 6,
-    },
-    abaItemAtiva: {
-        backgroundColor: "#FFFFFF",
-        elevation: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.08,
-        shadowRadius: 2,
-    },
-    abaTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-    },
-    abaTextoAtivo: {
-        fontFamily: "Inter_700Bold",
-        color: "#227dc3"
-    },
-    filtrosLinha: {
-        flexDirection: "row",
-        gap: 8,
-        marginBottom: 14,
-    },
-    chip: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    chipAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    chipTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
-    chipTextoAtivo: {
-        color: "#FFFFFF",
-    },
-    cardLista: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        elevation: 2,
-    },
-    listaTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 12,
-    },
-    itemLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 12,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
-    itemIconeContainer: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#F0F5FA",
-        justifyContent: "center",
-        alignItems: "center",
-        marginRight: 10,
-    },
-    itemInfo: {
-        flex: 1,
-        marginRight: 8,
-    },
-    itemTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-        marginBottom: 2,
-    },
-    itemSubtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
-    itemValorContainer: {
-        alignItems: "flex-end",
-    },
-    itemValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 4,
-    },
-    statusBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
-    statusBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 10.5,
-    },
-    estadoVazio: {
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 32,
-        gap: 8,
-    },
-    estadoVazioTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-        color: "#2B2B29",
-        marginTop: 4,
-    },
-    estadoVazioSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        textAlign: "center",
-        paddingHorizontal: 20,
-    },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        loadingCenter: {
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 12,
+        },
+        loadingTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+            color: cores.textoSuave,
+        },
+        conteudo: {
+            padding: 16,
+            paddingBottom: 48,
+        },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 16,
+            gap: 8,
+        },
+        headerDireita: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 24,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        seletorMes: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            gap: 6,
+        },
+        mesTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.texto,
+        },
+        cardSaldo: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 18,
+            marginBottom: 14,
+            elevation: 2,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 3,
+        },
+        cardSaldoLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginBottom: 4,
+        },
+        cardSaldoValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 30,
+            color: cores.primaria,
+        },
+        saldoDivisor: {
+            height: 1,
+            backgroundColor: cores.bordaSutil,
+            marginVertical: 14,
+        },
+        resumoLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        resumoColuna: {
+            flex: 1,
+        },
+        divisorVertical: {
+            width: 1,
+            height: 36,
+            backgroundColor: cores.bordaSutil,
+            marginHorizontal: 12,
+        },
+        iconeRotulo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 4,
+        },
+        miniBadgeIcon: {
+            width: 18,
+            height: 18,
+            borderRadius: 9,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        resumoRotulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
+        resumoValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14.5,
+        },
+        kpiLinha: {
+            flexDirection: "row",
+            gap: 10,
+            marginBottom: 14,
+        },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 16,
+            padding: 12,
+            elevation: 1,
+        },
+        kpiLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginBottom: 2,
+        },
+        kpiValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+        },
+        kpiSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        bannerRelatorios: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            backgroundColor: cores.primariaFundo,
+            borderWidth: 1,
+            borderColor: cores.primariaBorda,
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 14,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        bannerRelatoriosEsquerda: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            flex: 1,
+        },
+        bannerRelatoriosIcone: {
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        bannerRelatoriosTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.primaria,
+        },
+        bannerRelatoriosSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: ehEscuro ? cores.primariaTextoSuave : "#5B7A98",
+            marginTop: 1,
+        },
+        bannerRelatoriosDireita: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+        },
+        bannerRelatoriosLink: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
+        botoesAcao: {
+            flexDirection: "row",
+            gap: 8,
+            marginBottom: 16,
+        },
+        botaoPrincipal: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.primaria,
+            borderRadius: 10,
+            paddingVertical: 11,
+            paddingHorizontal: 6,
+            gap: 4,
+            elevation: 2,
+        },
+        botaoPrincipalTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: cores.branco,
+        },
+        botaoSecundario: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.primaria,
+            borderRadius: 10,
+            paddingVertical: 11,
+            paddingHorizontal: 6,
+            gap: 4,
+        },
+        botaoSecundarioTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
+        botaoAdicionarSaldo: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.sucessoFundo,
+            borderWidth: 1,
+            borderColor: cores.sucessoBorda,
+            borderRadius: 10,
+            paddingVertical: 11,
+            paddingHorizontal: 6,
+            gap: 4,
+            elevation: 1,
+        },
+        botaoAdicionarSaldoTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: cores.sucesso,
+        },
+        containerAbas: {
+            flexDirection: "row",
+            backgroundColor: cores.abasFundo,
+            borderRadius: 12,
+            padding: 4,
+            marginBottom: 12,
+        },
+        abaItem: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            borderRadius: 8,
+            gap: 6,
+        },
+        abaItemAtiva: {
+            backgroundColor: cores.superficie,
+            elevation: 1,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.08,
+            shadowRadius: 2,
+        },
+        abaTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+        },
+        abaTextoAtivo: {
+            fontFamily: "Inter_700Bold",
+            color: cores.primaria,
+        },
+        filtrosLinha: {
+            flexDirection: "row",
+            gap: 8,
+            marginBottom: 14,
+        },
+        chip: {
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            backgroundColor: cores.superficie,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        chipAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        chipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
+        chipTextoAtivo: {
+            color: cores.branco,
+        },
+        cardLista: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            elevation: 2,
+        },
+        listaTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 12,
+        },
+        itemLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingVertical: 12,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        itemIconeContainer: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.superficieSutil,
+            justifyContent: "center",
+            alignItems: "center",
+            marginRight: 10,
+        },
+        itemInfo: {
+            flex: 1,
+            marginRight: 8,
+        },
+        itemTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+            marginBottom: 2,
+        },
+        itemSubtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
+        itemValorContainer: {
+            alignItems: "flex-end",
+        },
+        itemValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 4,
+        },
+        statusBadge: {
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+        },
+        statusBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 10.5,
+        },
+        estadoVazio: {
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 32,
+            gap: 8,
+        },
+        estadoVazioTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+            color: cores.texto,
+            marginTop: 4,
+        },
+        estadoVazioSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            textAlign: "center",
+            paddingHorizontal: 20,
+        },
+    });

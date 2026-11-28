@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Aviso } from "@/services/avisoService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalDetalhesAvisoProps {
     visivel: boolean;
@@ -40,6 +42,8 @@ export function ModalDetalhesAviso({
     onFechar,
     onExcluir
 }: ModalDetalhesAvisoProps) {
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const [excluindo, setExcluindo] = useState(false);
     const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
 
@@ -76,14 +80,18 @@ export function ModalDetalhesAviso({
                     {/* Header */}
                     <View style={styles.header}>
                         <View style={styles.iconeWrapper}>
-                            <Ionicons name="megaphone-outline" size={20} color="#1769A9" />
+                            <Ionicons
+                                name="megaphone-outline"
+                                size={20}
+                                color={ehEscuro ? cores.primaria : "#1769A9"}
+                            />
                         </View>
                         <TouchableOpacity
                             onPress={handleFechar}
                             style={styles.botaoFecharIcone}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         >
-                            <Ionicons name="close" size={22} color="#8D8B84" />
+                            <Ionicons name="close" size={22} color={cores.textoSuave} />
                         </TouchableOpacity>
                     </View>
 
@@ -119,10 +127,10 @@ export function ModalDetalhesAviso({
                                     disabled={excluindo}
                                 >
                                     {excluindo ? (
-                                        <ActivityIndicator size="small" color="#FFFFFF" />
+                                        <ActivityIndicator size="small" color={cores.branco} />
                                     ) : (
                                         <>
-                                            <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
+                                            <Ionicons name="trash-outline" size={16} color={cores.branco} />
                                             <Text style={styles.botaoExcluirConfirmadoTexto}>Sim, apagar</Text>
                                         </>
                                     )}
@@ -136,7 +144,7 @@ export function ModalDetalhesAviso({
                                     style={styles.botaoExcluir}
                                     onPress={() => setConfirmandoExclusao(true)}
                                 >
-                                    <Ionicons name="trash-outline" size={16} color="#B44D4D" />
+                                    <Ionicons name="trash-outline" size={16} color={cores.erro} />
                                     <Text style={styles.botaoExcluirTexto}>Excluir</Text>
                                 </TouchableOpacity>
                             )}
@@ -155,148 +163,152 @@ export function ModalDetalhesAviso({
     );
 }
 
-const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.45)",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 20,
-    },
-    cardModal: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 18,
-        padding: 20,
-        width: "100%",
-        maxWidth: 480,
-        maxHeight: "85%",
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 12,
-    },
-    iconeWrapper: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#D1E6F7",
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    botaoFecharIcone: {
-        padding: 4,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#2B2B29",
-        marginBottom: 4,
-    },
-    dataPublicacao: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginBottom: 14,
-    },
-    conteudoContainer: {
-        maxHeight: 250,
-        backgroundColor: "#F7F9FC",
-        borderRadius: 10,
-        padding: 12,
-        marginBottom: 16,
-    },
-    conteudoTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-        color: "#3A3A38",
-        lineHeight: 22,
-    },
-    botoesLinha: {
-        flexDirection: "row",
-        gap: 10,
-        justifyContent: "flex-end",
-    },
-    botaoPrincipal: {
-        flex: 1,
-        backgroundColor: "#227DC3",
-        borderRadius: 10,
-        paddingVertical: 12,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    botaoPrincipalTexto: {
-        color: "#FFFFFF",
-        fontFamily: "Inter_700Bold",
-        fontWeight: "600",
-        fontSize: 14,
-    },
-    botaoExcluir: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        backgroundColor: "#FCE8E8",
-        borderWidth: 1,
-        borderColor: "#F5C6C6",
-        borderRadius: 10,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-    },
-    botaoExcluirTexto: {
-        color: "#B44D4D",
-        fontFamily: "Inter_700Bold",
-        fontWeight: "600",
-        fontSize: 14,
-    },
-    confirmacaoContainer: {
-        backgroundColor: "#FFF5F5",
-        borderWidth: 1,
-        borderColor: "#FAD2D2",
-        borderRadius: 10,
-        padding: 12,
-        gap: 10,
-    },
-    confirmacaoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#B44D4D",
-        textAlign: "center",
-    },
-    botaoCancelar: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: "#D3DCE1",
-        borderRadius: 8,
-        paddingVertical: 10,
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-    },
-    botaoCancelarTexto: {
-        color: "#5C5A56",
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-    },
-    botaoExcluirConfirmado: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        backgroundColor: "#B44D4D",
-        borderRadius: 8,
-        paddingVertical: 10,
-    },
-    botaoExcluirConfirmadoTexto: {
-        color: "#FFFFFF",
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        overlay: {
+            flex: 1,
+            backgroundColor: cores.overlay,
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 20,
+        },
+        cardModal: {
+            backgroundColor: cores.superficie,
+            borderRadius: 18,
+            padding: 20,
+            width: "100%",
+            maxWidth: 480,
+            maxHeight: "85%",
+            borderWidth: ehEscuro ? 1 : 0,
+            borderColor: cores.borda,
+            elevation: 6,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.15,
+            shadowRadius: 12,
+        },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+        },
+        iconeWrapper: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: ehEscuro ? cores.primariaFundo : "#D1E6F7",
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        botaoFecharIcone: {
+            padding: 4,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 18,
+            fontWeight: "700",
+            color: cores.texto,
+            marginBottom: 4,
+        },
+        dataPublicacao: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginBottom: 14,
+        },
+        conteudoContainer: {
+            maxHeight: 250,
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#F7F9FC",
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 16,
+        },
+        conteudoTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            color: ehEscuro ? cores.textoSecundario : "#3A3A38",
+            lineHeight: 22,
+        },
+        botoesLinha: {
+            flexDirection: "row",
+            gap: 10,
+            justifyContent: "flex-end",
+        },
+        botaoPrincipal: {
+            flex: 1,
+            backgroundColor: ehEscuro ? cores.primaria : "#227DC3",
+            borderRadius: 10,
+            paddingVertical: 12,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        botaoPrincipalTexto: {
+            color: cores.branco,
+            fontFamily: "Inter_700Bold",
+            fontWeight: "600",
+            fontSize: 14,
+        },
+        botaoExcluir: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            backgroundColor: cores.erroFundo,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.erroBorda : "#F5C6C6",
+            borderRadius: 10,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+        },
+        botaoExcluirTexto: {
+            color: cores.erro,
+            fontFamily: "Inter_700Bold",
+            fontWeight: "600",
+            fontSize: 14,
+        },
+        confirmacaoContainer: {
+            backgroundColor: ehEscuro ? cores.erroFundoSuave : "#FFF5F5",
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.erroBorda : "#FAD2D2",
+            borderRadius: 10,
+            padding: 12,
+            gap: 10,
+        },
+        confirmacaoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.erro,
+            textAlign: "center",
+        },
+        botaoCancelar: {
+            flex: 1,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#D3DCE1",
+            borderRadius: 8,
+            paddingVertical: 10,
+            alignItems: "center",
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#FFFFFF",
+        },
+        botaoCancelarTexto: {
+            color: ehEscuro ? cores.textoSecundario : "#5C5A56",
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+        },
+        botaoExcluirConfirmado: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            backgroundColor: ehEscuro ? "#DC2626" : "#B44D4D",
+            borderRadius: 8,
+            paddingVertical: 10,
+        },
+        botaoExcluirConfirmadoTexto: {
+            color: cores.branco,
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+        },
+    });
+}

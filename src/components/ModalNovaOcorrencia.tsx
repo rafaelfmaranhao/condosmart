@@ -6,11 +6,12 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
-import { ModalBase, modalFormStyles } from "./ModalBase";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import {
   CategoriaOcorrencia,
   criarOcorrencia,
 } from "@/services/ocorrenciaService";
+import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalNovaOcorrenciaProps {
   visivel: boolean;
@@ -35,6 +36,8 @@ export function ModalNovaOcorrencia({
   condominioId,
   unidadeId,
 }: ModalNovaOcorrenciaProps) {
+  const { cores } = useTema();
+  const modalFormStyles = useModalFormStyles();
   const [titulo, setTitulo] = useState("");
   const [categoria, setCategoria] = useState<CategoriaOcorrencia>("geral");
   const [descricao, setDescricao] = useState("");
@@ -122,7 +125,7 @@ export function ModalNovaOcorrencia({
       <TextInput
         style={modalFormStyles.input}
         placeholder="Ex: Lâmpada queimada no corredor do 2º andar"
-        placeholderTextColor="#9C9A94"
+        placeholderTextColor={cores.textoTerciario}
         value={titulo}
         onChangeText={(txt) => {
           setTitulo(txt);
@@ -134,7 +137,7 @@ export function ModalNovaOcorrencia({
       <TextInput
         style={[modalFormStyles.input, styles.textArea]}
         placeholder="Explique o que aconteceu, local exato e horário..."
-        placeholderTextColor="#9C9A94"
+        placeholderTextColor={cores.textoTerciario}
         multiline
         numberOfLines={4}
         textAlignVertical="top"

@@ -13,8 +13,12 @@ import {
 
 } from "react-native"
 import { router } from "expo-router";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export function RecuperarSenhaScreen() {
+  const { cores, ehEscuro } = useTema();
+  const styles = useEstilos(criarEstilos);
   const [email, setEmail] = useState('');
   const [erro, setErro] = useState('');
   const [mensagemSucesso, setMensagemSucesso] = useState('');
@@ -78,7 +82,7 @@ export function RecuperarSenhaScreen() {
           <TextInput
             style={styles.input}
             placeholder="seu@email.com"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -96,7 +100,7 @@ export function RecuperarSenhaScreen() {
             disabled={carregando}
           >
             {carregando ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={cores.branco} />
             ) : (
               <Text style={styles.botaoTexto}>Enviar Código</Text>
             )}
@@ -116,10 +120,10 @@ export function RecuperarSenhaScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: ehEscuro ? cores.fundo : '#FAFAFA',
   },
   scrollContainer: {
     flexGrow: 1,
@@ -130,13 +134,13 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#1769A9',
+    color: ehEscuro ? cores.primaria : cores.primariaEscura,
     marginBottom: 6,
     textAlign: 'center',
   },
   taglineHeader: {
     fontSize: 13,
-    color: '#8D8B84',
+    color: cores.textoSuave,
     textAlign: 'center',
     marginBottom: 28,
     maxWidth: 260,
@@ -144,13 +148,13 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 350,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: cores.superficie,
     borderRadius: 16,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#E2E0DA',
+    borderColor: ehEscuro ? cores.borda : '#E2E0DA',
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: cores.sombra,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -158,13 +162,13 @@ const styles = StyleSheet.create({
   titulo: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#2B2B29',
+    color: cores.texto,
     textAlign: 'center',
     marginBottom: 6,
   },
   taglineCard: {
     fontSize: 13,
-    color: '#8D8B84',
+    color: cores.textoSuave,
     textAlign: 'center',
     marginBottom: 24,
     lineHeight: 18,
@@ -172,38 +176,38 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2B2B29',
+    color: cores.texto,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E2E0DA',
+    borderColor: ehEscuro ? cores.borda : '#E2E0DA',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#2B2B29',
+    color: cores.texto,
     marginBottom: 16,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: ehEscuro ? cores.superficieSecundaria : '#FAFAFA',
   },
   erro: {
-    color: '#B44D4D',
+    color: cores.erro,
     fontSize: 12,
     marginBottom: 12,
     textAlign: 'center',
   },
   sucesso: {
-    color: '#2E7D32',
+    color: cores.sucesso,
     fontSize: 13,
     fontWeight: '500',
     marginBottom: 16,
     textAlign: 'center',
-    backgroundColor: '#E8F5E9',
+    backgroundColor: cores.sucessoFundo,
     padding: 10,
     borderRadius: 8,
   },
   botao: {
-    backgroundColor: '#1769A9',
+    backgroundColor: cores.primariaEscura,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -213,7 +217,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   botaoTexto: {
-    color: '#FFFFFF',
+    color: cores.branco,
     fontWeight: '600',
     fontSize: 15,
   },
@@ -223,10 +227,10 @@ const styles = StyleSheet.create({
   },
   textoVoltar: {
     fontSize: 13,
-    color: '#8D8B84',
+    color: cores.textoSuave,
   },
   linkDestaque: {
-    color: '#1769A9',
+    color: ehEscuro ? cores.primaria : cores.primariaEscura,
     fontWeight: '600',
   },
 });

@@ -4,7 +4,9 @@ import {
     Text,
     StyleSheet,
     ActivityIndicator,
-    RefreshControl
+    RefreshControl,
+    Platform,
+    useWindowDimensions
 } from "react-native"
 import { useState, useEffect, useCallback } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -15,6 +17,9 @@ import { CardEnquetes } from "@/components/CardEnquetes"
 import ModalAvisoComponent from "@/components/ModalNovoAviso"
 import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso"
 import { ModalNovaEnquete } from "@/components/ModalNovaEnquete"
+import { BotaoTema } from "@/components/SeletorTema"
+import { PaletaTema } from "@/constants/theme"
+import { useEstilos, useTema } from "@/contexts/ThemeContext"
 import { useAuth } from "../auth/AuthContext"
 import { listarAviso, deletarAviso, Aviso } from "@/services/avisoService"
 import { listarEnquetes, votarEnquete, deletarEnquete, EnqueteItem } from "@/services/enqueteService"
@@ -22,6 +27,10 @@ import { listarEnquetes, votarEnquete, deletarEnquete, EnqueteItem } from "@/ser
 export default function ComunicacaoScreen(){
     const insets = useSafeAreaInsets()
     const { usuario } = useAuth()
+    const { cores } = useTema()
+    const styles = useEstilos(criarEstilos)
+    const { width } = useWindowDimensions()
+    const ehDesktop = Platform.OS === "web" && width >= 768
     const [avisos, setAvisos] = useState<Aviso[]>([])
     const [enquetes, setEnquetes] = useState<EnqueteItem[]>([])
     const [loading, setLoading] = useState<boolean>(true)
@@ -102,23 +111,31 @@ export default function ComunicacaoScreen(){
             style={styles.container} 
             contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
             refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    colors={[cores.primaria]}
+                    tintColor={cores.primaria}
+                />
             }
         >
-            <View>
-                <Text style={styles.titulo}>
-                    Comunicação
-                </Text>
-                <Text style={styles.subtitulo}>
-                    Avisos, enquetes e comunicados
-                </Text>
+            <View style={styles.header}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.titulo}>
+                        Comunicação
+                    </Text>
+                    <Text style={styles.subtitulo}>
+                        Avisos, enquetes e comunicados
+                    </Text>
+                </View>
+                {!ehDesktop && <BotaoTema compacto />}
             </View>
             <View style={[styles.containerButton, { marginTop: 16, marginBottom: 22 }]}>
                 <ButtonAviso onPress={() => setModalAvisoVisivel(true)} />
                 <ButtonEnquete onPress={() => setModalEnqueteVisivel(true)} />
             </View>
             {loading ? (
-                <ActivityIndicator size="small" color="#1769A9" style={{ marginVertical: 16 }} />
+                <ActivityIndicator size="small" color={cores.primaria} style={{ marginVertical: 16 }} />
             ) : (
                 <AvisosCard 
                     avisos={avisos} 
@@ -165,31 +182,38 @@ export default function ComunicacaoScreen(){
     )
 }
 
-const styles = StyleSheet.create({
-    containerButton: {
-        justifyContent: 'center',
-        flexDirection: 'row',
-        gap: 5,
-        padding: 10,
-    },
-    container: {
-        flex: 1,
-        backgroundColor: '#F7F9FC',
-    },
-    conteudo: {
-        padding: 16,
-        paddingBottom: 40,
-    },
-    titulo: {
-        fontFamily: 'Inter_700Bold',
-        fontSize: 24,
-        fontWeight: '800',
-        color: '#2B2B29',
-    },
-    subtitulo: {
-        fontFamily: 'Inter_400Regular',
-        fontSize: 12.5,
-        color: '#8D8B84',
-        marginTop: 2,
-    },
-})
+const criarEstilos = (cores: PaletaTema) =>
+    StyleSheet.create({
+        header: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+        },
+        containerButton: {
+            justifyContent: 'center',
+            flexDirection: 'row',
+            gap: 5,
+            padding: 10,
+        },
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        conteudo: {
+            padding: 16,
+            paddingBottom: 40,
+        },
+        titulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 24,
+            fontWeight: '800',
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+    })

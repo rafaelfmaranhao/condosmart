@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
 import {
@@ -17,7 +18,7 @@ import {
     CardLista,
     CobrancaCard,
     moeda,
-    p,
+    useEstilosProprietario,
 } from "@/components/proprietario/ElementosProprietario";
 import { DetalhesCobranca } from "@/components/proprietario/DetalhesCobranca";
 import { AvisoProprietarioCard } from "@/components/proprietario/AvisoProprietarioCard";
@@ -27,6 +28,8 @@ import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
 export default function InicioProprietario() {
     const { usuario } = useAuth();
     const router = useRouter();
+    const p = useEstilosProprietario();
+    const { cores, ehEscuro } = useTema();
 
     const condominio = usuario!.condominioId;
     const unidade = usuario!.unidadeId;
@@ -65,35 +68,44 @@ export default function InicioProprietario() {
                     <View
                         style={[
                             p.card,
-                            { backgroundColor: "#227dc3", borderColor: "#227dc3", gap: 14 },
+                            {
+                                backgroundColor: ehEscuro ? cores.primariaEscura : cores.primaria,
+                                borderColor: ehEscuro ? cores.primariaBorda : cores.primaria,
+                                gap: 14,
+                            },
                         ]}
                     >
                         <View style={p.linha}>
-                            <Ionicons name="key-outline" size={26} color="#FFFFFF" />
+                            <Ionicons name="key-outline" size={26} color={cores.branco} />
 
-                            <Text style={[p.nome, { color: "#FFFFFF" }]}>Visão da sua unidade</Text>
+                            <Text style={[p.nome, { color: cores.branco }]}>
+                                Visão da sua unidade
+                            </Text>
                         </View>
 
                         <Text style={[p.descricao, { color: "#DEEEFB" }]}>
                             Valor em aberto · inclui cobranças a vencer e em atraso
                         </Text>
 
-                        <Text style={[p.valor, { color: "#FFFFFF", fontSize: 30 }]}>
+                        <Text style={[p.valor, { color: cores.branco, fontSize: 30 }]}>
                             {moeda(dados.resumo.pendente.valor + dados.resumo.atrasado.valor)}
                         </Text>
 
                         <TouchableOpacity
                             style={[
                                 p.primario,
-                                { backgroundColor: "#FFFFFF", alignSelf: "flex-start" },
+                                {
+                                    backgroundColor: ehEscuro ? cores.fundo : cores.branco,
+                                    alignSelf: "flex-start",
+                                },
                             ]}
                             onPress={() => router.push("/proprietario/financeiro?aba=condominio")}
                         >
-                            <Text style={[p.primarioTexto, { color: "#227dc3" }]}>
+                            <Text style={[p.primarioTexto, { color: cores.primaria }]}>
                                 Consultar cobranças
                             </Text>
 
-                            <Ionicons name="arrow-forward" size={16} color="#227dc3" />
+                            <Ionicons name="arrow-forward" size={16} color={cores.primaria} />
                         </TouchableOpacity>
                     </View>
 
@@ -101,7 +113,7 @@ export default function InicioProprietario() {
                         <View style={[p.card, { flex: 1, minWidth: 140 }]}>
                             <Text style={p.descricao}>Em atraso</Text>
 
-                            <Text style={[p.valor, { color: "#B44D4D", fontSize: 19 }]}>
+                            <Text style={[p.valor, { color: cores.erro, fontSize: 19 }]}>
                                 {moeda(dados.resumo.atrasado.valor)}
                             </Text>
 
@@ -147,7 +159,7 @@ export default function InicioProprietario() {
                                 style={[p.card, { flex: 1, minWidth: 140 }]}
                                 onPress={() => router.push(atalho.rota)}
                             >
-                                <Ionicons name={atalho.icone} size={25} color="#227dc3" />
+                                <Ionicons name={atalho.icone} size={25} color={cores.primaria} />
 
                                 <Text style={p.nome}>{atalho.titulo}</Text>
 

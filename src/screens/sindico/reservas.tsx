@@ -6,6 +6,8 @@ import {
     View,
     StyleSheet,
     ActivityIndicator,
+    Platform,
+    useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,6 +25,9 @@ import {
 import { obterEstruturaCondominio, BlocoItem } from "@/services/unidadeService";
 import { ModalNovoEspaco } from "@/components/ModalNovoEspaco";
 import { ModalNovaReserva } from "@/components/ModalNovaReserva";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 function formatarIntervaloReserva(inicioIso: string, fimIso: string): string {
     try {
@@ -62,6 +67,10 @@ export function ReservasScreen() {
     const [abaAtiva, setAbaAtiva] = useState<"pendentes" | "espacos" | "agenda">("pendentes");
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [espacos, setEspacos] = useState<EspacoComumItem[]>([]);
     const [reservas, setReservas] = useState<ReservaItem[]>([]);
@@ -153,17 +162,23 @@ export function ReservasScreen() {
     }
 
     return (
-        <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 12 }]}>
+        <ScrollView
+            style={styles.scrollOuter}
+            contentContainerStyle={[styles.scrollOuterConteudo, { paddingTop: insets.top + 12 }]}
+        >
             <View style={styles.container}>
                 <View>
                     <View style={styles.header}>
-                        <Text style={styles.titulo}>Áreas Comuns & Reservas</Text>
-                        <Text style={styles.subtitulo}>Gerencie espaços e solicitações do condomínio</Text>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={styles.titulo}>Áreas Comuns & Reservas</Text>
+                            <Text style={styles.subtitulo}>Gerencie espaços e solicitações do condomínio</Text>
+                        </View>
+                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
 
                     {erroGeral ? (
                         <View style={styles.erroBanner}>
-                            <Ionicons name="alert-circle" size={18} color="#B44D4D" />
+                            <Ionicons name="alert-circle" size={18} color={cores.erro} />
                             <Text style={styles.erroBannerTexto}>{erroGeral}</Text>
                         </View>
                     ) : null}
@@ -204,7 +219,7 @@ export function ReservasScreen() {
 
                     {carregando ? (
                         <View style={styles.loadingContainer}>
-                            <ActivityIndicator size="large" color="#227dc3" />
+                            <ActivityIndicator size="large" color={cores.primaria} />
                         </View>
                     ) : (
                         <ScrollView contentContainerStyle={styles.conteudo}>
@@ -212,7 +227,7 @@ export function ReservasScreen() {
                                 <View>
                                     {reservasPendentes.length === 0 ? (
                                         <View style={styles.agendaEmpty}>
-                                            <Ionicons name="checkmark-done-circle-outline" size={48} color="#8D8B84" />
+                                            <Ionicons name="checkmark-done-circle-outline" size={48} color={cores.textoSuave} />
                                             <Text style={styles.agendaEmptyTexto}>
                                                 Nenhuma solicitação pendente no momento.
                                             </Text>
@@ -222,7 +237,7 @@ export function ReservasScreen() {
                                             <View key={reserva.id} style={styles.cardPendente}>
                                                 <View style={styles.cardHeader}>
                                                     <View style={styles.areaInfo}>
-                                                        <Ionicons name="wine-outline" size={20} color="#227dc3" />
+                                                        <Ionicons name="wine-outline" size={20} color={cores.primaria} />
                                                         <Text style={styles.nomeArea}>{reserva.espaco_nome}</Text>
                                                     </View>
                                                     <Text style={styles.dataReserva}>
@@ -253,7 +268,7 @@ export function ReservasScreen() {
                                                         onPress={() => handleAprovar(reserva.id)}
                                                     >
                                                         {processandoId === reserva.id ? (
-                                                            <ActivityIndicator size="small" color="#FFFFFF" />
+                                                            <ActivityIndicator size="small" color={cores.branco} />
                                                         ) : (
                                                             <Text style={styles.textoBotaoAprovar}>Aprovar</Text>
                                                         )}
@@ -271,13 +286,13 @@ export function ReservasScreen() {
                                         style={styles.botaoAdicionarEspaco}
                                         onPress={() => setModalEspacoVisivel(true)}
                                     >
-                                        <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
+                                        <Ionicons name="add-circle-outline" size={20} color={cores.branco} />
                                         <Text style={styles.textoBotaoAdicionar}>+ Cadastrar Novo Espaço</Text>
                                     </TouchableOpacity>
 
                                     {espacos.length === 0 ? (
                                         <View style={styles.agendaEmpty}>
-                                            <Ionicons name="business-outline" size={48} color="#8D8B84" />
+                                            <Ionicons name="business-outline" size={48} color={cores.textoSuave} />
                                             <Text style={styles.agendaEmptyTexto}>
                                                 Nenhum espaço comum cadastrado ainda.
                                             </Text>
@@ -310,7 +325,11 @@ export function ReservasScreen() {
                                                             disabled={processandoId === espaco.id}
                                                             style={styles.botaoIconeRemover}
                                                         >
-                                                            <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                                                            <Ionicons
+                                                                name="trash-outline"
+                                                                size={16}
+                                                                color={ehEscuro ? cores.erro : "#DC2626"}
+                                                            />
                                                         </TouchableOpacity>
                                                     </View>
                                                 </View>
@@ -336,14 +355,14 @@ export function ReservasScreen() {
                                             style={styles.botaoAdicionarEspaco}
                                             onPress={() => setModalReservaVisivel(true)}
                                         >
-                                            <Ionicons name="calendar-outline" size={20} color="#FFFFFF" />
+                                            <Ionicons name="calendar-outline" size={20} color={cores.branco} />
                                             <Text style={styles.textoBotaoAdicionar}>+ Agendar Nova Reserva</Text>
                                         </TouchableOpacity>
                                     )}
 
                                     {reservasAgenda.length === 0 ? (
                                         <View style={styles.agendaEmpty}>
-                                            <Ionicons name="calendar-outline" size={48} color="#8D8B84" />
+                                            <Ionicons name="calendar-outline" size={48} color={cores.textoSuave} />
                                             <Text style={styles.agendaEmptyTexto}>
                                                 Nenhuma reserva agendada até o momento.
                                             </Text>
@@ -356,7 +375,7 @@ export function ReservasScreen() {
                                                         <Ionicons
                                                             name="calendar-clear-outline"
                                                             size={18}
-                                                            color="#227dc3"
+                                                            color={cores.primaria}
                                                         />
                                                         <Text style={styles.nomeArea}>{reserva.espaco_nome}</Text>
                                                     </View>
@@ -433,119 +452,133 @@ export function ReservasScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: "#F7F9FC", padding: 16 },
-    header: { marginBottom: 16 },
-    titulo: { fontSize: 22, fontWeight: "700", color: "#1A1A1A" },
-    subtitulo: { fontSize: 13, color: "#666666", marginTop: 2 },
-    erroBanner: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FDF2F2",
-        borderWidth: 1,
-        borderColor: "#F5C2C2",
-        borderRadius: 10,
-        padding: 10,
-        marginBottom: 12,
-        gap: 8,
-    },
-    erroBannerTexto: { color: "#B44D4D", fontSize: 12.5, flex: 1 },
-    loadingContainer: { paddingVertical: 50, alignItems: "center", justifyContent: "center" },
-    abaContainer: {
-        flexDirection: "row",
-        backgroundColor: "#EAEAEA",
-        borderRadius: 12,
-        padding: 4,
-        marginBottom: 16,
-    },
-    abaItem: {
-        flex: 1,
-        flexDirection: "row",
-        paddingVertical: 8,
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 8,
-    },
-    abaItemAtiva: { backgroundColor: "#FFFFFF" },
-    abaTexto: { fontSize: 13, fontWeight: "600", color: "#666666" },
-    abaTextoAtivo: { color: "#227dc3" },
-    badgeContador: {
-        backgroundColor: "#E53935",
-        borderRadius: 10,
-        paddingHorizontal: 6,
-        paddingVertical: 1,
-        marginLeft: 6,
-    },
-    badgeTexto: { color: "#FFFFFF", fontSize: 10, fontWeight: "700" },
-    conteudo: { paddingBottom: 80 },
-    cardPendente: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 12,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-        marginBottom: 12,
-    },
-    cardHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    areaInfo: { flexDirection: "row", alignItems: "center", gap: 6 },
-    nomeArea: { fontWeight: "700", color: "#1A1A1A", fontSize: 14 },
-    dataReserva: { fontSize: 12, color: "#666666" },
-    divisor: { height: 1, backgroundColor: "#F0F0F0", marginVertical: 12 },
-    moradorInfo: { marginBottom: 12 },
-    nomeMorador: { fontSize: 14, fontWeight: "600", color: "#333333" },
-    unidadeMorador: { fontSize: 12, color: "#888888" },
-    acoesContainer: { flexDirection: "row", gap: 10 },
-    botaoAcao: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: "center" },
-    botaoRecusar: { backgroundColor: "#FEE2E2" },
-    textoBotaoRecusar: { color: "#DC2626", fontWeight: "600", fontSize: 13 },
-    botaoAprovar: { backgroundColor: "#227dc3" },
-    textoBotaoAprovar: { color: "#FFFFFF", fontWeight: "600", fontSize: 13 },
-    botaoAdicionarEspaco: {
-        backgroundColor: "#227dc3",
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        paddingVertical: 12,
-        borderRadius: 10,
-        marginBottom: 16,
-    },
-    textoBotaoAdicionar: { color: "#FFFFFF", fontWeight: "600" },
-    cardEspaco: {
-        backgroundColor: "#FFFFFF",
-        padding: 16,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#E2E0DA",
-        marginBottom: 10,
-    },
-    espacoHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    espacoHeaderDireita: { flexDirection: "row", alignItems: "center", gap: 8 },
-    espacoTitulo: { fontSize: 15, fontWeight: "700", color: "#1A1A1A", flex: 1 },
-    badgeRegra: { backgroundColor: "#E0F2FE", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-    badgeRegraManual: { backgroundColor: "#FEF3C7" },
-    badgeRegraTexto: { color: "#0369A1", fontSize: 11, fontWeight: "600" },
-    badgeRegraTextoManual: { color: "#B45309" },
-    badgeStatusAprovada: { backgroundColor: "#DCFCE7" },
-    badgeStatusAprovadaTexto: { color: "#15803D" },
-    espacoDetalhe: { fontSize: 12, color: "#666666", marginTop: 4 },
-    espacoDescricao: { fontSize: 12, color: "#888888", marginTop: 4 },
-    botaoIconeRemover: { padding: 4 },
-    agendaFooter: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    botaoCancelarReserva: {
-        backgroundColor: "#FEE2E2",
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 8,
-    },
-    agendaEmpty: { alignItems: "center", justifyContent: "center", marginTop: 40, gap: 8 },
-    agendaEmptyTexto: { color: "#8D8B84", fontSize: 14 },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        scrollOuter: { flex: 1, backgroundColor: cores.fundo },
+        scrollOuterConteudo: { flexGrow: 1 },
+        container: { flex: 1, backgroundColor: cores.fundo, padding: 16 },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 16,
+        },
+        titulo: { fontSize: 22, fontWeight: "700", color: ehEscuro ? cores.texto : "#1A1A1A" },
+        subtitulo: { fontSize: 13, color: ehEscuro ? cores.textoSecundario : "#666666", marginTop: 2 },
+        erroBanner: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.erroFundoSuave,
+            borderWidth: 1,
+            borderColor: cores.erroBorda,
+            borderRadius: 10,
+            padding: 10,
+            marginBottom: 12,
+            gap: 8,
+        },
+        erroBannerTexto: { color: cores.erro, fontSize: 12.5, flex: 1 },
+        loadingContainer: { paddingVertical: 50, alignItems: "center", justifyContent: "center" },
+        abaContainer: {
+            flexDirection: "row",
+            backgroundColor: ehEscuro ? cores.abasFundo : "#EAEAEA",
+            borderRadius: 12,
+            padding: 4,
+            marginBottom: 16,
+        },
+        abaItem: {
+            flex: 1,
+            flexDirection: "row",
+            paddingVertical: 8,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 8,
+        },
+        abaItemAtiva: { backgroundColor: cores.superficie },
+        abaTexto: { fontSize: 13, fontWeight: "600", color: ehEscuro ? cores.textoSuave : "#666666" },
+        abaTextoAtivo: { color: cores.primaria },
+        badgeContador: {
+            backgroundColor: ehEscuro ? "#DC2626" : "#E53935",
+            borderRadius: 10,
+            paddingHorizontal: 6,
+            paddingVertical: 1,
+            marginLeft: 6,
+        },
+        badgeTexto: { color: cores.branco, fontSize: 10, fontWeight: "700" },
+        conteudo: { paddingBottom: 80 },
+        cardPendente: {
+            backgroundColor: cores.superficie,
+            borderRadius: 12,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            marginBottom: 12,
+        },
+        cardHeader: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        areaInfo: { flexDirection: "row", alignItems: "center", gap: 6 },
+        nomeArea: { fontWeight: "700", color: ehEscuro ? cores.texto : "#1A1A1A", fontSize: 14 },
+        dataReserva: { fontSize: 12, color: ehEscuro ? cores.textoSecundario : "#666666" },
+        divisor: { height: 1, backgroundColor: ehEscuro ? cores.bordaSutil : "#F0F0F0", marginVertical: 12 },
+        moradorInfo: { marginBottom: 12 },
+        nomeMorador: { fontSize: 14, fontWeight: "600", color: ehEscuro ? cores.texto : "#333333" },
+        unidadeMorador: { fontSize: 12, color: ehEscuro ? cores.textoSuave : "#888888" },
+        acoesContainer: { flexDirection: "row", gap: 10 },
+        botaoAcao: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: "center" },
+        botaoRecusar: { backgroundColor: ehEscuro ? cores.erroFundo : "#FEE2E2" },
+        textoBotaoRecusar: { color: ehEscuro ? cores.erro : "#DC2626", fontWeight: "600", fontSize: 13 },
+        botaoAprovar: { backgroundColor: cores.primaria },
+        textoBotaoAprovar: { color: cores.branco, fontWeight: "600", fontSize: 13 },
+        botaoAdicionarEspaco: {
+            backgroundColor: cores.primaria,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            paddingVertical: 12,
+            borderRadius: 10,
+            marginBottom: 16,
+        },
+        textoBotaoAdicionar: { color: cores.branco, fontWeight: "600" },
+        cardEspaco: {
+            backgroundColor: cores.superficie,
+            padding: 16,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            marginBottom: 10,
+        },
+        espacoHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+        espacoHeaderDireita: { flexDirection: "row", alignItems: "center", gap: 8 },
+        espacoTitulo: { fontSize: 15, fontWeight: "700", color: ehEscuro ? cores.texto : "#1A1A1A", flex: 1 },
+        badgeRegra: {
+            backgroundColor: ehEscuro ? cores.primariaFundo : "#E0F2FE",
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+        },
+        badgeRegraManual: { backgroundColor: ehEscuro ? cores.avisoFundo : "#FEF3C7" },
+        badgeRegraTexto: { color: ehEscuro ? cores.primaria : "#0369A1", fontSize: 11, fontWeight: "600" },
+        badgeRegraTextoManual: { color: ehEscuro ? cores.aviso : "#B45309" },
+        badgeStatusAprovada: { backgroundColor: ehEscuro ? cores.sucessoFundo : "#DCFCE7" },
+        badgeStatusAprovadaTexto: { color: ehEscuro ? cores.sucesso : "#15803D" },
+        espacoDetalhe: { fontSize: 12, color: ehEscuro ? cores.textoSecundario : "#666666", marginTop: 4 },
+        espacoDescricao: { fontSize: 12, color: ehEscuro ? cores.textoSuave : "#888888", marginTop: 4 },
+        botaoIconeRemover: { padding: 4 },
+        agendaFooter: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        botaoCancelarReserva: {
+            backgroundColor: ehEscuro ? cores.erroFundo : "#FEE2E2",
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 8,
+        },
+        agendaEmpty: { alignItems: "center", justifyContent: "center", marginTop: 40, gap: 8 },
+        agendaEmptyTexto: { color: cores.textoSuave, fontSize: 14 },
+    });

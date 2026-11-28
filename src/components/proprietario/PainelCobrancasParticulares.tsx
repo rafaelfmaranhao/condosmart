@@ -11,6 +11,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { isAxiosError } from "axios";
 import type { UserData } from "@/utils/contextoAtivo";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
 import {
     CardLista,
@@ -20,9 +22,9 @@ import {
     Vazio,
     dataCurta,
     moeda,
-    p,
+    useEstilosProprietario,
 } from "@/components/proprietario/ElementosProprietario";
-import { ModalBase, modalFormStyles } from "@/components/ModalBase";
+import { ModalBase } from "@/components/ModalBase";
 import {
     buscarResponsaveis,
     cancelarParticular,
@@ -46,15 +48,25 @@ const formas = {
     outro: "Outro",
 } as const;
 
-const statusVisual: Record<
-    Particular["status"],
-    { texto: string; cor: string; fundo: string }
-> = {
-    pendente: { texto: "Em aberto", cor: "#A97A2A", fundo: "#F5EEDE" },
-    atrasada: { texto: "Em atraso", cor: "#B44D4D", fundo: "#FCE8E8" },
-    paga: { texto: "Paga", cor: "#2E7D32", fundo: "#E8F5E9" },
-    cancelada: { texto: "Cancelada", cor: "#62788C", fundo: "#EEF2F6" },
-};
+function obterStatusVisual(
+    status: Particular["status"],
+    cores: PaletaTema,
+): { texto: string; cor: string; fundo: string } {
+    switch (status) {
+        case "pendente":
+            return { texto: "Em aberto", cor: cores.aviso, fundo: cores.avisoFundo };
+        case "atrasada":
+            return { texto: "Em atraso", cor: cores.erro, fundo: cores.erroFundo };
+        case "paga":
+            return { texto: "Paga", cor: cores.sucesso, fundo: cores.sucessoFundo };
+        case "cancelada":
+            return {
+                texto: "Cancelada",
+                cor: cores.neutroBadge,
+                fundo: cores.neutroBadgeFundo,
+            };
+    }
+}
 
 function mensagem(e: unknown) {
     return isAxiosError(e) && typeof e.response?.data?.erro === "string"
@@ -91,9 +103,13 @@ function ModalDetalhesParticular({
     onBaixar: (item: Particular) => void;
     onCancelar: (item: Particular) => void;
 }) {
+    const p = useEstilosProprietario();
+    const s = useEstilos(criarEstilos);
+    const { cores } = useTema();
+
     if (!item) return null;
 
-    const badge = statusVisual[item.status];
+    const badge = obterStatusVisual(item.status, cores);
     const podeAgir = item.emitida && (item.status === "pendente" || item.status === "atrasada");
 
     return (
@@ -103,8 +119,8 @@ function ModalDetalhesParticular({
             titulo={item.descricao}
             subtitulo={item.unidade}
             icone={item.emitida ? "arrow-up-circle-outline" : "receipt-outline"}
-            corDestaque={item.emitida ? "#227dc3" : "#A97A2A"}
-            corIconeFundo={item.emitida ? "#EBF3FA" : "#FFF8E1"}
+            corDestaque={item.emitida ? cores.primaria : cores.aviso}
+            corIconeFundo={item.emitida ? cores.primariaFundo : cores.avisoFundoClaro}
             rodapeCustomizado={
                 <View style={s.modalRodape}>
                     <TouchableOpacity
@@ -122,7 +138,11 @@ function ModalDetalhesParticular({
                                 style={s.botaoModalCancelarCobranca}
                                 onPress={() => onCancelar(item)}
                             >
-                                <Ionicons name="close-circle-outline" size={16} color="#B44D4D" />
+                                <Ionicons
+                                    name="close-circle-outline"
+                                    size={16}
+                                    color={cores.erro}
+                                />
                                 <Text style={s.botaoModalCancelarCobrancaTexto}>Cancelar</Text>
                             </TouchableOpacity>
 
@@ -131,7 +151,11 @@ function ModalDetalhesParticular({
                                 style={s.botaoModalConfirmar}
                                 onPress={() => onBaixar(item)}
                             >
-                                <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
+                                <Ionicons
+                                    name="checkmark-circle-outline"
+                                    size={16}
+                                    color={cores.branco}
+                                />
                                 <Text style={s.botaoModalConfirmarTexto}>Recebido</Text>
                             </TouchableOpacity>
                         </>
@@ -175,7 +199,7 @@ function ModalDetalhesParticular({
                 {item.data_pagamento ? (
                     <View style={s.infoLinha}>
                         <Text style={s.infoChave}>Pagamento:</Text>
-                        <Text style={[s.infoValor, { color: "#2E7D32" }]}>
+                        <Text style={[s.infoValor, { color: cores.sucesso }]}>
                             {dataCurta(item.data_pagamento)}
                             {item.forma_pagamento
                                 ? ` · ${formas[item.forma_pagamento as keyof typeof formas] ?? item.forma_pagamento}`
@@ -213,6 +237,9 @@ function Formulario({
     fechar: () => void;
     salvo: () => void;
 }) {
+    const p = useEstilosProprietario();
+    const s = useEstilos(criarEstilos);
+    const { cores, ehEscuro } = useTema();
     const [descricao, setDescricao] = useState("");
     const [valor, setValor] = useState("");
     const [dia, setDia] = useState(() => (acao.tipo === "baixa" ? hojeBr() : ""));
@@ -275,10 +302,22 @@ function Formulario({
               : "close-circle-outline";
 
     const corDestaque =
-        acao.tipo === "baixa" ? "#2E7D32" : acao.tipo === "cancelamento" ? "#B44D4D" : "#227dc3";
+        acao.tipo === "baixa"
+            ? ehEscuro
+                ? "#238636"
+                : cores.sucesso
+            : acao.tipo === "cancelamento"
+              ? ehEscuro
+                  ? "#C94A4A"
+                  : cores.erro
+              : cores.primaria;
 
     const corIconeFundo =
-        acao.tipo === "baixa" ? "#E8F5E9" : acao.tipo === "cancelamento" ? "#FCE8E8" : "#EBF3FA";
+        acao.tipo === "baixa"
+            ? cores.sucessoFundo
+            : acao.tipo === "cancelamento"
+              ? cores.erroFundo
+              : cores.primariaFundo;
 
     return (
         <ModalBase
@@ -318,7 +357,7 @@ function Formulario({
 
                 {acao.tipo === "nova" && (
                     <>
-                        <Text style={modalFormStyles.label}>Responsável pelo pagamento *</Text>
+                        <Text style={s.label}>Responsável pelo pagamento *</Text>
                         {acao.opcoes.moradores.length === 0 ? (
                             <Text style={[p.descricao, { marginBottom: 14 }]}>
                                 Nenhum morador ativo disponível nesta unidade.
@@ -327,7 +366,7 @@ function Formulario({
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                style={modalFormStyles.chipsScroll}
+                                style={s.chipsScroll}
                             >
                                 {acao.opcoes.moradores.map((m) => {
                                     const ativo = escolha === m.id;
@@ -336,16 +375,13 @@ function Formulario({
                                             key={m.id}
                                             accessibilityRole="button"
                                             accessibilityState={{ selected: ativo }}
-                                            style={[
-                                                modalFormStyles.chipItem,
-                                                ativo && modalFormStyles.chipItemAtivo,
-                                            ]}
+                                            style={[s.chipItem, ativo && s.chipItemAtivo]}
                                             onPress={() => setEscolha(m.id)}
                                         >
                                             <Text
                                                 style={[
-                                                    modalFormStyles.chipTexto,
-                                                    ativo && modalFormStyles.chipTextoAtivo,
+                                                    s.chipTexto,
+                                                    ativo && s.chipTextoAtivo,
                                                 ]}
                                             >
                                                 {m.nome}
@@ -356,87 +392,87 @@ function Formulario({
                             </ScrollView>
                         )}
 
-                        <Text style={modalFormStyles.label}>Descrição *</Text>
+                        <Text style={s.label}>Descrição *</Text>
                         <TextInput
                             accessibilityLabel="Descrição"
                             placeholder="Ex: Aluguel mensal, rateio de água..."
-                            placeholderTextColor="#94A3B8"
+                            placeholderTextColor={cores.placeholder}
                             value={descricao}
                             onChangeText={setDescricao}
-                            style={modalFormStyles.input}
+                            style={s.input}
                         />
 
-                        <View style={modalFormStyles.linhaInputs}>
+                        <View style={s.linhaInputs}>
                             <View style={{ flex: 1 }}>
-                                <Text style={modalFormStyles.label}>Valor (R$) *</Text>
+                                <Text style={s.label}>Valor (R$) *</Text>
                                 <TextInput
                                     accessibilityLabel="Valor (R$)"
                                     placeholder="0,00"
-                                    placeholderTextColor="#94A3B8"
+                                    placeholderTextColor={cores.placeholder}
                                     keyboardType="decimal-pad"
                                     value={valor}
                                     onChangeText={setValor}
-                                    style={modalFormStyles.input}
+                                    style={s.input}
                                 />
                             </View>
 
                             <View style={{ flex: 1 }}>
-                                <Text style={modalFormStyles.label}>Vencimento *</Text>
+                                <Text style={s.label}>Vencimento *</Text>
                                 <TextInput
                                     accessibilityLabel="Vencimento (DD/MM/AAAA)"
                                     placeholder="DD/MM/AAAA"
-                                    placeholderTextColor="#94A3B8"
+                                    placeholderTextColor={cores.placeholder}
                                     keyboardType="number-pad"
                                     maxLength={10}
                                     value={dia}
                                     onChangeText={(t) => setDia(formatarDataBrInput(t))}
-                                    style={modalFormStyles.input}
+                                    style={s.input}
                                 />
                             </View>
                         </View>
 
-                        <Text style={modalFormStyles.label}>Referência (opcional)</Text>
+                        <Text style={s.label}>Referência (opcional)</Text>
                         <TextInput
                             accessibilityLabel="Referência (opcional)"
                             placeholder="Ex: Novembro/2026"
-                            placeholderTextColor="#94A3B8"
+                            placeholderTextColor={cores.placeholder}
                             value={referencia}
                             onChangeText={setReferencia}
-                            style={modalFormStyles.input}
+                            style={s.input}
                         />
 
-                        <Text style={modalFormStyles.label}>Observação (opcional)</Text>
+                        <Text style={s.label}>Observação (opcional)</Text>
                         <TextInput
                             accessibilityLabel="Observação (opcional)"
                             placeholder="Informações adicionais para o morador"
-                            placeholderTextColor="#94A3B8"
+                            placeholderTextColor={cores.placeholder}
                             value={observacao}
                             onChangeText={setObservacao}
                             multiline
-                            style={[modalFormStyles.input, { minHeight: 68, textAlignVertical: "top" }]}
+                            style={[s.input, { minHeight: 68, textAlignVertical: "top" }]}
                         />
                     </>
                 )}
 
                 {acao.tipo === "baixa" && (
                     <>
-                        <Text style={modalFormStyles.label}>Data do pagamento *</Text>
+                        <Text style={s.label}>Data do pagamento *</Text>
                         <TextInput
                             accessibilityLabel="Data do pagamento (DD/MM/AAAA)"
                             placeholder="DD/MM/AAAA"
-                            placeholderTextColor="#94A3B8"
+                            placeholderTextColor={cores.placeholder}
                             keyboardType="number-pad"
                             maxLength={10}
                             value={dia}
                             onChangeText={(t) => setDia(formatarDataBrInput(t))}
-                            style={modalFormStyles.input}
+                            style={s.input}
                         />
 
-                        <Text style={modalFormStyles.label}>Forma de pagamento *</Text>
+                        <Text style={s.label}>Forma de pagamento *</Text>
                         <ScrollView
                             horizontal
                             showsHorizontalScrollIndicator={false}
-                            style={modalFormStyles.chipsScroll}
+                            style={s.chipsScroll}
                         >
                             {Object.entries(formas).map(([id, nome]) => {
                                 const ativo = escolha === id;
@@ -445,16 +481,13 @@ function Formulario({
                                         key={id}
                                         accessibilityRole="button"
                                         accessibilityState={{ selected: ativo }}
-                                        style={[
-                                            modalFormStyles.chipItem,
-                                            ativo && modalFormStyles.chipItemAtivo,
-                                        ]}
+                                        style={[s.chipItem, ativo && s.chipItemAtivo]}
                                         onPress={() => setEscolha(id)}
                                     >
                                         <Text
                                             style={[
-                                                modalFormStyles.chipTexto,
-                                                ativo && modalFormStyles.chipTextoAtivo,
+                                                s.chipTexto,
+                                                ativo && s.chipTextoAtivo,
                                             ]}
                                         >
                                             {nome}
@@ -468,15 +501,15 @@ function Formulario({
 
                 {acao.tipo === "cancelamento" && (
                     <>
-                        <Text style={modalFormStyles.label}>Motivo do cancelamento *</Text>
+                        <Text style={s.label}>Motivo do cancelamento *</Text>
                         <TextInput
                             accessibilityLabel="Motivo do cancelamento"
                             placeholder="Descreva o motivo do cancelamento"
-                            placeholderTextColor="#94A3B8"
+                            placeholderTextColor={cores.placeholder}
                             value={descricao}
                             onChangeText={setDescricao}
                             multiline
-                            style={[modalFormStyles.input, { minHeight: 76, textAlignVertical: "top" }]}
+                            style={[s.input, { minHeight: 76, textAlignVertical: "top" }]}
                         />
                     </>
                 )}
@@ -500,6 +533,9 @@ export function PainelCobrancasParticulares({
     aoAtualizarContagem?: (qtd: number) => void;
     gatilhoAtualizacao?: number;
 }) {
+    const p = useEstilosProprietario();
+    const s = useEstilos(criarEstilos);
+    const { cores } = useTema();
     const [escopo, setEscopo] = useState<"unidade" | "todos">(historico ? "todos" : "unidade");
     const [filtroStatus, setFiltroStatus] = useState<FiltroStatusParticular>("todos");
     const [detalhe, setDetalhe] = useState<Particular | null>(null);
@@ -606,15 +642,15 @@ export function PainelCobrancasParticulares({
                         esquerda={{
                             rotulo: papelEmissor ? "Recebido" : "Pago",
                             valor: `+ ${moeda(totais.pago / 100)}`,
-                            cor: "#2E7D32",
-                            fundoIcone: "#E8F5E9",
+                            cor: cores.sucesso,
+                            fundoIcone: cores.sucessoFundo,
                             icone: "arrow-up",
                         }}
                         direita={{
                             rotulo: "Em Atraso",
                             valor: moeda(totais.atrasado / 100),
-                            cor: "#B44D4D",
-                            fundoIcone: "#FCE8E8",
+                            cor: cores.erro,
+                            fundoIcone: cores.erroFundo,
                             icone: "alert",
                         }}
                     />
@@ -628,7 +664,7 @@ export function PainelCobrancasParticulares({
                                     totais.qtdAberto === 1
                                         ? "cobrança pendente"
                                         : "cobranças pendentes",
-                                cor: "#227dc3",
+                                cor: cores.primaria,
                             },
                             {
                                 rotulo: "Vencidas / Pagas",
@@ -640,7 +676,7 @@ export function PainelCobrancasParticulares({
                                             ? "cobrança em atraso"
                                             : "cobranças em atraso"
                                         : `${totais.qtdPaga} quitada(s)`,
-                                cor: totais.qtdAtrasado > 0 ? "#B44D4D" : "#2E7D32",
+                                cor: totais.qtdAtrasado > 0 ? cores.erro : cores.sucesso,
                             },
                         ]}
                     />
@@ -657,9 +693,9 @@ export function PainelCobrancasParticulares({
                     onPress={nova}
                 >
                     {buscando ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={cores.branco} />
                     ) : (
-                        <Ionicons name="add" size={18} color="#FFFFFF" />
+                        <Ionicons name="add" size={18} color={cores.branco} />
                     )}
                     <Text style={p.primarioTexto}>
                         {buscando ? "Buscando moradores…" : "Nova Cobrança ao Morador"}
@@ -709,7 +745,7 @@ export function PainelCobrancasParticulares({
             {(erro || consulta.erro) && (
                 <View accessibilityRole="alert" style={p.erro}>
                     <View style={p.erroTopo}>
-                        <Ionicons name="alert-circle-outline" size={18} color="#B44D4D" />
+                        <Ionicons name="alert-circle-outline" size={18} color={cores.erro} />
                         <Text style={[p.erroTexto, p.flex]}>{erro || consulta.erro}</Text>
                     </View>
                 </View>
@@ -717,7 +753,7 @@ export function PainelCobrancasParticulares({
 
             {consulta.carregando ? (
                 <View style={p.carregando}>
-                    <ActivityIndicator color="#227dc3" size="small" />
+                    <ActivityIndicator color={cores.primaria} size="small" />
                     <Text style={p.carregandoTexto}>Carregando cobranças particulares…</Text>
                 </View>
             ) : (
@@ -738,7 +774,7 @@ export function PainelCobrancasParticulares({
                         />
                     ) : (
                         itensFiltrados.map((item, indice) => {
-                            const badge = statusVisual[item.status];
+                            const badge = obterStatusVisual(item.status, cores);
                             return (
                                 <TouchableOpacity
                                     key={item.id}
@@ -752,7 +788,7 @@ export function PainelCobrancasParticulares({
                                         <Ionicons
                                             name={item.emitida ? "arrow-up-outline" : "receipt-outline"}
                                             size={19}
-                                            color="#227dc3"
+                                            color={cores.primaria}
                                         />
                                     </View>
 
@@ -816,135 +852,194 @@ export function PainelCobrancasParticulares({
     );
 }
 
-const s = StyleSheet.create({
-    container: { gap: 14 },
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: { gap: 14 },
 
-    valorCard: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        backgroundColor: "#F7F9FC",
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-        borderRadius: 12,
-        padding: 14,
-        marginBottom: 16,
-        gap: 10,
-    },
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 6,
+        },
 
-    valorLabel: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginBottom: 2,
-    },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 11,
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 14,
+        },
 
-    valorDestaque: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 22,
-        color: "#2B2B29",
-    },
+        linhaInputs: {
+            flexDirection: "row",
+            gap: 10,
+        },
 
-    infoTabela: {
-        gap: 10,
-        marginBottom: 8,
-        paddingHorizontal: 4,
-    },
+        chipsScroll: {
+            marginBottom: 14,
+            maxHeight: 40,
+        },
 
-    infoLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 12,
-    },
+        chipItem: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 8,
+            backgroundColor: cores.chipFundo,
+            borderWidth: 1,
+            borderColor: cores.bordaForte,
+            marginRight: 8,
+        },
 
-    infoChave: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
+        chipItemAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
 
-    infoValor: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-        flexShrink: 1,
-        textAlign: "right",
-    },
+        chipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: ehEscuro ? cores.textoSecundario : "#334155",
+        },
 
-    infoBloco: {
-        gap: 4,
-        paddingTop: 6,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
+        chipTextoAtivo: {
+            color: cores.branco,
+        },
 
-    infoTextoBloco: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#2B2B29",
-        lineHeight: 19,
-    },
+        valorCard: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            backgroundColor: cores.fundo,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+            borderRadius: 12,
+            padding: 14,
+            marginBottom: 16,
+            gap: 10,
+        },
 
-    modalRodape: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-    },
+        valorLabel: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginBottom: 2,
+        },
 
-    botaoModalSecundario: {
-        flex: 1,
-        minWidth: 80,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingVertical: 11,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#FFFFFF",
-    },
+        valorDestaque: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 22,
+            color: cores.texto,
+        },
 
-    botaoModalSecundarioTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#5C5A56",
-    },
+        infoTabela: {
+            gap: 10,
+            marginBottom: 8,
+            paddingHorizontal: 4,
+        },
 
-    botaoModalCancelarCobranca: {
-        flex: 1,
-        minWidth: 100,
-        flexDirection: "row",
-        gap: 5,
-        borderWidth: 1,
-        borderColor: "#F5C2C2",
-        borderRadius: 10,
-        paddingVertical: 11,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#FCEEEE",
-    },
+        infoLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+        },
 
-    botaoModalCancelarCobrancaTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#B44D4D",
-    },
+        infoChave: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+        },
 
-    botaoModalConfirmar: {
-        flex: 1.3,
-        minWidth: 110,
-        flexDirection: "row",
-        gap: 5,
-        borderRadius: 10,
-        paddingVertical: 11,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#2E7D32",
-    },
+        infoValor: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+            flexShrink: 1,
+            textAlign: "right",
+        },
 
-    botaoModalConfirmarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#FFFFFF",
-    },
-});
+        infoBloco: {
+            gap: 4,
+            paddingTop: 6,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+
+        infoTextoBloco: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.texto,
+            lineHeight: 19,
+        },
+
+        modalRodape: {
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+        },
+
+        botaoModalSecundario: {
+            flex: 1,
+            minWidth: 80,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingVertical: 11,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.superficie,
+        },
+
+        botaoModalSecundarioTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: ehEscuro ? cores.textoSecundario : "#5C5A56",
+        },
+
+        botaoModalCancelarCobranca: {
+            flex: 1,
+            minWidth: 100,
+            flexDirection: "row",
+            gap: 5,
+            borderWidth: 1,
+            borderColor: cores.erroBorda,
+            borderRadius: 10,
+            paddingVertical: 11,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: ehEscuro ? cores.erroFundo : "#FCEEEE",
+        },
+
+        botaoModalCancelarCobrancaTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.erro,
+        },
+
+        botaoModalConfirmar: {
+            flex: 1.3,
+            minWidth: 110,
+            flexDirection: "row",
+            gap: 5,
+            borderRadius: 10,
+            paddingVertical: 11,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: ehEscuro ? "#238636" : cores.sucesso,
+        },
+
+        botaoModalConfirmarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.branco,
+        },
+    });

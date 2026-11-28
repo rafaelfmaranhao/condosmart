@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { Aviso } from "@/services/avisoService";
 
 interface AvisosCardPropos {
@@ -33,6 +35,9 @@ export function AvisosCard({
     textoVerMais = "Ver todos",
     onSelecionarAviso,
 }: AvisosCardPropos) {
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
+
     return (
         <View style={styles.card}>
             <View style={styles.headerCard}>
@@ -46,7 +51,7 @@ export function AvisosCard({
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                         <Text style={styles.verMaisTexto}>{textoVerMais}</Text>
-                        <Ionicons name="chevron-forward" size={14} color="#227dc3" />
+                        <Ionicons name="chevron-forward" size={14} color={cores.primaria} />
                     </TouchableOpacity>
                 ) : null}
             </View>
@@ -63,7 +68,11 @@ export function AvisosCard({
                     >
                         <View style={styles.textBox}>
                             <View style={styles.iconeBox}>
-                                <Ionicons name="chatbox-outline" size={19} color="#1769A9" />
+                                <Ionicons
+                                    name="chatbox-outline"
+                                    size={19}
+                                    color={ehEscuro ? cores.primaria : cores.primariaEscura}
+                                />
                             </View>
 
                             <View style={styles.infoAviso}>
@@ -77,7 +86,7 @@ export function AvisosCard({
                             </View>
                         </View>
 
-                        <Ionicons name="chevron-forward" size={18} color="#8D8B84" />
+                        <Ionicons name="chevron-forward" size={18} color={cores.textoSuave} />
                     </TouchableOpacity>
                 ))
             )}
@@ -85,93 +94,94 @@ export function AvisosCard({
     );
 }
 
-const styles = StyleSheet.create({
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        marginBottom: 14,
-        elevation: 2,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-    },
+const criarEstilos = (cores: PaletaTema) =>
+    StyleSheet.create({
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            marginBottom: 14,
+            elevation: 2,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 3,
+        },
 
-    headerCard: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
+        headerCard: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10,
+        },
 
-    cardTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
+        cardTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            color: cores.texto,
+        },
 
-    botaoVerMais: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 2,
-    },
+        botaoVerMais: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+        },
 
-    verMaisTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
+        verMaisTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
 
-    linhaComBorda: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingVertical: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-        gap: 10,
-    },
+        linhaComBorda: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+            gap: 10,
+        },
 
-    primeiraLinha: {
-        borderTopWidth: 0,
-        paddingTop: 4,
-    },
+        primeiraLinha: {
+            borderTopWidth: 0,
+            paddingTop: 4,
+        },
 
-    textBox: {
-        flex: 1,
-        minWidth: 0,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
+        textBox: {
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+        },
 
-    iconeBox: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        iconeBox: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    infoAviso: {
-        flex: 1,
-        minWidth: 0,
-    },
+        infoAviso: {
+            flex: 1,
+            minWidth: 0,
+        },
 
-    avisoTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-        marginBottom: 2,
-    },
+        avisoTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13.5,
+            color: cores.texto,
+            marginBottom: 2,
+        },
 
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-    },
-});
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+        },
+    });

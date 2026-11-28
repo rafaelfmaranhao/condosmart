@@ -15,6 +15,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Condominio, cadastrarCondominio } from "@/services/condominioService";
 import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalCondominioProps {
     visivel: boolean;
@@ -30,6 +32,8 @@ export function ModalCondominio({
     usuarioId,
 }: ModalCondominioProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [nome, setNome] = useState("");
     const [endereco, setEndereco] = useState("");
@@ -106,7 +110,7 @@ export function ModalCondominio({
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color="#2B2B29" />
+                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
                     </TouchableOpacity>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.titulo}>Novo Condomínio</Text>
@@ -122,7 +126,7 @@ export function ModalCondominio({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: Residencial Flores do Campo"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={nome}
                         onChangeText={setNome}
                     />
@@ -131,7 +135,7 @@ export function ModalCondominio({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: Rua das Palmeiras, 150 - Bairro Centro"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={endereco}
                         onChangeText={setEndereco}
                     />
@@ -140,7 +144,7 @@ export function ModalCondominio({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: 00.000.000/0001-00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="numeric"
                         maxLength={18}
                         value={cnpj}
@@ -157,13 +161,13 @@ export function ModalCondominio({
                         activeOpacity={0.8}
                     >
                         {salvando ? (
-                            <ActivityIndicator color="#FFFFFF" size="small" />
+                            <ActivityIndicator color={cores.branco} size="small" />
                         ) : (
                             <>
-                                <Ionicons 
-                                    name="add-circle-outline" 
-                                    size={18} 
-                                    color="#FFFFFF" 
+                                <Ionicons
+                                    name="add-circle-outline"
+                                    size={18}
+                                    color={cores.branco}
                                 />
                                 <Text style={styles.botaoSalvarTexto}>
                                     Cadastrar Condomínio
@@ -177,83 +181,85 @@ export function ModalCondominio({
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-        paddingHorizontal: 16,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 20,
-    },
-    botaoVoltar: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        fontWeight: "800",
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 18,
-        marginBottom: 20,
-    },
-    label: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        marginBottom: 6,
-        marginTop: 12,
-    },
-    input: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    rodape: {
-        marginTop: 8,
-    },
-    botaoSalvar: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#227dc3",
-        borderRadius: 12,
-        paddingVertical: 14,
-        gap: 8,
-        elevation: 2,
-    },
-    botaoSalvarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#FFFFFF",
-    },
-});
+function criarEstilos(cores: PaletaTema) {
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+            paddingHorizontal: 16,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 20,
+        },
+        botaoVoltar: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+            fontWeight: "800",
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 18,
+            marginBottom: 20,
+        },
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 6,
+            marginTop: 12,
+        },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            color: cores.texto,
+        },
+        rodape: {
+            marginTop: 8,
+        },
+        botaoSalvar: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.primaria,
+            borderRadius: 12,
+            paddingVertical: 14,
+            gap: 8,
+            elevation: 2,
+        },
+        botaoSalvarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            fontWeight: "700",
+            color: cores.branco,
+        },
+    });
+}

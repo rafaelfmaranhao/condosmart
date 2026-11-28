@@ -12,6 +12,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { Condominio, listarCondominios } from "@/services/condominioService";
 import { TrocaCondominio } from "@/components/TrocaCondominio";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 interface ListaCondominiosMenuProps {
     permitirCriar?: boolean;
@@ -29,6 +31,8 @@ export function ListaCondominiosMenu({
     aoFecharTrocaExterna,
 }: ListaCondominiosMenuProps) {
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [condominios, setCondominios] = useState<Condominio[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
@@ -115,7 +119,7 @@ export function ListaCondominiosMenu({
                         onPress={aoAbrirCriar}
                         activeOpacity={0.8}
                     >
-                        <Ionicons name="add" size={16} color="#FFFFFF" />
+                        <Ionicons name="add" size={16} color={cores.branco} />
                         <Text style={styles.botaoNovoCondoTexto}>Novo</Text>
                     </TouchableOpacity>
                 ) : null}
@@ -123,12 +127,16 @@ export function ListaCondominiosMenu({
 
             {carregando ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#227dc3" />
+                    <ActivityIndicator size="large" color={cores.primaria} />
                     <Text style={styles.loadingTexto}>Carregando condomínios...</Text>
                 </View>
             ) : condominios.length === 0 ? (
                 <View style={styles.cardVazio}>
-                    <Ionicons name="business-outline" size={42} color="#CADCEC" />
+                    <Ionicons
+                        name="business-outline"
+                        size={42}
+                        color={ehEscuro ? cores.bordaForte : cores.borda}
+                    />
                     <Text style={styles.cardVazioTitulo}>Nenhum condomínio encontrado</Text>
                     <Text style={styles.cardVazioSub}>
                         {permitirCriar
@@ -153,13 +161,13 @@ export function ListaCondominiosMenu({
                                 <View
                                     style={[
                                         styles.iconePredio,
-                                        isAtivo && { backgroundColor: "#EBF3FA" },
+                                        isAtivo && { backgroundColor: cores.primariaFundo },
                                     ]}
                                 >
                                     <Ionicons
                                         name="business"
                                         size={20}
-                                        color={isAtivo ? "#227dc3" : "#8D8B84"}
+                                        color={isAtivo ? cores.primaria : cores.textoSuave}
                                     />
                                 </View>
 
@@ -177,7 +185,7 @@ export function ListaCondominiosMenu({
                                         <Ionicons
                                             name="checkmark-circle"
                                             size={14}
-                                            color="#2E7D32"
+                                            color={cores.sucesso}
                                         />
                                         <Text style={styles.badgeAtivoTexto}>Ativo</Text>
                                     </View>
@@ -192,7 +200,7 @@ export function ListaCondominiosMenu({
                                         <Ionicons
                                             name="radio-button-on"
                                             size={14}
-                                            color="#227dc3"
+                                            color={cores.primaria}
                                         />
                                         <Text style={styles.infoAtivoTexto}>
                                             Condomínio atualmente selecionado
@@ -206,13 +214,13 @@ export function ListaCondominiosMenu({
                                         activeOpacity={0.7}
                                     >
                                         {isTrocando ? (
-                                            <ActivityIndicator size="small" color="#227dc3" />
+                                            <ActivityIndicator size="small" color={cores.primaria} />
                                         ) : (
                                             <>
                                                 <Ionicons
                                                     name="swap-horizontal"
                                                     size={16}
-                                                    color="#227dc3"
+                                                    color={cores.primaria}
                                                 />
                                                 <Text style={styles.botaoAlternarTexto}>
                                                     Tornar Ativo
@@ -230,7 +238,7 @@ export function ListaCondominiosMenu({
     );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     secaoHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -242,20 +250,20 @@ const styles = StyleSheet.create({
     secaoTitulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 17,
-        color: "#2B2B29",
+        color: cores.texto,
     },
 
     secaoSubtitulo: {
         fontFamily: "Inter_400Regular",
         fontSize: 12,
-        color: "#8D8B84",
+        color: cores.textoSuave,
         marginTop: 2,
     },
 
     botaoNovoCondo: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#227dc3",
+        backgroundColor: cores.primaria,
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 10,
@@ -265,7 +273,7 @@ const styles = StyleSheet.create({
     botaoNovoCondoTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
-        color: "#FFFFFF",
+        color: cores.branco,
     },
 
     loadingContainer: {
@@ -278,13 +286,13 @@ const styles = StyleSheet.create({
     loadingTexto: {
         fontFamily: "Inter_400Regular",
         fontSize: 13,
-        color: "#8D8B84",
+        color: cores.textoSuave,
     },
 
     cardVazio: {
-        backgroundColor: "#FFFFFF",
+        backgroundColor: cores.superficie,
         borderWidth: 1,
-        borderColor: "#CADCEC",
+        borderColor: cores.borda,
         borderRadius: 16,
         padding: 28,
         alignItems: "center",
@@ -295,22 +303,22 @@ const styles = StyleSheet.create({
     cardVazioTitulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 15,
-        color: "#2B2B29",
+        color: cores.texto,
         marginTop: 4,
     },
 
     cardVazioSub: {
         fontFamily: "Inter_400Regular",
         fontSize: 12,
-        color: "#8D8B84",
+        color: cores.textoSuave,
         textAlign: "center",
         lineHeight: 18,
     },
 
     cardCondominio: {
-        backgroundColor: "#FFFFFF",
+        backgroundColor: cores.superficie,
         borderWidth: 1,
-        borderColor: "#CADCEC",
+        borderColor: cores.borda,
         borderRadius: 16,
         padding: 16,
         marginBottom: 12,
@@ -318,7 +326,7 @@ const styles = StyleSheet.create({
     },
 
     cardCondominioAtivo: {
-        borderColor: "#227dc3",
+        borderColor: cores.primaria,
         borderWidth: 1.5,
     },
 
@@ -332,7 +340,7 @@ const styles = StyleSheet.create({
         width: 38,
         height: 38,
         borderRadius: 10,
-        backgroundColor: "#F2F2F2",
+        backgroundColor: ehEscuro ? cores.superficieSutil : "#F2F2F2",
         justifyContent: "center",
         alignItems: "center",
     },
@@ -340,13 +348,13 @@ const styles = StyleSheet.create({
     condoNome: {
         fontFamily: "Inter_700Bold",
         fontSize: 15,
-        color: "#2B2B29",
+        color: cores.texto,
     },
 
     condoEndereco: {
         fontFamily: "Inter_400Regular",
         fontSize: 12.5,
-        color: "#5C5A55",
+        color: cores.textoSecundario,
         marginTop: 3,
         lineHeight: 17,
     },
@@ -354,7 +362,7 @@ const styles = StyleSheet.create({
     badgeAtivo: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#E8F5E9",
+        backgroundColor: cores.sucessoFundo,
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 8,
@@ -364,12 +372,12 @@ const styles = StyleSheet.create({
     badgeAtivoTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 11,
-        color: "#2E7D32",
+        color: cores.sucesso,
     },
 
     divisor: {
         height: 1,
-        backgroundColor: "#F0F0F0",
+        backgroundColor: ehEscuro ? cores.bordaSutil : "#F0F0F0",
         marginVertical: 12,
     },
 
@@ -388,13 +396,13 @@ const styles = StyleSheet.create({
     infoAtivoTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 12,
-        color: "#227dc3",
+        color: cores.primaria,
     },
 
     botaoAlternar: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#EBF3FA",
+        backgroundColor: cores.primariaFundo,
         paddingHorizontal: 12,
         paddingVertical: 7,
         borderRadius: 8,
@@ -404,6 +412,6 @@ const styles = StyleSheet.create({
     botaoAlternarTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 12,
-        color: "#227dc3",
+        color: cores.primaria,
     },
 });

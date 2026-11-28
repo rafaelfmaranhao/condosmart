@@ -15,6 +15,9 @@ import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ContextoAtual } from "@/components/ContextoAtual";
 import { ListaCondominiosMenu } from "@/components/ListaCondominiosMenu";
+import { SeletorTemaMenu } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { nomePapel } from "@/utils/contextoAtivo";
 
 export default function MoradorMenuScreen({
@@ -23,6 +26,8 @@ export default function MoradorMenuScreen({
 }: { onVoltar?: () => void; children?: React.ReactNode } = {}) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const { usuario, logout } = useAuth();
     const [atualizacoes, setAtualizacoes] = useState(0);
     const [refreshing, setRefreshing] = useState(false);
@@ -38,7 +43,7 @@ export default function MoradorMenuScreen({
             <View
                 style={{
                     flex: 1,
-                    backgroundColor: "#F7F9FC",
+                    backgroundColor: cores.fundo,
                     justifyContent: "center",
                 }}
             />
@@ -85,8 +90,8 @@ export default function MoradorMenuScreen({
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={recarregarLista}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
@@ -100,7 +105,7 @@ export default function MoradorMenuScreen({
                         }}
                         onPress={onVoltar}
                     >
-                        <Text style={{ color: "#227dc3" }}>Voltar</Text>
+                        <Text style={{ color: cores.primaria }}>Voltar</Text>
                     </TouchableOpacity>
                 )}
 
@@ -133,11 +138,12 @@ export default function MoradorMenuScreen({
                             right: 10,
                         }}
                     >
-                        <Ionicons name="log-out-outline" size={22} color="#B44D4D" />
+                        <Ionicons name="log-out-outline" size={22} color={cores.erro} />
                     </TouchableOpacity>
                 </View>
 
                 <ContextoAtual exibirTrocaCondominio={false} />
+                <SeletorTemaMenu />
                 <ListaCondominiosMenu gatilhoAtualizacao={atualizacoes} />
                 {children}
 
@@ -146,7 +152,11 @@ export default function MoradorMenuScreen({
                     onPress={handleLogout}
                     activeOpacity={0.8}
                 >
-                    <Ionicons name="log-out" size={20} color="#DC2626" />
+                    <Ionicons
+                        name="log-out"
+                        size={20}
+                        color={ehEscuro ? cores.erro : "#DC2626"}
+                    />
 
                     <Text style={styles.botaoLogoutTexto}>Sair da Conta</Text>
                 </TouchableOpacity>
@@ -155,106 +165,107 @@ export default function MoradorMenuScreen({
     );
 }
 
-const styles = StyleSheet.create({
-    masterContainer: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-        width: "100%",
-    },
-
-    container: { flex: 1 },
-
-    conteudo: {
-        padding: 16,
-        paddingBottom: 40,
-    },
-
-    sombra: {
-        shadowColor: "#000",
-
-        shadowOffset: {
-            width: 0,
-            height: 2,
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        masterContainer: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+            width: "100%",
         },
-        shadowOpacity: 0.05,
-        shadowRadius: 3.5,
-        ...Platform.select({
-            android: { elevation: 2 },
-        }),
-    },
 
-    headerUsuario: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 16,
-        padding: 16,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-    },
+        container: { flex: 1 },
 
-    avatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: "#227dc3",
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        conteudo: {
+            padding: 16,
+            paddingBottom: 40,
+        },
 
-    avatarTexto: {
-        color: "#FFFFFF",
-        fontSize: 20,
-        fontWeight: "bold",
-    },
+        sombra: {
+            shadowColor: cores.sombra,
 
-    usuarioNome: {
-        fontSize: 16,
-        fontWeight: "bold",
-        color: "#2B2B29",
-    },
+            shadowOffset: {
+                width: 0,
+                height: 2,
+            },
+            shadowOpacity: 0.05,
+            shadowRadius: 3.5,
+            ...Platform.select({
+                android: { elevation: 2 },
+            }),
+        },
 
-    usuarioEmail: {
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 1,
-    },
+        headerUsuario: {
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 16,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+        },
 
-    badgePapel: {
-        alignSelf: "flex-start",
-        backgroundColor: "#EBF3FA",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-        marginTop: 6,
-    },
+        avatar: {
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: cores.primaria,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    badgePapelTexto: {
-        fontSize: 11,
-        fontWeight: "600",
-        color: "#227dc3",
-    },
+        avatarTexto: {
+            color: cores.branco,
+            fontSize: 20,
+            fontWeight: "bold",
+        },
 
-    botaoSairTopo: {
-        padding: 6,
-    },
+        usuarioNome: {
+            fontSize: 16,
+            fontWeight: "bold",
+            color: cores.texto,
+        },
 
-    botaoLogout: {
-        backgroundColor: "#FEE2E2",
-        borderRadius: 16,
-        padding: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        borderWidth: 1,
-        borderColor: "#FCA5A5",
-    },
+        usuarioEmail: {
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 1,
+        },
 
-    botaoLogoutTexto: {
-        fontSize: 15,
-        fontWeight: "bold",
-        color: "#DC2626",
-    },
-});
+        badgePapel: {
+            alignSelf: "flex-start",
+            backgroundColor: cores.primariaFundo,
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+            marginTop: 6,
+        },
+
+        badgePapelTexto: {
+            fontSize: 11,
+            fontWeight: "600",
+            color: cores.primaria,
+        },
+
+        botaoSairTopo: {
+            padding: 6,
+        },
+
+        botaoLogout: {
+            backgroundColor: ehEscuro ? cores.erroFundo : "#FEE2E2",
+            borderRadius: 16,
+            padding: 14,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.erroBorda : "#FCA5A5",
+        },
+
+        botaoLogoutTexto: {
+            fontSize: 15,
+            fontWeight: "bold",
+            color: ehEscuro ? cores.erro : "#DC2626",
+        },
+    });

@@ -2,10 +2,13 @@ import { useRouter } from "expo-router";
 import MenuPerfil from "@/screens/morador/menu";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { p } from "@/components/proprietario/ElementosProprietario";
+import { useTema } from "@/contexts/ThemeContext";
+import { useEstilosProprietario } from "@/components/proprietario/ElementosProprietario";
 
 export default function MenuProprietario() {
     const router = useRouter();
+    const p = useEstilosProprietario();
+    const { cores, ehEscuro } = useTema();
 
     return (
         <MenuPerfil>
@@ -41,7 +44,7 @@ export default function MenuProprietario() {
                         onPress={() => router.push(item.rota)}
                     >
                         <View style={p.icone}>
-                            <Ionicons name={item.icone} size={22} color="#227dc3" />
+                            <Ionicons name={item.icone} size={22} color={cores.primaria} />
                         </View>
 
                         <View style={p.flex}>
@@ -50,7 +53,11 @@ export default function MenuProprietario() {
                             <Text style={p.descricao}>{item.descricao}</Text>
                         </View>
 
-                        <Ionicons name="chevron-forward" size={18} color="#94AEC5" />
+                        <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color={ehEscuro ? cores.textoSuave : "#94AEC5"}
+                        />
                     </TouchableOpacity>
                 ))}
             </View>

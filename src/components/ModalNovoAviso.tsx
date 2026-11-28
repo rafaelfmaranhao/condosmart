@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { criarAviso } from "@/services/avisoService";
-import { ModalBase, modalFormStyles } from "./ModalBase"; 
+import { ModalBase, useModalFormStyles } from "./ModalBase";
+import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalAvisoComponentProps {
   visivel: boolean;
@@ -17,6 +18,8 @@ export default function ModalAvisoComponent({
   onFechar,
   onSucesso,
 }: ModalAvisoComponentProps) {
+  const { cores } = useTema();
+  const modalFormStyles = useModalFormStyles();
   const [titulo, setTitulo] = useState('');
   const [conteudo, setConteudo] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -74,7 +77,7 @@ export default function ModalAvisoComponent({
       titulo="Novo aviso"
       subtitulo="Compartilhe uma informação com os moradores"
       icone="megaphone-outline"
-      corDestaque="#227dc3"
+      corDestaque={cores.primaria}
       salvando={carregando}
       textoSalvar="Publicar aviso"
       textoCancelar="Cancelar"
@@ -87,7 +90,7 @@ export default function ModalAvisoComponent({
       <TextInput
         style={modalFormStyles.input}
         placeholder="Ex.: Manutenção na caixa d'água"
-        placeholderTextColor="#9C9A94"
+        placeholderTextColor={cores.textoTerciario}
         value={titulo}
         onChangeText={setTitulo}
         editable={!carregando}
@@ -98,7 +101,7 @@ export default function ModalAvisoComponent({
       <TextInput
         style={[modalFormStyles.input, { height: 110, textAlignVertical: 'top' }]}
         placeholder="Escreva os detalhes do aviso..."
-        placeholderTextColor="#9C9A94"
+        placeholderTextColor={cores.textoTerciario}
         value={conteudo}
         onChangeText={setConteudo}
         multiline
@@ -111,8 +114,8 @@ export default function ModalAvisoComponent({
         style={[modalFormStyles.input, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]} 
         activeOpacity={0.7}
       >
-        <Text style={{ fontSize: 13.5, color: '#2B2B29' }}>{destinatarios}</Text>
-        <Ionicons name="chevron-down" size={18} color="#8D8B84" />
+        <Text style={{ fontSize: 13.5, color: cores.texto }}>{destinatarios}</Text>
+        <Ionicons name="chevron-down" size={18} color={cores.textoSuave} />
       </TouchableOpacity>
     </ModalBase>
   );
