@@ -106,84 +106,88 @@ export default function InicioMorador() {
             <Text style={styles.secaoTitulo}>Ações Rápidas</Text>
 
             <View style={styles.gridAtalhos}>
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => setModalReservaVisivel(true)}
-                    activeOpacity={0.7}
-                >
-                    <View style={[styles.iconeAtalhoBox, { backgroundColor: cores.primariaFundo }]}>
-                        <Ionicons
-                            name="calendar-outline"
-                            size={22}
-                            color={cores.primaria}
-                        />
-                    </View>
-
-                    <Text style={styles.cardAtalhoTexto}>Reservar Espaço</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/comunicacao")}
-                    activeOpacity={0.7}
-                >
-                    <View
-                        style={[
-                            styles.iconeAtalhoBox,
-                            { backgroundColor: ehEscuro ? cores.roxoFundo : "#EFEFFD" },
-                        ]}
+                <View style={styles.linhaAtalhos}>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => setModalReservaVisivel(true)}
+                        activeOpacity={0.7}
                     >
-                        <Ionicons
-                            name="megaphone-outline"
-                            size={22}
-                            color={ehEscuro ? cores.roxo : "#5C59E8"}
-                        />
-                    </View>
+                        <View style={[styles.iconeAtalhoBox, { backgroundColor: cores.primariaFundo }]}>
+                            <Ionicons
+                                name="calendar-outline"
+                                size={22}
+                                color={cores.primaria}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Mural de Avisos</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Reservar Espaço</Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/encomendas")}
-                    activeOpacity={0.7}
-                >
-                    <View
-                        style={[
-                            styles.iconeAtalhoBox,
-                            { backgroundColor: ehEscuro ? cores.avisoFundo : "#FFF7E6" },
-                        ]}
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/comunicacao")}
+                        activeOpacity={0.7}
                     >
-                        <Ionicons
-                            name="cube-outline"
-                            size={22}
-                            color={ehEscuro ? cores.aviso : "#D39F3E"}
-                        />
-                    </View>
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.roxoFundo : "#EFEFFD" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="megaphone-outline"
+                                size={22}
+                                color={ehEscuro ? cores.roxo : "#5C59E8"}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Minhas Encomendas</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Mural de Avisos</Text>
+                    </TouchableOpacity>
+                </View>
 
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/menu")}
-                    activeOpacity={0.7}
-                >
-                    <View
-                        style={[
-                            styles.iconeAtalhoBox,
-                            { backgroundColor: ehEscuro ? cores.sucessoFundo : "#E6F9F0" },
-                        ]}
+                <View style={styles.linhaAtalhos}>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/encomendas")}
+                        activeOpacity={0.7}
                     >
-                        <Ionicons
-                            name="person-outline"
-                            size={22}
-                            color={ehEscuro ? cores.sucesso : "#10B981"}
-                        />
-                    </View>
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.avisoFundo : "#FFF7E6" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="cube-outline"
+                                size={22}
+                                color={ehEscuro ? cores.aviso : "#D39F3E"}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Meu Perfil</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Minhas Encomendas</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/menu")}
+                        activeOpacity={0.7}
+                    >
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.sucessoFundo : "#E6F9F0" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="person-outline"
+                                size={22}
+                                color={ehEscuro ? cores.sucesso : "#10B981"}
+                            />
+                        </View>
+
+                        <Text style={styles.cardAtalhoTexto}>Meu Perfil</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <View style={[styles.cardMural, styles.sombra]}>
@@ -309,17 +313,20 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         },
 
         gridAtalhos: {
-            flexDirection: "row",
-            flexWrap: "wrap",
             gap: 12,
             marginBottom: 20,
         },
 
+        linhaAtalhos: {
+            flexDirection: "row",
+            gap: 12,
+        },
+
         cardAtalho: {
+            flex: 1,
             backgroundColor: cores.superficie,
             borderRadius: 16,
             padding: 14,
-            width: "48%",
             alignItems: "center",
             gap: 10,
             borderWidth: 1,
