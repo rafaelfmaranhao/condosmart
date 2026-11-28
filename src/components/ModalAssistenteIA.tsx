@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, use } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Modal,
   View,
@@ -26,16 +26,16 @@ interface ModalAssistenteIAProps {
 }
 
 const SUGESTOES_RAPIDAS = [
-  "Qual o status das minhas reclamações?",
-  "Como faço para reservar uma área comum?",
-  "Como faço para vê as enquetes?",
+  "Faça um resumo geral do condomínio hoje",
+  "Como está a inadimplência e o caixa deste mês?",
+  "Quais reservas e ocorrências estão pendentes?",
 ];
 
 const MENSAGEM_BOAS_VINDAS: MensagemChat = {
   id: "boas-vindas",
   autor: "ia",
   texto:
-    "Olá! Sou o assistente virtual do CondoSmart. Como posso ajudar você hoje?",
+    "Olá! Sou o assistente de gestão do CondoSmart. Posso resumir o financeiro, inadimplência, reservas pendentes, ocorrências e o status do condomínio. Como posso ajudar?",
   criadoEm: new Date().toISOString(),
 };
 
@@ -55,6 +55,11 @@ export function ModalAssistenteIA({
   const listaRef = useRef<FlatList<MensagemChat>>(null);
 
   useEffect(() => {
+    setMensagens([MENSAGEM_BOAS_VINDAS]);
+    setTextoInput("");
+  }, [usuario?.condominioId]);
+
+  useEffect(() => {
     if (visivel) {
       setTimeout(() => {
         listaRef.current?.scrollToEnd({ animated: true });
@@ -67,14 +72,14 @@ export function ModalAssistenteIA({
     if (!conteudo || enviado || !usuario?.condominioId) return;
 
     const novaMsgUsuario: MensagemChat = {
-      id: `user=${Date.now()}`,
+      id: `user-${Date.now()}`,
       autor: "usuario",
       texto: conteudo,
       criadoEm: new Date().toISOString(),
     };
 
     const historicoParaApi = mensagem
-      .filter((m) => m.id == "boas_vindas")
+      .filter((m) => m.id !== "boas-vindas" && !m.id.startsWith("erro-"))
       .map(({ autor, texto }) => ({ autor, texto }));
 
     setMensagens((prev) => [...prev, novaMsgUsuario]);
