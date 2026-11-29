@@ -2,14 +2,12 @@ import React, { useState, useEffect } from "react";
 import {
     View,
     Text,
-    Modal,
     TextInput,
     TouchableOpacity,
-    StyleSheet,
-    ActivityIndicator
+    StyleSheet
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { vincularMoradorUnidade, UnidadeItem } from "@/services/unidadeService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
@@ -31,9 +29,9 @@ export function ModalVincularMorador({
     unidade,
     nomeBloco
 }: ModalVincularMoradorProps) {
-    const insets = useSafeAreaInsets();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
+    const modalFormStyles = useModalFormStyles();
     const [nome, setNome] = useState("");
     const [email, setEmail] = useState("");
     const [tipoVinculo, setTipoVinculo] = useState<"morador" | "proprietario">("morador");
@@ -99,33 +97,25 @@ export function ModalVincularMorador({
         }
     }
 
-    if (!unidade) return null;
-
     return (
-        <Modal
-            animationType="fade"
-            transparent={true}
-            visible={visivel}
-            onRequestClose={handleFechar}
+        <ModalBase
+            visivel={visivel && !!unidade}
+            onFechar={handleFechar}
+            titulo="Vincular à Unidade"
+            subtitulo={
+                unidade
+                    ? `Unidade ${unidade.numero}${nomeBloco ? ` • ${nomeBloco}` : ""}`
+                    : undefined
+            }
+            icone="person-add-outline"
+            erro={erro}
+            salvando={salvando}
+            textoSalvar="Confirmar Vínculo"
+            onSalvar={handleSalvar}
+            maxWidth={440}
         >
-            <View style={styles.overlay}>
-                <View style={[styles.card, { marginTop: insets.top + 20 }]}>
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <View style={styles.headerIcone}>
-                            <Ionicons name="person-add-outline" size={20} color={cores.primaria} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.titulo}>Vincular à Unidade</Text>
-                            <Text style={styles.subtitulo}>
-                                Unidade {unidade.numero} {nomeBloco ? `• ${nomeBloco}` : ""}
-                            </Text>
-                        </View>
-                        <TouchableOpacity onPress={handleFechar} style={styles.botaoFechar}>
-                            <Ionicons name="close" size={20} color={cores.textoSuave} />
-                        </TouchableOpacity>
-                    </View>
-
+            {unidade ? (
+                <>
                     {/* Vínculos Já Existentes na Unidade */}
                     {unidade.moradores && unidade.moradores.length > 0 && (
                         <View style={styles.vinculosExistentesContainer}>
@@ -136,25 +126,25 @@ export function ModalVincularMorador({
                                 {unidade.moradores.map((m) => {
                                     const ehProprietario = m.tipo_vinculo === "proprietario";
                                     return (
-                                        <View 
-                                            key={m.vinculo_id} 
+                                        <View
+                                            key={m.vinculo_id}
                                             style={[
                                                 styles.vinculoExistenteChip,
                                                 ehProprietario ? styles.chipProprietario : styles.chipMorador
                                             ]}
                                         >
-                                            <Ionicons 
-                                                name={ehProprietario ? "key" : "person"} 
-                                                size={11} 
+                                            <Ionicons
+                                                name={ehProprietario ? "key" : "person"}
+                                                size={11}
                                                 color={
                                                     ehProprietario
                                                         ? cores.roxo
                                                         : ehEscuro
                                                           ? cores.primaria
                                                           : "#0284C7"
-                                                } 
+                                                }
                                             />
-                                            <Text 
+                                            <Text
                                                 style={[
                                                     styles.vinculoExistenteChipTexto,
                                                     ehProprietario ? styles.chipProprietarioTexto : styles.chipMoradorTexto
@@ -171,7 +161,7 @@ export function ModalVincularMorador({
                     )}
 
                     {/* Tipo de Vínculo */}
-                    <Text style={styles.label}>Papel na Unidade *</Text>
+                    <Text style={modalFormStyles.label}>Papel na Unidade *</Text>
                     <View style={styles.pillsLinha}>
                         <TouchableOpacity
                             style={[
@@ -180,10 +170,10 @@ export function ModalVincularMorador({
                             ]}
                             onPress={() => setTipoVinculo("morador")}
                         >
-                            <Ionicons 
-                                name="person-outline" 
-                                size={15} 
-                                color={tipoVinculo === "morador" ? cores.branco : cores.textoSecundario} 
+                            <Ionicons
+                                name="person-outline"
+                                size={15}
+                                color={tipoVinculo === "morador" ? cores.branco : cores.textoSecundario}
                             />
                             <Text style={[
                                 styles.pillTexto,
@@ -200,10 +190,10 @@ export function ModalVincularMorador({
                             ]}
                             onPress={() => setTipoVinculo("proprietario")}
                         >
-                            <Ionicons 
-                                name="key-outline" 
-                                size={15} 
-                                color={tipoVinculo === "proprietario" ? cores.branco : cores.textoSecundario} 
+                            <Ionicons
+                                name="key-outline"
+                                size={15}
+                                color={tipoVinculo === "proprietario" ? cores.branco : cores.textoSecundario}
                             />
                             <Text style={[
                                 styles.pillTexto,
@@ -215,9 +205,9 @@ export function ModalVincularMorador({
                     </View>
 
                     {/* Nome */}
-                    <Text style={styles.label}>Nome Completo *</Text>
+                    <Text style={modalFormStyles.label}>Nome Completo *</Text>
                     <TextInput
-                        style={[styles.input, erro ? styles.inputErro : null]}
+                        style={[modalFormStyles.input, erro ? modalFormStyles.inputErro : null]}
                         placeholder="Ex.: Carlos Alberto"
                         placeholderTextColor={cores.textoTerciario}
                         value={nome}
@@ -228,9 +218,9 @@ export function ModalVincularMorador({
                     />
 
                     {/* E-mail */}
-                    <Text style={styles.label}>E-mail *</Text>
+                    <Text style={modalFormStyles.label}>E-mail *</Text>
                     <TextInput
-                        style={[styles.input, erro ? styles.inputErro : null]}
+                        style={[modalFormStyles.input, erro ? modalFormStyles.inputErro : null]}
                         placeholder="Ex.: carlos@email.com"
                         placeholderTextColor={cores.textoTerciario}
                         keyboardType="email-address"
@@ -241,102 +231,14 @@ export function ModalVincularMorador({
                             if (erro) setErro("");
                         }}
                     />
-
-                    {/* Mensagem de Erro Inline */}
-                    {erro ? (
-                        <View style={styles.erroContainer}>
-                            <Ionicons name="alert-circle" size={16} color={cores.erro} />
-                            <Text style={styles.erroTexto}>{erro}</Text>
-                        </View>
-                    ) : null}
-
-                    {/* Ações */}
-                    <View style={styles.botoesLinha}>
-                        <TouchableOpacity 
-                            style={styles.botaoCancelar} 
-                            onPress={handleFechar}
-                            disabled={salvando}
-                        >
-                            <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.botaoSalvar, salvando && { opacity: 0.7 }]}
-                            onPress={handleSalvar}
-                            disabled={salvando}
-                            activeOpacity={0.8}
-                        >
-                            {salvando ? (
-                                <ActivityIndicator color={cores.branco} size="small" />
-                            ) : (
-                                <Text style={styles.botaoSalvarTexto}>Confirmar Vínculo</Text>
-                            )}
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </View>
-        </Modal>
+                </>
+            ) : null}
+        </ModalBase>
     );
 }
 
 function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     return StyleSheet.create({
-        overlay: {
-            flex: 1,
-            backgroundColor: cores.overlay,
-            justifyContent: "center",
-            alignItems: "center",
-            paddingHorizontal: 16,
-        },
-        card: {
-            width: "100%",
-            maxWidth: 440,
-            backgroundColor: cores.superficie,
-            borderRadius: 20,
-            padding: 22,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            elevation: 8,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 18,
-        },
-        headerIcone: {
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            backgroundColor: cores.primariaFundo,
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        titulo: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 16.5,
-            fontWeight: "700",
-            color: cores.texto,
-        },
-        subtitulo: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 12,
-            color: cores.textoSuave,
-            marginTop: 2,
-        },
-        botaoFechar: {
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        label: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12.5,
-            color: cores.texto,
-            marginBottom: 6,
-        },
         pillsLinha: {
             flexDirection: "row",
             gap: 10,
@@ -362,72 +264,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         },
         pillTextoAtivo: {
             color: cores.branco,
-        },
-        input: {
-            backgroundColor: cores.superficieSecundaria,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            fontFamily: "Inter_400Regular",
-            fontSize: 14,
-            color: cores.texto,
-            marginBottom: 14,
-        },
-        inputErro: {
-            borderColor: cores.erro,
-            backgroundColor: cores.erroFundoSuave,
-        },
-        erroContainer: {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: cores.erroFundoSuave,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 8,
-            gap: 8,
-            marginBottom: 16,
-        },
-        erroTexto: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 12.5,
-            color: cores.erro,
-            flex: 1,
-        },
-        botoesLinha: {
-            flexDirection: "row",
-            justifyContent: "flex-end",
-            gap: 10,
-            marginTop: 6,
-        },
-        botaoCancelar: {
-            paddingHorizontal: 16,
-            paddingVertical: 11,
-            borderRadius: 10,
-            backgroundColor: ehEscuro ? cores.superficieSutil : "#F0EFEB",
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        botaoCancelarTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 13,
-            color: cores.textoSecundario,
-        },
-        botaoSalvar: {
-            paddingHorizontal: 20,
-            paddingVertical: 11,
-            borderRadius: 10,
-            backgroundColor: cores.primaria,
-            justifyContent: "center",
-            alignItems: "center",
-            minWidth: 140,
-        },
-        botaoSalvarTexto: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 13,
-            color: cores.branco,
-            fontWeight: "700",
         },
         vinculosExistentesContainer: {
             backgroundColor: cores.superficieSecundaria,

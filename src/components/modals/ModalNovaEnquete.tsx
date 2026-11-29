@@ -2,15 +2,12 @@ import React, { useState, useEffect } from "react";
 import {
     View,
     Text,
-    Modal,
     TextInput,
     TouchableOpacity,
-    StyleSheet,
-    ActivityIndicator,
-    ScrollView
+    StyleSheet
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { criarEnquete } from "@/services/enqueteService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
@@ -28,9 +25,9 @@ export function ModalNovaEnquete({
     onSucesso,
     condominioId
 }: ModalNovaEnqueteProps) {
-    const insets = useSafeAreaInsets();
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
+    const modalFormStyles = useModalFormStyles();
     const [pergunta, setPergunta] = useState("");
     const [diasDuracao, setDiasDuracao] = useState(7);
     const [opcoes, setOpcoes] = useState<string[]>(["Sim", "Não"]);
@@ -117,225 +114,110 @@ export function ModalNovaEnquete({
     }
 
     return (
-        <Modal
-            animationType="fade"
-            transparent={true}
-            visible={visivel}
-            onRequestClose={handleFechar}
+        <ModalBase
+            visivel={visivel}
+            onFechar={handleFechar}
+            titulo="Nova Enquete / Votação"
+            subtitulo="Consulte a opinião dos moradores sobre decisões do condomínio"
+            icone="stats-chart"
+            erro={erro}
+            salvando={salvando}
+            textoSalvar="Publicar Enquete"
+            onSalvar={handleSalvar}
         >
-            <View style={styles.overlay}>
-                <View style={[styles.card, { marginTop: insets.top + 20, marginBottom: insets.bottom + 20 }]}>
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <View style={styles.headerIcone}>
-                            <Ionicons name="stats-chart" size={20} color={cores.primaria} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.titulo}>Nova Enquete / Votação</Text>
-                            <Text style={styles.subtitulo}>
-                                Consulte a opinião dos moradores sobre decisões do condomínio
-                            </Text>
-                        </View>
-                        <TouchableOpacity onPress={handleFechar} style={styles.botaoFechar}>
-                            <Ionicons name="close" size={20} color={cores.textoSuave} />
-                        </TouchableOpacity>
-                    </View>
+            {/* Pergunta */}
+            <Text style={modalFormStyles.label}>Pergunta da Enquete *</Text>
+            <TextInput
+                style={[
+                    modalFormStyles.input,
+                    styles.perguntaInput,
+                    erro ? modalFormStyles.inputErro : null
+                ]}
+                placeholder="Ex.: Aprovação da reforma da pintura da fachada?"
+                placeholderTextColor={cores.textoTerciario}
+                value={pergunta}
+                onChangeText={(txt) => {
+                    setPergunta(txt);
+                    if (erro) setErro("");
+                }}
+                autoFocus={true}
+                multiline
+                numberOfLines={2}
+            />
 
-                    {/* Margem negativa + padding: evita que o ScrollView recorte as bordas/foco dos inputs */}
-                    <ScrollView
-                        style={{ marginHorizontal: -4 }}
-                        showsVerticalScrollIndicator={false}
-                        contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 4, paddingBottom: 10 }}
-                    >
-                        {/* Pergunta */}
-                        <Text style={styles.label}>Pergunta da Enquete *</Text>
-                        <TextInput
-                            style={[styles.input, erro ? styles.inputErro : null]}
-                            placeholder="Ex.: Aprovação da reforma da pintura da fachada?"
-                            placeholderTextColor={cores.textoTerciario}
-                            value={pergunta}
-                            onChangeText={(txt) => {
-                                setPergunta(txt);
-                                if (erro) setErro("");
-                            }}
-                            autoFocus={true}
-                            multiline
-                            numberOfLines={2}
-                        />
-
-                        {/* Prazo de Duração */}
-                        <Text style={styles.label}>Duração da Votação</Text>
-                        <View style={styles.duracaoLinha}>
-                            {[3, 7, 15, 30].map((dias) => {
-                                const selecionado = diasDuracao === dias;
-                                return (
-                                    <TouchableOpacity
-                                        key={dias}
-                                        style={[
-                                            styles.duracaoPill,
-                                            selecionado && styles.duracaoPillAtivo
-                                        ]}
-                                        onPress={() => setDiasDuracao(dias)}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Text style={[
-                                            styles.duracaoPillTexto,
-                                            selecionado && styles.duracaoPillTextoAtivo
-                                        ]}>
-                                            {dias} dias
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-
-                        {/* Opções de Resposta */}
-                        <View style={styles.opcoesHeader}>
-                            <Text style={styles.label}>Opções de Resposta * (mínimo 2)</Text>
-                            {opcoes.length < 6 && (
-                                <TouchableOpacity 
-                                    onPress={handleAdicionarOpcao}
-                                    style={styles.botaoAdicionarOpcao}
-                                    activeOpacity={0.7}
-                                >
-                                    <Ionicons name="add" size={14} color={cores.primaria} />
-                                    <Text style={styles.botaoAdicionarOpcaoTexto}>Adicionar Opção</Text>
-                                </TouchableOpacity>
-                            )}
-                        </View>
-
-                        {opcoes.map((opcao, index) => (
-                            <View key={index} style={styles.opcaoItemLinha}>
-                                <View style={styles.opcaoNumeroBadge}>
-                                    <Text style={styles.opcaoNumeroTexto}>{index + 1}</Text>
-                                </View>
-                                <TextInput
-                                    style={[styles.opcaoInput, erro ? styles.inputErro : null]}
-                                    placeholder={`Opção ${index + 1}`}
-                                    placeholderTextColor={cores.textoTerciario}
-                                    value={opcao}
-                                    onChangeText={(txt) => handleAlterarTextoOpcao(index, txt)}
-                                />
-                                {opcoes.length > 2 && (
-                                    <TouchableOpacity 
-                                        onPress={() => handleRemoverOpcao(index)}
-                                        style={styles.botaoRemoverOpcao}
-                                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                                    >
-                                        <Ionicons name="trash-outline" size={16} color={cores.erro} />
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                        ))}
-
-                        {/* Mensagem de Erro Inline */}
-                        {erro ? (
-                            <View style={styles.erroContainer}>
-                                <Ionicons name="alert-circle" size={16} color={cores.erro} />
-                                <Text style={styles.erroTexto}>{erro}</Text>
-                            </View>
-                        ) : null}
-                    </ScrollView>
-
-                    {/* Ações */}
-                    <View style={styles.botoesLinha}>
-                        <TouchableOpacity 
-                            style={styles.botaoCancelar} 
-                            onPress={handleFechar}
-                            disabled={salvando}
-                        >
-                            <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
-                        </TouchableOpacity>
-
+            {/* Prazo de Duração */}
+            <Text style={modalFormStyles.label}>Duração da Votação</Text>
+            <View style={styles.duracaoLinha}>
+                {[3, 7, 15, 30].map((dias) => {
+                    const selecionado = diasDuracao === dias;
+                    return (
                         <TouchableOpacity
-                            style={[styles.botaoSalvar, salvando && { opacity: 0.7 }]}
-                            onPress={handleSalvar}
-                            disabled={salvando}
-                            activeOpacity={0.8}
+                            key={dias}
+                            style={[
+                                styles.duracaoPill,
+                                selecionado && styles.duracaoPillAtivo
+                            ]}
+                            onPress={() => setDiasDuracao(dias)}
+                            activeOpacity={0.7}
                         >
-                            {salvando ? (
-                                <ActivityIndicator color={cores.branco} size="small" />
-                            ) : (
-                                <Text style={styles.botaoSalvarTexto}>Publicar Enquete</Text>
-                            )}
+                            <Text style={[
+                                styles.duracaoPillTexto,
+                                selecionado && styles.duracaoPillTextoAtivo
+                            ]}>
+                                {dias} dias
+                            </Text>
                         </TouchableOpacity>
-                    </View>
-                </View>
+                    );
+                })}
             </View>
-        </Modal>
+
+            {/* Opções de Resposta */}
+            <View style={styles.opcoesHeader}>
+                <Text style={[modalFormStyles.label, { marginBottom: 0 }]}>
+                    Opções de Resposta * (mínimo 2)
+                </Text>
+                {opcoes.length < 6 && (
+                    <TouchableOpacity
+                        onPress={handleAdicionarOpcao}
+                        style={styles.botaoAdicionarOpcao}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="add" size={14} color={cores.primaria} />
+                        <Text style={styles.botaoAdicionarOpcaoTexto}>Adicionar Opção</Text>
+                    </TouchableOpacity>
+                )}
+            </View>
+
+            {opcoes.map((opcao, index) => (
+                <View key={index} style={styles.opcaoItemLinha}>
+                    <View style={styles.opcaoNumeroBadge}>
+                        <Text style={styles.opcaoNumeroTexto}>{index + 1}</Text>
+                    </View>
+                    <TextInput
+                        style={[styles.opcaoInput, erro ? modalFormStyles.inputErro : null]}
+                        placeholder={`Opção ${index + 1}`}
+                        placeholderTextColor={cores.textoTerciario}
+                        value={opcao}
+                        onChangeText={(txt) => handleAlterarTextoOpcao(index, txt)}
+                    />
+                    {opcoes.length > 2 && (
+                        <TouchableOpacity
+                            onPress={() => handleRemoverOpcao(index)}
+                            style={styles.botaoRemoverOpcao}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                            <Ionicons name="trash-outline" size={16} color={cores.erro} />
+                        </TouchableOpacity>
+                    )}
+                </View>
+            ))}
+        </ModalBase>
     );
 }
 
 function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     return StyleSheet.create({
-        overlay: {
-            flex: 1,
-            backgroundColor: cores.overlay,
-            justifyContent: "center",
-            alignItems: "center",
-            paddingHorizontal: 16,
-        },
-        card: {
-            width: "100%",
-            maxWidth: 460,
-            maxHeight: "90%",
-            backgroundColor: cores.superficie,
-            borderRadius: 20,
-            padding: 22,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            elevation: 8,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 16,
-        },
-        headerIcone: {
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            backgroundColor: cores.primariaFundo,
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        titulo: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 16.5,
-            fontWeight: "700",
-            color: cores.texto,
-        },
-        subtitulo: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 12,
-            color: cores.textoSuave,
-            marginTop: 2,
-        },
-        botaoFechar: {
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        label: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12.5,
-            color: cores.texto,
-            marginBottom: 6,
-        },
-        input: {
-            backgroundColor: cores.superficieSecundaria,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            fontFamily: "Inter_400Regular",
-            fontSize: 13.5,
-            color: cores.texto,
-            marginBottom: 14,
+        perguntaInput: {
             minHeight: 46,
         },
         duracaoLinha: {
@@ -413,64 +295,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         },
         botaoRemoverOpcao: {
             padding: 6,
-        },
-        inputErro: {
-            borderColor: cores.erro,
-            backgroundColor: cores.erroFundoSuave,
-        },
-        erroContainer: {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: cores.erroFundoSuave,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 8,
-            gap: 8,
-            marginTop: 6,
-            marginBottom: 8,
-        },
-        erroTexto: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 12.5,
-            color: cores.erro,
-            flex: 1,
-        },
-        botoesLinha: {
-            flexDirection: "row",
-            justifyContent: "flex-end",
-            gap: 10,
-            marginTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: ehEscuro ? cores.bordaSutil : "#F1F5F9",
-            paddingTop: 12,
-        },
-        botaoCancelar: {
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-            borderRadius: 10,
-            backgroundColor: ehEscuro ? cores.superficieSutil : "#F0EFEB",
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        botaoCancelarTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 13,
-            color: cores.textoSecundario,
-        },
-        botaoSalvar: {
-            paddingHorizontal: 18,
-            paddingVertical: 10,
-            borderRadius: 10,
-            backgroundColor: cores.primaria,
-            justifyContent: "center",
-            alignItems: "center",
-            minWidth: 140,
-        },
-        botaoSalvarTexto: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 13,
-            color: cores.branco,
-            fontWeight: "700",
         },
     });
 }

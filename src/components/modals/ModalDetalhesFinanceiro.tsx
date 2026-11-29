@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
     View,
     Text,
-    Modal,
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator
@@ -12,6 +11,7 @@ import { DespesaItem, CobrancaItem } from "@/services/financeiroService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
 import { formatarDataIso, formatarMoeda } from "@/utils/formatadores";
+import { ModalBase } from "./ModalBase";
 
 interface ModalDetalhesFinanceiroProps {
     visivel: boolean;
@@ -69,165 +69,89 @@ export function ModalDetalhesFinanceiro({
     }
 
     return (
-        <Modal
-            animationType="fade"
-            transparent={true}
-            visible={visivel}
-            onRequestClose={onFechar}
-        >
-            <View style={styles.overlay}>
-                <View style={styles.cardModal}>
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <View style={styles.headerTituloArea}>
-                            <View style={[styles.iconeWrapper, { backgroundColor: isDespesa ? cores.erroFundo : cores.sucessoFundo }]}>
-                                <Ionicons
-                                    name={isDespesa ? "arrow-down" : "arrow-up"}
-                                    size={18}
-                                    color={isDespesa ? cores.erro : cores.sucesso}
-                                />
-                            </View>
-                            <Text style={styles.tipoModal}>
-                                {isDespesa ? "Conta a Pagar (Despesa)" : "Conta a Receber (Cobrança)"}
-                            </Text>
-                        </View>
+        <ModalBase
+            visivel={visivel}
+            onFechar={onFechar}
+            titulo={isDespesa ? "Conta a Pagar (Despesa)" : "Conta a Receber (Cobrança)"}
+            icone={isDespesa ? "arrow-down" : "arrow-up"}
+            corDestaque={isDespesa ? cores.erro : cores.sucesso}
+            corIconeFundo={isDespesa ? cores.erroFundo : cores.sucessoFundo}
+            erro={erro}
+            salvando={processando}
+            maxWidth={460}
+            rodapeCustomizado={
+                <View style={styles.botoesLinha}>
+                    <TouchableOpacity
+                        style={styles.botaoSecundario}
+                        onPress={onFechar}
+                        disabled={processando}
+                    >
+                        <Text style={styles.botaoSecundarioTexto}>Fechar</Text>
+                    </TouchableOpacity>
+
+                    {!isPago && onConfirmarPagamento && (
                         <TouchableOpacity
-                            onPress={onFechar}
-                            style={styles.botaoFecharIcone}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                            <Ionicons name="close" size={22} color={cores.textoSuave} />
-                        </TouchableOpacity>
-                    </View>
-
-                    {/* Informações Principais */}
-                    <Text style={styles.titulo}>{tituloPrincipal}</Text>
-                    <Text style={styles.subtitulo}>{subtitulo}</Text>
-
-                    {/* Destaque do Valor e Status */}
-                    <View style={styles.valorCard}>
-                        <View>
-                            <Text style={styles.valorLabel}>Valor total</Text>
-                            <Text style={styles.valorTexto}>{formatarMoeda(item.valor)}</Text>
-                        </View>
-                        <View style={[styles.statusBadge, { backgroundColor: statusCor.fundo }]}>
-                            <Text style={[styles.statusBadgeTexto, { color: statusCor.texto }]}>
-                                {statusCor.label}
-                            </Text>
-                        </View>
-                    </View>
-
-                    {/* Detalhes adicionais */}
-                    <View style={styles.infoTabela}>
-                        <View style={styles.infoLinha}>
-                            <Text style={styles.infoChave}>Vencimento:</Text>
-                            <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento, "Não informada")}</Text>
-                        </View>
-
-                        {isPago && (
-                            <View style={styles.infoLinha}>
-                                <Text style={styles.infoChave}>Data do Pagamento:</Text>
-                                <Text style={[styles.infoValor, { color: cores.sucesso }]}>
-                                    {formatarDataIso(item.data_pagamento) || "Registrado"}
-                                </Text>
-                            </View>
-                        )}
-
-                        <View style={styles.infoLinha}>
-                            <Text style={styles.infoChave}>Categoria:</Text>
-                            <Text style={styles.infoValor}>{item.categoria_nome || "Geral"}</Text>
-                        </View>
-                    </View>
-
-                    {erro && (
-                        <View style={styles.erroBox}>
-                            <Ionicons name="alert-circle-outline" size={16} color={cores.erro} />
-                            <Text style={styles.erroTexto}>{erro}</Text>
-                        </View>
-                    )}
-
-                    {/* Ações */}
-                    <View style={styles.botoesLinha}>
-                        <TouchableOpacity
-                            style={styles.botaoSecundario}
-                            onPress={onFechar}
+                            style={styles.botaoPrincipal}
+                            onPress={handlePagar}
                             disabled={processando}
                         >
-                            <Text style={styles.botaoSecundarioTexto}>Fechar</Text>
+                            {processando ? (
+                                <ActivityIndicator size="small" color={cores.branco} />
+                            ) : (
+                                <>
+                                    <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
+                                    <Text style={styles.botaoPrincipalTexto}>Confirmar Pagamento</Text>
+                                </>
+                            )}
                         </TouchableOpacity>
+                    )}
+                </View>
+            }
+        >
+            {/* Informações Principais */}
+            <Text style={styles.titulo}>{tituloPrincipal}</Text>
+            <Text style={styles.subtitulo}>{subtitulo}</Text>
 
-                        {!isPago && onConfirmarPagamento && (
-                            <TouchableOpacity
-                                style={styles.botaoPrincipal}
-                                onPress={handlePagar}
-                                disabled={processando}
-                            >
-                                {processando ? (
-                                    <ActivityIndicator size="small" color={cores.branco} />
-                                ) : (
-                                    <>
-                                        <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
-                                        <Text style={styles.botaoPrincipalTexto}>Confirmar Pagamento</Text>
-                                    </>
-                                )}
-                            </TouchableOpacity>
-                        )}
-                    </View>
+            {/* Destaque do Valor e Status */}
+            <View style={styles.valorCard}>
+                <View>
+                    <Text style={styles.valorLabel}>Valor total</Text>
+                    <Text style={styles.valorTexto}>{formatarMoeda(item.valor)}</Text>
+                </View>
+                <View style={[styles.statusBadge, { backgroundColor: statusCor.fundo }]}>
+                    <Text style={[styles.statusBadgeTexto, { color: statusCor.texto }]}>
+                        {statusCor.label}
+                    </Text>
                 </View>
             </View>
-        </Modal>
+
+            {/* Detalhes adicionais */}
+            <View style={styles.infoTabela}>
+                <View style={styles.infoLinha}>
+                    <Text style={styles.infoChave}>Vencimento:</Text>
+                    <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento, "Não informada")}</Text>
+                </View>
+
+                {isPago && (
+                    <View style={styles.infoLinha}>
+                        <Text style={styles.infoChave}>Data do Pagamento:</Text>
+                        <Text style={[styles.infoValor, { color: cores.sucesso }]}>
+                            {formatarDataIso(item.data_pagamento) || "Registrado"}
+                        </Text>
+                    </View>
+                )}
+
+                <View style={styles.infoLinha}>
+                    <Text style={styles.infoChave}>Categoria:</Text>
+                    <Text style={styles.infoValor}>{item.categoria_nome || "Geral"}</Text>
+                </View>
+            </View>
+        </ModalBase>
     );
 }
 
 function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     return StyleSheet.create({
-        overlay: {
-            flex: 1,
-            backgroundColor: cores.overlay,
-            justifyContent: "center",
-            alignItems: "center",
-            padding: 20,
-        },
-        cardModal: {
-            backgroundColor: cores.superficie,
-            borderRadius: 18,
-            padding: 22,
-            width: "100%",
-            maxWidth: 460,
-            borderWidth: ehEscuro ? 1 : 0,
-            borderColor: cores.borda,
-            elevation: 6,
-            shadowColor: cores.sombra,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.15,
-            shadowRadius: 12,
-        },
-        header: {
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 14,
-        },
-        headerTituloArea: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-        },
-        iconeWrapper: {
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            alignItems: "center",
-            justifyContent: "center",
-        },
-        tipoModal: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 13,
-            color: cores.textoSuave,
-        },
-        botaoFecharIcone: {
-            padding: 4,
-        },
         titulo: {
             fontFamily: "Inter_700Bold",
             fontSize: 20,
@@ -276,7 +200,7 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         },
         infoTabela: {
             gap: 10,
-            marginBottom: 20,
+            marginBottom: 8,
             paddingHorizontal: 4,
         },
         infoLinha: {
@@ -293,21 +217,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
             fontFamily: "Inter_600SemiBold",
             fontSize: 13.5,
             color: cores.texto,
-        },
-        erroBox: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: ehEscuro ? cores.erroFundoSuave : "#FFF5F5",
-            padding: 10,
-            borderRadius: 8,
-            marginBottom: 14,
-        },
-        erroTexto: {
-            color: cores.erro,
-            fontSize: 12.5,
-            fontFamily: "Inter_400Regular",
-            flex: 1,
         },
         botoesLinha: {
             flexDirection: "row",
@@ -342,7 +251,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
             color: cores.branco,
             fontFamily: "Inter_700Bold",
             fontSize: 14,
-            fontWeight: "600",
         },
     });
 }

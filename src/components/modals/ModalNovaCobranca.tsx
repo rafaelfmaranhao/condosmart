@@ -2,18 +2,16 @@ import React, { useState, useEffect, useMemo } from "react";
 import {
     View,
     Text,
-    Modal,
     TextInput,
     TouchableOpacity,
     StyleSheet,
     ScrollView,
-    ActivityIndicator,
     Alert,
     Switch,
     Platform
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import {
     CategoriaItem,
     cadastrarCobranca,
@@ -42,9 +40,9 @@ export function ModalNovaCobranca({
     blocos,
     unidadePreSelecionada
 }: ModalNovaCobrancaProps) {
-    const insets = useSafeAreaInsets();
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
+    const modalFormStyles = useModalFormStyles();
 
     const [modo, setModo] = useState<"lote" | "individual">("lote");
     const [escopoLote, setEscopoLote] = useState<"todas" | "ocupadas">("todas");
@@ -180,350 +178,306 @@ export function ModalNovaCobranca({
     }
 
     return (
-        <Modal
-            animationType="slide"
-            transparent={false}
-            visible={visivel}
-            onRequestClose={onFechar}
+        <ModalBase
+            visivel={visivel}
+            onFechar={onFechar}
+            titulo="Gerar Taxa / Cobrança"
+            subtitulo="Lance taxas condominiais em lote ou para uma unidade específica"
+            icone="receipt-outline"
+            erro={erro}
+            salvando={salvando}
+            textoSalvar={
+                modo === "lote" ? "Gerar Cobranças em Lote" : "Gerar Cobrança para Unidade"
+            }
+            onSalvar={handleSalvar}
+            maxWidth={500}
         >
-            <ScrollView
-                style={styles.container}
-                contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 36 }}
-                keyboardShouldPersistTaps="handled"
-            >
-                {/* Header */}
-                <View style={styles.header}>
-                    <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
-                    </TouchableOpacity>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.titulo}>Gerar Taxa / Cobrança</Text>
-                        <Text style={styles.subtitulo}>
-                            Lance taxas condominiais em lote ou para uma unidade específica
-                        </Text>
+            {/* Seletor de Modo: Em Lote vs Unidade Específica */}
+            <View style={styles.seletorModo}>
+                <TouchableOpacity
+                    style={[styles.abaModo, modo === "lote" && styles.abaModoAtiva]}
+                    onPress={() => {
+                        setModo("lote");
+                        setErro("");
+                    }}
+                >
+                    <Ionicons
+                        name="layers-outline"
+                        size={16}
+                        color={modo === "lote" ? cores.primaria : cores.textoSuave}
+                    />
+                    <Text style={[styles.abaModoTexto, modo === "lote" && styles.abaModoTextoAtivo]}>
+                        Em Lote (Condomínio)
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.abaModo, modo === "individual" && styles.abaModoAtiva]}
+                    onPress={() => {
+                        setModo("individual");
+                        setErro("");
+                    }}
+                >
+                    <Ionicons
+                        name="home-outline"
+                        size={16}
+                        color={modo === "individual" ? cores.primaria : cores.textoSuave}
+                    />
+                    <Text style={[styles.abaModoTexto, modo === "individual" && styles.abaModoTextoAtivo]}>
+                        Unidade Específica
+                    </Text>
+                </TouchableOpacity>
+            </View>
+
+            {modo === "lote" ? (
+                <>
+                    <Text style={modalFormStyles.label}>Aplicar para quais unidades?</Text>
+                    <View style={styles.opcoesEscopoLinha}>
+                        <TouchableOpacity
+                            style={[
+                                styles.escopoCard,
+                                escopoLote === "todas" && styles.escopoCardAtivo
+                            ]}
+                            onPress={() => setEscopoLote("todas")}
+                        >
+                            <Ionicons
+                                name="business-outline"
+                                size={18}
+                                color={escopoLote === "todas" ? cores.primaria : cores.textoSuave}
+                            />
+                            <Text
+                                style={[
+                                    styles.escopoTitulo,
+                                    escopoLote === "todas" && styles.escopoTituloAtivo
+                                ]}
+                            >
+                                Todas as Unidades
+                            </Text>
+                            <Text style={styles.escopoSub}>Ocupadas e vagas</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[
+                                styles.escopoCard,
+                                escopoLote === "ocupadas" && styles.escopoCardAtivo
+                            ]}
+                            onPress={() => setEscopoLote("ocupadas")}
+                        >
+                            <Ionicons
+                                name="people-outline"
+                                size={18}
+                                color={escopoLote === "ocupadas" ? cores.primaria : cores.textoSuave}
+                            />
+                            <Text
+                                style={[
+                                    styles.escopoTitulo,
+                                    escopoLote === "ocupadas" && styles.escopoTituloAtivo
+                                ]}
+                            >
+                                Apenas Ocupadas
+                            </Text>
+                            <Text style={styles.escopoSub}>Com morador vinculado</Text>
+                        </TouchableOpacity>
                     </View>
-                </View>
 
-                {/* Seletor de Modo: Em Lote vs Unidade Específica */}
-                <View style={styles.seletorModo}>
-                    <TouchableOpacity
-                        style={[styles.abaModo, modo === "lote" && styles.abaModoAtiva]}
-                        onPress={() => {
-                            setModo("lote");
-                            setErro("");
-                        }}
-                    >
-                        <Ionicons
-                            name="layers-outline"
-                            size={16}
-                            color={modo === "lote" ? cores.primaria : cores.textoSuave}
-                        />
-                        <Text style={[styles.abaModoTexto, modo === "lote" && styles.abaModoTextoAtivo]}>
-                            Em Lote (Condomínio)
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.abaModo, modo === "individual" && styles.abaModoAtiva]}
-                        onPress={() => {
-                            setModo("individual");
-                            setErro("");
-                        }}
-                    >
-                        <Ionicons
-                            name="home-outline"
-                            size={16}
-                            color={modo === "individual" ? cores.primaria : cores.textoSuave}
-                        />
-                        <Text style={[styles.abaModoTexto, modo === "individual" && styles.abaModoTextoAtivo]}>
-                            Unidade Específica
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-
-                <View style={styles.card}>
-                    {modo === "lote" ? (
-                        <>
-                            <Text style={styles.label}>Aplicar para quais unidades?</Text>
-                            <View style={styles.opcoesEscopoLinha}>
-                                <TouchableOpacity
-                                    style={[
-                                        styles.escopoCard,
-                                        escopoLote === "todas" && styles.escopoCardAtivo
-                                    ]}
-                                    onPress={() => setEscopoLote("todas")}
-                                >
-                                    <Ionicons
-                                        name="business-outline"
-                                        size={18}
-                                        color={escopoLote === "todas" ? cores.primaria : cores.textoSuave}
-                                    />
-                                    <Text
-                                        style={[
-                                            styles.escopoTitulo,
-                                            escopoLote === "todas" && styles.escopoTituloAtivo
-                                        ]}
-                                    >
-                                        Todas as Unidades
-                                    </Text>
-                                    <Text style={styles.escopoSub}>Ocupadas e vagas</Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    style={[
-                                        styles.escopoCard,
-                                        escopoLote === "ocupadas" && styles.escopoCardAtivo
-                                    ]}
-                                    onPress={() => setEscopoLote("ocupadas")}
-                                >
-                                    <Ionicons
-                                        name="people-outline"
-                                        size={18}
-                                        color={escopoLote === "ocupadas" ? cores.primaria : cores.textoSuave}
-                                    />
-                                    <Text
-                                        style={[
-                                            styles.escopoTitulo,
-                                            escopoLote === "ocupadas" && styles.escopoTituloAtivo
-                                        ]}
-                                    >
-                                        Apenas Ocupadas
-                                    </Text>
-                                    <Text style={styles.escopoSub}>Com morador vinculado</Text>
-                                </TouchableOpacity>
-                            </View>
-
-                            <Text style={styles.label}>Filtrar por Bloco (Opcional)</Text>
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                style={styles.chipsScroll}
-                                contentContainerStyle={{ gap: 8 }}
-                            >
-                                <TouchableOpacity
-                                    style={[
-                                        styles.chip,
-                                        blocoFiltroLoteId === null && styles.chipAtivo
-                                    ]}
-                                    onPress={() => setBlocoFiltroLoteId(null)}
-                                >
-                                    <Text
-                                        style={[
-                                            styles.chipTexto,
-                                            blocoFiltroLoteId === null && styles.chipTextoAtivo
-                                        ]}
-                                    >
-                                        Todos os Blocos
-                                    </Text>
-                                </TouchableOpacity>
-
-                                {blocos.map(b => {
-                                    const ativo = blocoFiltroLoteId === b.id;
-                                    return (
-                                        <TouchableOpacity
-                                            key={b.id}
-                                            style={[styles.chip, ativo && styles.chipAtivo]}
-                                            onPress={() => setBlocoFiltroLoteId(b.id)}
-                                        >
-                                            <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>
-                                                {b.nome} ({b.unidades.length})
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </ScrollView>
-                        </>
-                    ) : (
-                        <>
-                            <Text style={styles.label}>Selecione o Bloco</Text>
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                style={styles.chipsScroll}
-                                contentContainerStyle={{ gap: 8 }}
-                            >
-                                {blocos.map(b => {
-                                    const ativo = blocoIndividualId === b.id;
-                                    return (
-                                        <TouchableOpacity
-                                            key={b.id}
-                                            style={[styles.chip, ativo && styles.chipAtivo]}
-                                            onPress={() => {
-                                                setBlocoIndividualId(b.id);
-                                                setUnidadeIndividualId(b.unidades[0]?.id || "");
-                                            }}
-                                        >
-                                            <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>
-                                                {b.nome}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </ScrollView>
-
-                            <Text style={styles.label}>Selecione a Unidade</Text>
-                            {!blocoSelecionadoObj || blocoSelecionadoObj.unidades.length === 0 ? (
-                                <Text style={styles.textoAuxiliar}>
-                                    Nenhuma unidade cadastrada neste bloco.
-                                </Text>
-                            ) : (
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    style={styles.chipsScroll}
-                                    contentContainerStyle={{ gap: 8 }}
-                                >
-                                    {blocoSelecionadoObj.unidades.map(u => {
-                                        const ativo = unidadeIndividualId === u.id;
-                                        return (
-                                            <TouchableOpacity
-                                                key={u.id}
-                                                style={[styles.chip, ativo && styles.chipAtivo]}
-                                                onPress={() => setUnidadeIndividualId(u.id)}
-                                            >
-                                                <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>
-                                                    Unid. {u.numero}
-                                                </Text>
-                                            </TouchableOpacity>
-                                        );
-                                    })}
-                                </ScrollView>
-                            )}
-                        </>
-                    )}
-
-                    {/* Categoria da Cobrança */}
-                    <Text style={styles.label}>Categoria da Cobrança</Text>
+                    <Text style={modalFormStyles.label}>Filtrar por Bloco (Opcional)</Text>
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        style={styles.chipsScroll}
-                        contentContainerStyle={{ gap: 8 }}
+                        style={modalFormStyles.chipsScroll}
                     >
-                        {categoriasCobranca.map(cat => {
-                            const isAtiva = cat.id === (categoriaId || categoriasCobranca[0]?.id);
+                        <TouchableOpacity
+                            style={[
+                                modalFormStyles.chipItem,
+                                blocoFiltroLoteId === null && modalFormStyles.chipItemAtivo
+                            ]}
+                            onPress={() => setBlocoFiltroLoteId(null)}
+                        >
+                            <Text
+                                style={[
+                                    modalFormStyles.chipTexto,
+                                    blocoFiltroLoteId === null && modalFormStyles.chipTextoAtivo
+                                ]}
+                            >
+                                Todos os Blocos
+                            </Text>
+                        </TouchableOpacity>
+
+                        {blocos.map(b => {
+                            const ativo = blocoFiltroLoteId === b.id;
                             return (
                                 <TouchableOpacity
-                                    key={cat.id}
-                                    style={[styles.chip, isAtiva && styles.chipAtivo]}
-                                    onPress={() => setCategoriaId(cat.id)}
+                                    key={b.id}
+                                    style={[
+                                        modalFormStyles.chipItem,
+                                        ativo && modalFormStyles.chipItemAtivo
+                                    ]}
+                                    onPress={() => setBlocoFiltroLoteId(b.id)}
                                 >
-                                    <Text style={[styles.chipTexto, isAtiva && styles.chipTextoAtivo]}>
-                                        {cat.nome}
+                                    <Text
+                                        style={[
+                                            modalFormStyles.chipTexto,
+                                            ativo && modalFormStyles.chipTextoAtivo
+                                        ]}
+                                    >
+                                        {b.nome} ({b.unidades.length})
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </ScrollView>
+                </>
+            ) : (
+                <>
+                    <Text style={modalFormStyles.label}>Selecione o Bloco</Text>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={modalFormStyles.chipsScroll}
+                    >
+                        {blocos.map(b => {
+                            const ativo = blocoIndividualId === b.id;
+                            return (
+                                <TouchableOpacity
+                                    key={b.id}
+                                    style={[
+                                        modalFormStyles.chipItem,
+                                        ativo && modalFormStyles.chipItemAtivo
+                                    ]}
+                                    onPress={() => {
+                                        setBlocoIndividualId(b.id);
+                                        setUnidadeIndividualId(b.unidades[0]?.id || "");
+                                    }}
+                                >
+                                    <Text
+                                        style={[
+                                            modalFormStyles.chipTexto,
+                                            ativo && modalFormStyles.chipTextoAtivo
+                                        ]}
+                                    >
+                                        {b.nome}
                                     </Text>
                                 </TouchableOpacity>
                             );
                         })}
                     </ScrollView>
 
-                    {/* Valor */}
-                    <Text style={styles.label}>
-                        {modo === "lote" ? "Valor por Unidade (R$)" : "Valor da Cobrança (R$)"}
-                    </Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Ex.: 450,00"
-                        placeholderTextColor={cores.textoTerciario}
-                        keyboardType="decimal-pad"
-                        value={valorTexto}
-                        onChangeText={setValorTexto}
-                    />
-
-                    {/* Data de Vencimento */}
-                    <Text style={styles.label}>Data de Vencimento (AAAA-MM-DD)</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Ex.: 2026-11-10"
-                        placeholderTextColor={cores.textoTerciario}
-                        value={dataVencimento}
-                        onChangeText={setDataVencimento}
-                    />
-
-                    {modo === "lote" && (
-                        <View style={styles.switchLinha}>
-                            <View style={{ flex: 1, paddingRight: 10 }}>
-                                <Text style={styles.switchLabel}>Evitar cobranças duplicadas no mês</Text>
-                                <Text style={styles.switchSub}>
-                                    Ignora unidades que já possuem cobrança desta mesma categoria no mês
-                                </Text>
-                            </View>
-                            <Switch
-                                value={ignorarDuplicadas}
-                                onValueChange={setIgnorarDuplicadas}
-                                trackColor={{ false: cores.borda, true: cores.primaria }}
-                                thumbColor={cores.branco}
-                            />
-                        </View>
+                    <Text style={modalFormStyles.label}>Selecione a Unidade</Text>
+                    {!blocoSelecionadoObj || blocoSelecionadoObj.unidades.length === 0 ? (
+                        <Text style={styles.textoAuxiliar}>
+                            Nenhuma unidade cadastrada neste bloco.
+                        </Text>
+                    ) : (
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            style={modalFormStyles.chipsScroll}
+                        >
+                            {blocoSelecionadoObj.unidades.map(u => {
+                                const ativo = unidadeIndividualId === u.id;
+                                return (
+                                    <TouchableOpacity
+                                        key={u.id}
+                                        style={[
+                                            modalFormStyles.chipItem,
+                                            ativo && modalFormStyles.chipItemAtivo
+                                        ]}
+                                        onPress={() => setUnidadeIndividualId(u.id)}
+                                    >
+                                        <Text
+                                            style={[
+                                                modalFormStyles.chipTexto,
+                                                ativo && modalFormStyles.chipTextoAtivo
+                                            ]}
+                                        >
+                                            Unid. {u.numero}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
                     )}
+                </>
+            )}
 
-                    {erro ? (
-                        <View style={styles.erroBox}>
-                            <Ionicons name="alert-circle-outline" size={16} color={cores.erro} />
-                            <Text style={styles.erroTexto}>{erro}</Text>
-                        </View>
-                    ) : null}
-                </View>
-
-                {/* Botão Confirmar */}
-                <View style={styles.rodape}>
-                    <TouchableOpacity
-                        style={[styles.botaoSalvar, salvando && { opacity: 0.7 }]}
-                        onPress={handleSalvar}
-                        disabled={salvando}
-                        activeOpacity={0.8}
-                    >
-                        {salvando ? (
-                            <ActivityIndicator color={cores.branco} size="small" />
-                        ) : (
-                            <>
-                                <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
-                                <Text style={styles.botaoSalvarTexto}>
-                                    {modo === "lote" ? "Gerar Cobranças em Lote" : "Gerar Cobrança para Unidade"}
-                                </Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
-                </View>
+            {/* Categoria da Cobrança */}
+            <Text style={modalFormStyles.label}>Categoria da Cobrança</Text>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={modalFormStyles.chipsScroll}
+            >
+                {categoriasCobranca.map(cat => {
+                    const isAtiva = cat.id === (categoriaId || categoriasCobranca[0]?.id);
+                    return (
+                        <TouchableOpacity
+                            key={cat.id}
+                            style={[
+                                modalFormStyles.chipItem,
+                                isAtiva && modalFormStyles.chipItemAtivo
+                            ]}
+                            onPress={() => setCategoriaId(cat.id)}
+                        >
+                            <Text
+                                style={[
+                                    modalFormStyles.chipTexto,
+                                    isAtiva && modalFormStyles.chipTextoAtivo
+                                ]}
+                            >
+                                {cat.nome}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
             </ScrollView>
-        </Modal>
+
+            {/* Valor */}
+            <Text style={modalFormStyles.label}>
+                {modo === "lote" ? "Valor por Unidade (R$)" : "Valor da Cobrança (R$)"}
+            </Text>
+            <TextInput
+                style={modalFormStyles.input}
+                placeholder="Ex.: 450,00"
+                placeholderTextColor={cores.textoTerciario}
+                keyboardType="decimal-pad"
+                value={valorTexto}
+                onChangeText={setValorTexto}
+            />
+
+            {/* Data de Vencimento */}
+            <Text style={modalFormStyles.label}>Data de Vencimento (AAAA-MM-DD)</Text>
+            <TextInput
+                style={modalFormStyles.input}
+                placeholder="Ex.: 2026-11-10"
+                placeholderTextColor={cores.textoTerciario}
+                value={dataVencimento}
+                onChangeText={setDataVencimento}
+            />
+
+            {modo === "lote" && (
+                <View style={modalFormStyles.switchLinha}>
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={[modalFormStyles.label, { marginBottom: 0 }]}>
+                            Evitar cobranças duplicadas no mês
+                        </Text>
+                        <Text style={modalFormStyles.switchSub}>
+                            Ignora unidades que já possuem cobrança desta mesma categoria no mês
+                        </Text>
+                    </View>
+                    <Switch
+                        value={ignorarDuplicadas}
+                        onValueChange={setIgnorarDuplicadas}
+                        trackColor={{ false: cores.borda, true: cores.primaria }}
+                        thumbColor={cores.branco}
+                    />
+                </View>
+            )}
+        </ModalBase>
     );
 }
 
-function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+function criarEstilos(cores: PaletaTema) {
     return StyleSheet.create({
-        container: {
-            flex: 1,
-            backgroundColor: cores.fundo,
-            paddingHorizontal: 16,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 16,
-        },
-        botaoVoltar: {
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            backgroundColor: cores.superficie,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        titulo: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 20,
-            fontWeight: "800",
-            color: cores.texto,
-        },
-        subtitulo: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 12,
-            color: cores.textoSuave,
-            marginTop: 2,
-        },
         seletorModo: {
             flexDirection: "row",
             backgroundColor: cores.abasFundo,
@@ -554,25 +508,10 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
             color: cores.primaria,
             fontWeight: "700",
         },
-        card: {
-            backgroundColor: cores.superficie,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 18,
-            padding: 18,
-            marginBottom: 20,
-        },
-        label: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12.5,
-            color: cores.texto,
-            marginBottom: 8,
-            marginTop: 12,
-        },
         opcoesEscopoLinha: {
             flexDirection: "row",
             gap: 10,
-            marginBottom: 4,
+            marginBottom: 14,
         },
         escopoCard: {
             flex: 1,
@@ -601,100 +540,12 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
             fontSize: 11,
             color: cores.textoSuave,
         },
-        chipsScroll: {
-            flexDirection: "row",
-            marginVertical: 2,
-        },
-        chip: {
-            paddingHorizontal: 14,
-            paddingVertical: 8,
-            borderRadius: 20,
-            backgroundColor: cores.superficieSutil,
-            borderWidth: 1,
-            borderColor: cores.borda,
-        },
-        chipAtivo: {
-            backgroundColor: cores.primaria,
-            borderColor: cores.primaria,
-        },
-        chipTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12,
-            color: cores.textoSecundario,
-        },
-        chipTextoAtivo: {
-            color: cores.branco,
-        },
         textoAuxiliar: {
             fontFamily: "Inter_400Regular",
             fontSize: 12,
             color: cores.textoSuave,
             fontStyle: "italic",
-        },
-        input: {
-            backgroundColor: cores.superficieSecundaria,
-            borderWidth: 1,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            fontFamily: "Inter_400Regular",
-            fontSize: 14,
-            color: cores.texto,
-        },
-        switchLinha: {
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: 18,
-            paddingTop: 14,
-            borderTopWidth: 1,
-            borderTopColor: cores.bordaSutil,
-        },
-        switchLabel: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 13,
-            color: cores.texto,
-        },
-        switchSub: {
-            fontFamily: "Inter_400Regular",
-            fontSize: 11,
-            color: cores.textoSuave,
-            marginTop: 2,
-        },
-        erroBox: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: ehEscuro ? cores.erroFundoSuave : "#FFF5F5",
-            padding: 10,
-            borderRadius: 8,
-            marginTop: 14,
-        },
-        erroTexto: {
-            color: cores.erro,
-            fontSize: 12.5,
-            fontFamily: "Inter_400Regular",
-            flex: 1,
-        },
-        rodape: {
-            marginTop: 4,
-        },
-        botaoSalvar: {
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cores.primaria,
-            borderRadius: 12,
-            paddingVertical: 14,
-            gap: 8,
-            elevation: 2,
-        },
-        botaoSalvarTexto: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 14,
-            fontWeight: "700",
-            color: cores.branco,
+            marginBottom: 14,
         },
     });
 }

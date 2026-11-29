@@ -2,19 +2,16 @@ import React, { useState } from "react";
 import {
     View,
     Text,
-    Modal,
     TextInput,
     TouchableOpacity,
     StyleSheet,
-    ScrollView,
-    ActivityIndicator,
     Alert
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CategoriaItem, cadastrarReceita } from "@/services/financeiroService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 
 interface ModalAdicionarSaldoProps {
     visivel: boolean;
@@ -31,9 +28,9 @@ export function ModalAdicionarSaldo({
     condominioId,
     categoriasReceita
 }: ModalAdicionarSaldoProps) {
-    const insets = useSafeAreaInsets();
-    const { cores } = useTema();
+    const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
+    const formStyles = useModalFormStyles();
 
     const [descricao, setDescricao] = useState("");
     const [valorTexto, setValorTexto] = useState("");
@@ -100,210 +97,121 @@ export function ModalAdicionarSaldo({
     }
 
     return (
-        <Modal
-            animationType="slide"
-            transparent={false}
-            visible={visivel}
-            onRequestClose={onFechar}
+        <ModalBase
+            visivel={visivel}
+            onFechar={onFechar}
+            titulo="Adicionar Saldo ao Caixa"
+            subtitulo="Registre um aporte ou entrada financeira no condomínio"
+            icone="add-circle-outline"
+            corDestaque={ehEscuro ? "#15803D" : "#2E7D32"}
+            corIconeFundo={cores.sucessoFundo}
+            salvando={salvando}
+            textoSalvar="Adicionar ao Caixa"
+            onSalvar={handleSalvar}
         >
-            <ScrollView
-                style={styles.container}
-                contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 36 }}
-                keyboardShouldPersistTaps="handled"
+            <Text style={formStyles.label}>Descrição da Entrada</Text>
+            <TextInput
+                style={formStyles.input}
+                placeholder="Ex.: Aporte de Caixa, Rendimento, Saldo Inicial"
+                placeholderTextColor={cores.textoTerciario}
+                value={descricao}
+                onChangeText={setDescricao}
+            />
+
+            <Text style={formStyles.label}>Valor (R$)</Text>
+            <TextInput
+                style={formStyles.input}
+                placeholder="0,00"
+                placeholderTextColor={cores.textoTerciario}
+                keyboardType="decimal-pad"
+                value={valorTexto}
+                onChangeText={setValorTexto}
+            />
+
+            {/* Categoria */}
+            <Text style={formStyles.label}>Categoria da Receita</Text>
+            <TouchableOpacity
+                style={styles.dropdown}
+                onPress={() => setDropdownAberto(prev => !prev)}
+                activeOpacity={0.8}
             >
-                {/* Header */}
-                <View style={styles.header}>
-                    <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
-                    </TouchableOpacity>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.titulo}>Adicionar Saldo ao Caixa</Text>
-                        <Text style={styles.subtitulo}>Registre um aporte ou entrada financeira no condomínio</Text>
-                    </View>
-                </View>
+                <Text style={styles.dropdownTexto}>{categoriaNomeExibido}</Text>
+                <Ionicons
+                    name={dropdownAberto ? "chevron-up" : "chevron-down"}
+                    size={18}
+                    color={cores.textoSuave}
+                />
+            </TouchableOpacity>
 
-                {/* Formulário */}
-                <View style={styles.card}>
-                    <Text style={styles.label}>Descrição da Entrada</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Ex.: Aporte de Caixa, Rendimento, Saldo Inicial"
-                        placeholderTextColor={cores.textoTerciario}
-                        value={descricao}
-                        onChangeText={setDescricao}
-                    />
-
-                    <Text style={styles.label}>Valor (R$)</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="0,00"
-                        placeholderTextColor={cores.textoTerciario}
-                        keyboardType="decimal-pad"
-                        value={valorTexto}
-                        onChangeText={setValorTexto}
-                    />
-
-                    {/* Categoria */}
-                    <Text style={styles.label}>Categoria da Receita</Text>
-                    <TouchableOpacity
-                        style={styles.dropdown}
-                        onPress={() => setDropdownAberto(prev => !prev)}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={styles.dropdownTexto}>{categoriaNomeExibido}</Text>
-                        <Ionicons
-                            name={dropdownAberto ? "chevron-up" : "chevron-down"}
-                            size={18}
-                            color={cores.textoSuave}
-                        />
-                    </TouchableOpacity>
-
-                    {dropdownAberto && (
-                        <View style={styles.dropdownLista}>
-                            {categoriasReceita.length === 0 ? (
-                                <Text style={styles.dropdownItemTexto}>Nenhuma categoria disponível</Text>
-                            ) : (
-                                categoriasReceita.map(cat => (
-                                    <TouchableOpacity
-                                        key={cat.id}
-                                        style={[
-                                            styles.dropdownItem,
-                                            cat.id === (categoriaId || categoriasReceita[0]?.id) && styles.dropdownItemSelecionado
-                                        ]}
-                                        onPress={() => {
-                                            setCategoriaId(cat.id);
-                                            setDropdownAberto(false);
-                                        }}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.dropdownItemTexto,
-                                                cat.id === (categoriaId || categoriasReceita[0]?.id) && styles.dropdownItemTextoSelecionado
-                                            ]}
-                                        >
-                                            {cat.nome}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ))
-                            )}
-                        </View>
+            {dropdownAberto && (
+                <View style={styles.dropdownLista}>
+                    {categoriasReceita.length === 0 ? (
+                        <Text style={styles.dropdownItemTexto}>Nenhuma categoria disponível</Text>
+                    ) : (
+                        categoriasReceita.map(cat => (
+                            <TouchableOpacity
+                                key={cat.id}
+                                style={[
+                                    styles.dropdownItem,
+                                    cat.id === (categoriaId || categoriasReceita[0]?.id) && styles.dropdownItemSelecionado
+                                ]}
+                                onPress={() => {
+                                    setCategoriaId(cat.id);
+                                    setDropdownAberto(false);
+                                }}
+                            >
+                                <Text
+                                    style={[
+                                        styles.dropdownItemTexto,
+                                        cat.id === (categoriaId || categoriasReceita[0]?.id) && styles.dropdownItemTextoSelecionado
+                                    ]}
+                                >
+                                    {cat.nome}
+                                </Text>
+                            </TouchableOpacity>
+                        ))
                     )}
-
-                    {/* Data de Recebimento */}
-                    <Text style={styles.label}>Data da Entrada (AAAA-MM-DD)</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="AAAA-MM-DD"
-                        placeholderTextColor={cores.textoTerciario}
-                        value={dataRecebimento}
-                        onChangeText={setDataRecebimento}
-                    />
-
-                    {/* Botões de Ação */}
-                    <View style={styles.botoesLinha}>
-                        <TouchableOpacity
-                            style={styles.botaoCancelar}
-                            onPress={onFechar}
-                            disabled={salvando}
-                        >
-                            <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={styles.botaoSalvar}
-                            onPress={handleSalvar}
-                            disabled={salvando}
-                            activeOpacity={0.8}
-                        >
-                            {salvando ? (
-                                <ActivityIndicator size="small" color={cores.branco} />
-                            ) : (
-                                <>
-                                    <Ionicons name="add-circle" size={18} color={cores.branco} />
-                                    <Text style={styles.botaoSalvarTexto}>Adicionar ao Caixa</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    </View>
                 </View>
-            </ScrollView>
-        </Modal>
+            )}
+
+            {/* Data de Recebimento */}
+            <Text style={formStyles.label}>Data da Entrada (AAAA-MM-DD)</Text>
+            <TextInput
+                style={formStyles.input}
+                placeholder="AAAA-MM-DD"
+                placeholderTextColor={cores.textoTerciario}
+                value={dataRecebimento}
+                onChangeText={setDataRecebimento}
+            />
+        </ModalBase>
     );
 }
 
 function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     return StyleSheet.create({
-        container: {
-            flex: 1,
-            backgroundColor: cores.fundo,
-            paddingHorizontal: 16,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 20,
-        },
-        botaoVoltar: {
-            paddingTop: 4,
-        },
-        titulo: {
-            fontSize: 22,
-            fontWeight: "700",
-            color: cores.sucesso,
-        },
-        subtitulo: {
-            fontSize: 13,
-            color: cores.textoSuave,
-            marginTop: 2,
-        },
-        card: {
-            backgroundColor: cores.superficie,
-            borderRadius: 16,
-            padding: 18,
-            borderWidth: 1,
-            borderColor: ehEscuro ? cores.borda : "#E9E8E4",
-            elevation: 2,
-        },
-        label: {
-            fontSize: 14,
-            fontWeight: "600",
-            color: cores.texto,
-            marginBottom: 8,
-        },
-        input: {
-            borderWidth: 1,
-            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            fontSize: 14,
-            color: cores.texto,
-            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#FBFFFF",
-            marginBottom: 18,
-        },
         dropdown: {
             flexDirection: "row",
             justifyContent: "space-between",
             alignItems: "center",
             borderWidth: 1,
-            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            borderColor: cores.borda,
             borderRadius: 10,
             paddingHorizontal: 14,
-            paddingVertical: 12,
-            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#FAFAF8",
-            marginBottom: 18,
+            paddingVertical: 11,
+            backgroundColor: cores.superficieSecundaria,
+            marginBottom: 14,
         },
         dropdownTexto: {
-            fontSize: 14,
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
             color: cores.texto,
         },
         dropdownLista: {
             borderWidth: 1,
-            borderColor: ehEscuro ? cores.borda : "#E2E0DA",
+            borderColor: cores.borda,
             borderRadius: 10,
             backgroundColor: cores.superficie,
-            marginBottom: 18,
+            marginBottom: 14,
             overflow: "hidden",
         },
         dropdownItem: {
@@ -316,46 +224,13 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
             backgroundColor: cores.sucessoFundo,
         },
         dropdownItemTexto: {
-            fontSize: 14,
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
             color: cores.texto,
         },
         dropdownItemTextoSelecionado: {
             color: cores.sucesso,
-            fontWeight: "700",
-        },
-        botoesLinha: {
-            flexDirection: "row",
-            gap: 12,
-            marginTop: 6,
-        },
-        botaoCancelar: {
-            flex: 1,
-            borderWidth: 1.5,
-            borderColor: cores.borda,
-            borderRadius: 10,
-            paddingVertical: 14,
-            alignItems: "center",
-            justifyContent: "center",
-        },
-        botaoCancelarTexto: {
-            color: cores.textoSuave,
-            fontWeight: "600",
-            fontSize: 14,
-        },
-        botaoSalvar: {
-            flex: 1.5,
-            backgroundColor: ehEscuro ? "#15803D" : "#2E7D32",
-            borderRadius: 10,
-            paddingVertical: 14,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-        },
-        botaoSalvarTexto: {
-            color: cores.branco,
-            fontWeight: "600",
-            fontSize: 14,
+            fontFamily: "Inter_700Bold",
         },
     });
 }
