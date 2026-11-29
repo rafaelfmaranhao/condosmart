@@ -8,12 +8,16 @@ import {
     RefreshControl,
     ActivityIndicator,
     TextInput,
+    Platform,
+    useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
-import { useTema } from '@/contexts/ThemeContext';
+import { BotaoTema } from '@/components/SeletorTema';
+import { PaletaTema } from '@/constants/theme';
+import { useEstilos, useTema } from '@/contexts/ThemeContext';
 import {
     portariaService,
     EncomendaPendenteItem,
@@ -26,7 +30,10 @@ export default function PortariaEncomendasScreen() {
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const modalFormStyles = useModalFormStyles();
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === 'web' && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [encomendas, setEncomendas] = useState<EncomendaPendenteItem[]>([]);
@@ -43,6 +50,10 @@ export default function PortariaEncomendasScreen() {
     const [retiradoPor, setRetiradoPor] = useState('');
     const [entregando, setEntregando] = useState(false);
     const [erroEntrega, setErroEntrega] = useState('');
+
+    const corTeal = ehEscuro ? '#14B8A6' : '#0F766E';
+    const corTealFundo = ehEscuro ? '#134E4A' : '#CCFBF1';
+    const corTealTexto = ehEscuro ? '#5EEAD4' : '#0F766E';
 
     const carregarDados = useCallback(async () => {
         if (!condominioId) return;
@@ -101,8 +112,9 @@ export default function PortariaEncomendasScreen() {
     return (
         <View style={styles.container}>
             <ScrollView
+                showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: insets.top + 16,
+                    paddingTop: insets.top + 14,
                     paddingBottom: 32,
                     paddingHorizontal: 16,
                 }}
@@ -113,52 +125,66 @@ export default function PortariaEncomendasScreen() {
                             setRefreshing(true);
                             carregarDados();
                         }}
-                        colors={['#0F766E']}
+                        colors={[corTeal]}
+                        tintColor={corTeal}
                     />
                 }
             >
-                <View style={styles.headerRow}>
-                    <View>
-                        <Text style={styles.titulo}>Encomendas</Text>
-                        <Text style={styles.subtitulo}>
-                            {encomendas.length} aguardando retirada
-                        </Text>
+                <View style={styles.header}>
+                    <View style={styles.headerLinhaSuperior}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={styles.preTitulo}>PORTARIA</Text>
+                            <Text style={styles.titulo}>Encomendas</Text>
+                        </View>
+                        <View style={styles.headerAcoes}>
+                            <TouchableOpacity
+                                style={styles.novoBtn}
+                                onPress={() => setModalNovo(true)}
+                                activeOpacity={0.85}
+                            >
+                                <Ionicons name="add" size={18} color={cores.branco} />
+                                <Text style={styles.novoBtnTexto}>Receber</Text>
+                            </TouchableOpacity>
+                            {!ehDesktop && <BotaoTema compacto />}
+                        </View>
                     </View>
-                    <TouchableOpacity
-                        style={styles.novoBtn}
-                        onPress={() => setModalNovo(true)}
-                    >
-                        <Ionicons name="add" size={20} color="#FFF" />
-                        <Text style={styles.novoBtnTexto}>Receber</Text>
-                    </TouchableOpacity>
+                    <Text style={styles.subtitulo}>
+                        {encomendas.length} aguardando retirada
+                    </Text>
                 </View>
 
                 {/* Barra de Busca */}
                 <View style={styles.buscaBox}>
-                    <Ionicons name="search-outline" size={18} color="#94A3B8" />
+                    <Ionicons name="search-outline" size={18} color={cores.placeholder} />
                     <TextInput
                         style={styles.buscaInput}
                         placeholder="Buscar por unidade, bloco, item ou rastreio..."
+                        placeholderTextColor={cores.placeholder}
                         value={busca}
                         onChangeText={setBusca}
                     />
+                    {busca.length > 0 && (
+                        <TouchableOpacity onPress={() => setBusca('')}>
+                            <Ionicons name="close-circle" size={18} color={cores.placeholder} />
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {loading ? (
-                    <ActivityIndicator size="large" color="#0F766E" style={{ marginTop: 32 }} />
+                    <ActivityIndicator size="large" color={corTeal} style={{ marginTop: 32 }} />
                 ) : encomendasFiltradas.length === 0 ? (
                     <View style={styles.vazioBox}>
-                        <Ionicons name="cube-outline" size={40} color="#94A3B8" />
+                        <Ionicons name="cube-outline" size={40} color={cores.textoSuave} />
                         <Text style={styles.vazioTexto}>
                             Nenhuma encomenda pendente encontrada.
                         </Text>
                     </View>
                 ) : (
                     encomendasFiltradas.map((enc) => (
-                        <View key={enc.id} style={styles.card}>
+                        <View key={enc.id} style={[styles.card, styles.sombra]}>
                             <View style={styles.cardTop}>
                                 <View style={styles.iconBox}>
-                                    <Ionicons name="cube" size={22} color="#D97706" />
+                                    <Ionicons name="cube" size={22} color={cores.aviso} />
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.cardTitulo}>{enc.descricao}</Text>
@@ -181,6 +207,7 @@ export default function PortariaEncomendasScreen() {
 
                                 <TouchableOpacity
                                     style={styles.entregarBtn}
+                                    activeOpacity={0.8}
                                     onPress={() => {
                                         setEncomendaEntrega(enc);
                                         setRetiradoPor('');
@@ -190,7 +217,7 @@ export default function PortariaEncomendasScreen() {
                                     <Ionicons
                                         name="checkmark-circle-outline"
                                         size={16}
-                                        color="#0F766E"
+                                        color={corTealTexto}
                                     />
                                     <Text style={styles.entregarBtnTexto}>Dar Baixa</Text>
                                 </TouchableOpacity>
@@ -226,8 +253,8 @@ export default function PortariaEncomendasScreen() {
                         : undefined
                 }
                 icone="checkmark-circle-outline"
-                corDestaque={ehEscuro ? '#14B8A6' : '#0F766E'}
-                corIconeFundo={ehEscuro ? '#134E4A' : '#CCFBF1'}
+                corDestaque={corTeal}
+                corIconeFundo={corTealFundo}
                 erro={erroEntrega}
                 salvando={entregando}
                 textoSalvar="Confirmar Entrega"
@@ -247,83 +274,166 @@ export default function PortariaEncomendasScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F7F9FC' },
-    headerRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 14,
-    },
-    titulo: { fontSize: 24, fontWeight: '700', color: '#1E242B' },
-    subtitulo: { fontSize: 14, color: '#64748B', marginTop: 2 },
-    novoBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#0F766E',
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 12,
-        gap: 6,
-    },
-    novoBtnTexto: { color: '#FFF', fontWeight: '600', fontSize: 14 },
-    buscaBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#E5E9F0',
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        marginBottom: 16,
-        gap: 8,
-    },
-    buscaInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: '#1E242B' },
-    vazioBox: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 48,
-        gap: 10,
-    },
-    vazioTexto: { fontSize: 14, color: '#94A3B8', textAlign: 'center' },
-    card: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: '#E5E9F0',
-        marginBottom: 12,
-    },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    iconBox: {
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        backgroundColor: '#FEF3C7',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    cardTitulo: { fontSize: 16, fontWeight: '700', color: '#1E242B' },
-    cardUnidade: { fontSize: 13, fontWeight: '600', color: '#227dc3', marginTop: 2 },
-    cardRastreio: { fontSize: 12, color: '#64748B', marginTop: 2 },
-    cardFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginTop: 12,
-        paddingTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: '#F1F5F9',
-    },
-    cardData: { fontSize: 12, color: '#64748B' },
-    entregarBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: '#CCFBF1',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 8,
-    },
-    entregarBtnTexto: { fontSize: 12, fontWeight: '700', color: '#0F766E' },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    const corTeal = ehEscuro ? '#14B8A6' : '#0F766E';
+    const corTealFundo = ehEscuro ? '#134E4A' : '#CCFBF1';
+    const corTealTexto = ehEscuro ? '#5EEAD4' : '#0F766E';
+
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        sombra: {
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: ehEscuro ? 0.25 : 0.05,
+            shadowRadius: 3.5,
+            ...Platform.select({
+                android: { elevation: 2 },
+            }),
+        },
+        header: {
+            marginBottom: 14,
+        },
+        headerLinhaSuperior: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 4,
+        },
+        headerAcoes: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+        },
+        preTitulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 12,
+            color: ehEscuro ? cores.primaria : cores.primariaEscura,
+            textTransform: 'uppercase',
+        },
+        titulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 22,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        novoBtn: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: corTeal,
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            borderRadius: 10,
+            gap: 6,
+        },
+        novoBtnTexto: {
+            fontFamily: 'Inter_600SemiBold',
+            color: cores.branco,
+            fontSize: 13.5,
+        },
+        buscaBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            marginBottom: 16,
+            gap: 8,
+        },
+        buscaInput: {
+            flex: 1,
+            paddingVertical: 10,
+            fontFamily: 'Inter_400Regular',
+            fontSize: 14,
+            color: cores.texto,
+        },
+        vazioBox: {
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingVertical: 48,
+            gap: 10,
+        },
+        vazioTexto: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 14,
+            color: cores.textoSuave,
+            textAlign: 'center',
+        },
+        card: {
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            marginBottom: 12,
+        },
+        cardTop: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+        },
+        iconBox: {
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            backgroundColor: cores.avisoFundo,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        cardTitulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 16,
+            color: cores.texto,
+        },
+        cardUnidade: {
+            fontFamily: 'Inter_600SemiBold',
+            fontSize: 13,
+            color: cores.primaria,
+            marginTop: 2,
+        },
+        cardRastreio: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        cardFooter: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 12,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        cardData: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 12,
+            color: cores.textoSuave,
+        },
+        entregarBtn: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            backgroundColor: corTealFundo,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderRadius: 8,
+        },
+        entregarBtnTexto: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 12,
+            color: corTealTexto,
+        },
+    });
+}

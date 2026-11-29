@@ -10,6 +10,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import {
     portariaService,
+    ROTULO_TIPO_ACESSO,
+    TipoAcessoPortaria,
     UnidadePortaria,
 } from '@/services/portariaOperacaoService';
 import { PaletaTema } from '@/constants/theme';
@@ -38,17 +40,11 @@ export function ModalRegistrarEntrada({
     const [salvando, setSalvando] = useState(false);
     const [nomeVisitante, setNomeVisitante] = useState('');
     const [documento, setDocumento] = useState('');
-    const [tipo, setTipo] = useState<'visitante' | 'prestador' | 'outro'>('visitante');
+    const [tipo, setTipo] = useState<TipoAcessoPortaria>('visitante');
     const [unidadeId, setUnidadeId] = useState<string | null>(null);
     const [buscaUnidade, setBuscaUnidade] = useState('');
     const [observacao, setObservacao] = useState('');
     const [erroForm, setErroForm] = useState('');
-
-    const rotuloTipo = {
-        visitante: 'Visitante',
-        prestador: 'Prestador',
-        outro: 'Outro',
-    };
 
     const resetarCampos = () => {
         setNomeVisitante('');
@@ -154,7 +150,7 @@ export function ModalRegistrarEntrada({
                                 tipo === t && styles.tipoBtnTextoAtivo,
                             ]}
                         >
-                            {rotuloTipo[t]}
+                            {ROTULO_TIPO_ACESSO[t]}
                         </Text>
                     </TouchableOpacity>
                 ))}

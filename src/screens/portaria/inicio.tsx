@@ -7,11 +7,16 @@ import {
     TouchableOpacity,
     RefreshControl,
     ActivityIndicator,
+    Platform,
+    useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
+import { BotaoTema } from '@/components/SeletorTema';
+import { PaletaTema } from '@/constants/theme';
+import { useEstilos, useTema } from '@/contexts/ThemeContext';
 import {
     portariaService,
     AcessoItem,
@@ -25,6 +30,10 @@ export default function PortariaInicioScreen() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === 'web' && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [acessos, setAcessos] = useState<AcessoItem[]>([]);
@@ -34,6 +43,8 @@ export default function PortariaInicioScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const [modalEntradaVisivel, setModalEntradaVisivel] = useState(false);
     const [modalEncomendaVisivel, setModalEncomendaVisivel] = useState(false);
+
+    const corTeal = ehEscuro ? '#14B8A6' : '#0F766E';
 
     const carregarDados = useCallback(async () => {
         if (!condominioId) return;
@@ -65,8 +76,9 @@ export default function PortariaInicioScreen() {
     return (
         <View style={styles.container}>
             <ScrollView
+                showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: insets.top + 16,
+                    paddingTop: insets.top + 14,
                     paddingBottom: 32,
                     paddingHorizontal: 16,
                 }}
@@ -77,12 +89,19 @@ export default function PortariaInicioScreen() {
                             setRefreshing(true);
                             carregarDados();
                         }}
-                        colors={['#227dc3']}
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
                 <View style={styles.header}>
-                    <Text style={styles.titulo}>Controle de Portaria</Text>
+                    <View style={styles.headerLinhaSuperior}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={styles.preTitulo}>PORTARIA AGORA</Text>
+                            <Text style={styles.titulo}>Controle de Portaria</Text>
+                        </View>
+                        {!ehDesktop && <BotaoTema compacto />}
+                    </View>
                     <Text style={styles.subtitulo}>
                         Olá, {usuario?.nome?.split(' ')[0] || 'Porteiro'} • Operação do turno
                     </Text>
@@ -91,24 +110,24 @@ export default function PortariaInicioScreen() {
                 {/* Cards de Resumo */}
                 <View style={styles.kpiRow}>
                     <TouchableOpacity
-                        style={styles.kpiCard}
+                        style={[styles.kpiCard, styles.sombra]}
                         onPress={() => router.push('/portaria/acessos')}
                         activeOpacity={0.8}
                     >
-                        <View style={[styles.kpiIconBox, { backgroundColor: '#EBF4FC' }]}>
-                            <Ionicons name="people" size={22} color="#227dc3" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: cores.primariaFundo }]}>
+                            <Ionicons name="people" size={22} color={cores.primaria} />
                         </View>
                         <Text style={styles.kpiValor}>{noCondominioAgora}</Text>
                         <Text style={styles.kpiLabel}>No condomínio agora</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        style={styles.kpiCard}
+                        style={[styles.kpiCard, styles.sombra]}
                         onPress={() => router.push('/portaria/encomendas')}
                         activeOpacity={0.8}
                     >
-                        <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
-                            <Ionicons name="cube" size={22} color="#D97706" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: cores.avisoFundo }]}>
+                            <Ionicons name="cube" size={22} color={cores.aviso} />
                         </View>
                         <Text style={styles.kpiValor}>{encomendas.length}</Text>
                         <Text style={styles.kpiLabel}>Encomendas pendentes</Text>
@@ -119,28 +138,30 @@ export default function PortariaInicioScreen() {
                 <Text style={styles.secaoTitulo}>Ações Rápidas</Text>
                 <View style={styles.acoesRow}>
                     <TouchableOpacity
-                        style={[styles.acaoBtn, { backgroundColor: '#227dc3' }]}
+                        style={[styles.acaoBtn, { backgroundColor: cores.primaria }]}
                         onPress={() => setModalEntradaVisivel(true)}
+                        activeOpacity={0.85}
                     >
-                        <Ionicons name="person-add-outline" size={20} color="#FFF" />
+                        <Ionicons name="person-add-outline" size={20} color={cores.branco} />
                         <Text style={styles.acaoBtnTexto}>Registrar Entrada</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        style={[styles.acaoBtn, { backgroundColor: '#0F766E' }]}
+                        style={[styles.acaoBtn, { backgroundColor: corTeal }]}
                         onPress={() => setModalEncomendaVisivel(true)}
+                        activeOpacity={0.85}
                     >
-                        <Ionicons name="add-circle-outline" size={20} color="#FFF" />
+                        <Ionicons name="add-circle-outline" size={20} color={cores.branco} />
                         <Text style={styles.acaoBtnTexto}>Nova Encomenda</Text>
                     </TouchableOpacity>
                 </View>
 
                 {loading ? (
-                    <ActivityIndicator size="large" color="#227dc3" style={{ marginTop: 32 }} />
+                    <ActivityIndicator size="large" color={cores.primaria} style={{ marginTop: 32 }} />
                 ) : (
                     <>
                         {/* Últimos Acessos */}
-                        <View style={styles.blocoCard}>
+                        <View style={[styles.blocoCard, styles.sombra]}>
                             <View style={styles.blocoHeader}>
                                 <Text style={styles.blocoTitulo}>Últimos Acessos</Text>
                                 <TouchableOpacity onPress={() => router.push('/portaria/acessos')}>
@@ -183,7 +204,7 @@ export default function PortariaInicioScreen() {
                         </View>
 
                         {/* Encomendas Aguardando Retirada */}
-                        <View style={styles.blocoCard}>
+                        <View style={[styles.blocoCard, styles.sombra]}>
                             <View style={styles.blocoHeader}>
                                 <Text style={styles.blocoTitulo}>Encomendas na Portaria</Text>
                                 <TouchableOpacity onPress={() => router.push('/portaria/encomendas')}>
@@ -203,8 +224,8 @@ export default function PortariaInicioScreen() {
                                                 {enc.bloco ? ` (${enc.bloco})` : ''} • Recebido {enc.data_recebimento}
                                             </Text>
                                         </View>
-                                        <View style={[styles.badge, { backgroundColor: '#FEF3C7' }]}>
-                                            <Text style={[styles.badgeTexto, { color: '#B45309' }]}>
+                                        <View style={[styles.badge, styles.badgeAviso]}>
+                                            <Text style={[styles.badgeTexto, styles.badgeTextoAviso]}>
                                                 Aguardando
                                             </Text>
                                         </View>
@@ -241,146 +262,181 @@ export default function PortariaInicioScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F7F9FC',
-    },
-    header: {
-        marginBottom: 18,
-    },
-    titulo: {
-        fontSize: 24,
-        fontWeight: '700',
-        color: '#1E242B',
-    },
-    subtitulo: {
-        fontSize: 14,
-        color: '#64748B',
-        marginTop: 2,
-    },
-    kpiRow: {
-        flexDirection: 'row',
-        gap: 12,
-        marginBottom: 20,
-    },
-    kpiCard: {
-        flex: 1,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: '#E5E9F0',
-    },
-    kpiIconBox: {
-        width: 40,
-        height: 40,
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 10,
-    },
-    kpiValor: {
-        fontSize: 26,
-        fontWeight: '700',
-        color: '#1E242B',
-    },
-    kpiLabel: {
-        fontSize: 13,
-        color: '#64748B',
-        marginTop: 2,
-    },
-    secaoTitulo: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#1E242B',
-        marginBottom: 10,
-    },
-    acoesRow: {
-        flexDirection: 'row',
-        gap: 12,
-        marginBottom: 20,
-    },
-    acaoBtn: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        paddingVertical: 14,
-        borderRadius: 12,
-    },
-    acaoBtnTexto: {
-        color: '#FFFFFF',
-        fontWeight: '600',
-        fontSize: 14,
-    },
-    blocoCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: '#E5E9F0',
-        marginBottom: 16,
-    },
-    blocoHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    blocoTitulo: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#1E242B',
-    },
-    verTodos: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#227dc3',
-    },
-    vazioTexto: {
-        fontSize: 14,
-        color: '#94A3B8',
-        textAlign: 'center',
-        paddingVertical: 12,
-    },
-    itemRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 10,
-        borderTopWidth: 1,
-        borderTopColor: '#F1F5F9',
-    },
-    itemTitulo: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: '#1E242B',
-    },
-    itemSub: {
-        fontSize: 13,
-        color: '#64748B',
-        marginTop: 2,
-    },
-    badge: {
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 20,
-    },
-    badgeAtivo: {
-        backgroundColor: '#DCFCE7',
-    },
-    badgeSaiu: {
-        backgroundColor: '#F1F5F9',
-    },
-    badgeTexto: {
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    badgeTextoAtivo: {
-        color: '#15803D',
-    },
-    badgeTextoSaiu: {
-        color: '#64748B',
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        sombra: {
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: ehEscuro ? 0.25 : 0.05,
+            shadowRadius: 3.5,
+            ...Platform.select({
+                android: { elevation: 2 },
+            }),
+        },
+        header: {
+            marginBottom: 18,
+        },
+        headerLinhaSuperior: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 4,
+        },
+        preTitulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 12,
+            color: ehEscuro ? cores.primaria : cores.primariaEscura,
+            textTransform: 'uppercase',
+        },
+        titulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 22,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        kpiRow: {
+            flexDirection: 'row',
+            gap: 12,
+            marginBottom: 20,
+        },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        kpiIconBox: {
+            width: 40,
+            height: 40,
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 10,
+        },
+        kpiValor: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 26,
+            color: cores.texto,
+        },
+        kpiLabel: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        secaoTitulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 16,
+            color: cores.texto,
+            marginBottom: 10,
+        },
+        acoesRow: {
+            flexDirection: 'row',
+            gap: 12,
+            marginBottom: 20,
+        },
+        acaoBtn: {
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            paddingVertical: 14,
+            borderRadius: 12,
+        },
+        acaoBtnTexto: {
+            fontFamily: 'Inter_600SemiBold',
+            color: cores.branco,
+            fontSize: 14,
+        },
+        blocoCard: {
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            marginBottom: 16,
+        },
+        blocoHeader: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+        },
+        blocoTitulo: {
+            fontFamily: 'Inter_700Bold',
+            fontSize: 16,
+            color: cores.texto,
+        },
+        verTodos: {
+            fontFamily: 'Inter_600SemiBold',
+            fontSize: 13,
+            color: cores.primaria,
+        },
+        vazioTexto: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 14,
+            color: cores.textoSuave,
+            textAlign: 'center',
+            paddingVertical: 12,
+        },
+        itemRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        itemTitulo: {
+            fontFamily: 'Inter_600SemiBold',
+            fontSize: 15,
+            color: cores.texto,
+        },
+        itemSub: {
+            fontFamily: 'Inter_400Regular',
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        badge: {
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: 20,
+        },
+        badgeAtivo: {
+            backgroundColor: cores.sucessoFundo,
+        },
+        badgeSaiu: {
+            backgroundColor: cores.neutroBadgeFundo,
+        },
+        badgeAviso: {
+            backgroundColor: cores.avisoFundo,
+        },
+        badgeTexto: {
+            fontFamily: 'Inter_600SemiBold',
+            fontSize: 12,
+        },
+        badgeTextoAtivo: {
+            color: cores.sucesso,
+        },
+        badgeTextoSaiu: {
+            color: cores.neutroBadge,
+        },
+        badgeTextoAviso: {
+            color: cores.aviso,
+        },
+    });
+}

@@ -6,11 +6,19 @@ export interface UnidadePortaria {
     bloco: string;
 }
 
+export type TipoAcessoPortaria = "visitante" | "prestador" | "outro";
+
+export const ROTULO_TIPO_ACESSO: Record<TipoAcessoPortaria, string> = {
+    visitante: "Visitante",
+    prestador: "Prestador",
+    outro: "Outro",
+};
+
 export interface AcessoItem {
     id: string;
     nome_visitante: string;
     documento?: string | null;
-    tipo: "visitante" | "prestador" | "outro";
+    tipo: TipoAcessoPortaria;
     observacao?: string | null;
     unidade_id?: string | null;
     unidade_numero: string;
@@ -32,7 +40,7 @@ export interface EncomendaPendenteItem {
 export interface CriarAcessoPayload {
     nome_visitante: string;
     documento?: string;
-    tipo: "visitante" | "prestador" | "outro";
+    tipo: TipoAcessoPortaria;
     unidade_id?: string | null;
     observacao?: string;
 }
