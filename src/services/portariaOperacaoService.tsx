@@ -1,41 +1,88 @@
-import api from './api'
+import api from "./api";
 
-export interface AcessoItem{
+export interface UnidadePortaria {
+    id: string;
+    numero: string;
+    bloco: string;
+}
+
+export interface AcessoItem {
     id: string;
     nome_visitante: string;
-    tipo: string;
+    documento?: string | null;
+    tipo: "visitante" | "prestador" | "outro";
+    observacao?: string | null;
+    unidade_id?: string | null;
     unidade_numero: string;
-    data_entrada:string;
+    bloco?: string;
+    data_entrada: string;
     data_saida?: string | null;
-
 }
 
-export interface EncomendaItem{
+export interface EncomendaPendenteItem {
     id: string;
     descricao: string;
+    codigo_rastreio: string;
+    unidade_id: string;
     unidade_numero: string;
+    bloco?: string;
     data_recebimento: string;
 }
-export async function obterAcessosRecentes(condominioId: string): Promise<AcessoItem[]> {
-    try{
-        const response = await api.get(`/condominio/${condominioId}/acessos/recentes`);
-        return response.data;
-    }catch(error: any){
-        if(error.response){
-            throw new Error(error.response.data.erro || 'Erro ao carregar acessos recentes.')
-        }
-        throw new Error('Não foi possível conectar ao serivdor.')
-    }
+
+export interface CriarAcessoPayload {
+    nome_visitante: string;
+    documento?: string;
+    tipo: "visitante" | "prestador" | "outro";
+    unidade_id?: string | null;
+    observacao?: string;
 }
 
-export async function obterEncomentasPendentes(condominioId: string): Promise<EncomendaItem[]>{
-    try{
-        const reponse = await api.get(`/condominio/${condominioId}/encomendas/pendentes`)
-        return reponse.data;
-    }catch(error: any){
-        if(error.response){
-            throw new Error(error.response.data.erro || 'Erro ao carregar encomendas pendentes')
-        }
-        throw new Error('Não foi possível conectar ao servidor.')
-    }
+export interface CriarEncomendaPayload {
+    descricao: string;
+    codigo_rastreio?: string;
+    unidade_id: string;
 }
+
+export const portariaService = {
+    async listarUnidades(condominioId: string): Promise<UnidadePortaria[]> {
+        const { data } = await api.get(`/condominio/${condominioId}/portaria/unidades`);
+        return data;
+    },
+
+    async listarAcessosRecentes(condominioId: string): Promise<AcessoItem[]> {
+        const { data } = await api.get(`/condominio/${condominioId}/acessos/recentes`);
+        return data;
+    },
+
+    async registrarEntrada(condominioId: string, payload: CriarAcessoPayload) {
+        const { data } = await api.post(`/condominio/${condominioId}/acessos`, payload);
+        return data;
+    },
+
+    async registrarSaida(condominioId: string, acessoId: string) {
+        const { data } = await api.patch(`/condominio/${condominioId}/acessos/${acessoId}/saida`);
+        return data;
+    },
+
+    async listarEncomendasPendentes(condominioId: string): Promise<EncomendaPendenteItem[]> {
+        const { data } = await api.get(`/condominio/${condominioId}/encomendas/pendentes`);
+        return data;
+    },
+
+    async registrarEncomenda(condominioId: string, payload: CriarEncomendaPayload) {
+        const { data } = await api.post(`/condominio/${condominioId}/encomendas`, payload);
+        return data;
+    },
+
+    async registrarEntregaEncomenda(
+        condominioId: string,
+        encomendaId: string,
+        retiradoPor?: string
+    ) {
+        const { data } = await api.patch(
+            `/condominio/${condominioId}/encomendas/${encomendaId}/entregar`,
+            { retirado_por: retiradoPor }
+        );
+        return data;
+    },
+};

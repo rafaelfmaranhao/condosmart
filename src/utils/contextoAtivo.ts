@@ -1,4 +1,5 @@
 import type { PerfilUsuario, VinculoUsuario } from "@/services/authService";
+import type { Href } from "expo-router";
 
 export interface UserData {
     usuarioId: string;
@@ -56,6 +57,7 @@ export function destinoContexto(usuario: UserData | null) {
         case "sindico": case "administrador": return "/sindico/inicio" as const;
         case "morador": return "/morador/inicio" as const;
         case "proprietario": return "/proprietario/inicio" as const;
+        case "porteiro": case "portaria": return "/portaria/inicio" as Href;
         default: return "/auth/contexto-indisponivel" as const;
     }
 }

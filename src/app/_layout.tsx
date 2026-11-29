@@ -14,7 +14,7 @@ export default function TabLayout() {
     const { width } = useWindowDimensions();
     const isDesktop = Platform.OS === 'web' && width >= 768;
     const espacoLateral = isDesktop ? width * 0.15 : 0;
-    const [fontesCarregadas] = useFonts({
+    const [fontesCarregadas, erroFontes] = useFonts({
         Inter_400Regular,
         Inter_500Medium,
         Inter_600SemiBold,
@@ -23,12 +23,12 @@ export default function TabLayout() {
     });
 
     useEffect(() => {
-        if (fontesCarregadas) {
+        if (fontesCarregadas || erroFontes) {
             SplashScreen.hideAsync();
         }
-    }, [fontesCarregadas]);
+    }, [fontesCarregadas, erroFontes]);
 
-    if (!fontesCarregadas) {
+    if (!fontesCarregadas && !erroFontes) {
         return null;
     }
 
@@ -80,6 +80,14 @@ export default function TabLayout() {
 
                         <Stack.Screen
                             name="morador"
+                            options={{
+                                contentStyle: {
+                                    paddingHorizontal: 0,
+                                },
+                            }}
+                        />
+                        <Stack.Screen
+                            name="portaria"
                             options={{
                                 contentStyle: {
                                     paddingHorizontal: 0,
