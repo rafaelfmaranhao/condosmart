@@ -18,7 +18,7 @@ import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { listarPorteiro, PorteiroItem } from "@/services/porteiroService";
 import { RegistroAcessComponent } from "@/components/RegistroAcessos";
-import { obterAcessosRecentes, obterEncomentasPendentes, AcessoItem, EncomendaItem } from "@/services/portariaOperacaoService";
+import { portariaService, AcessoItem, EncomendaPendenteItem } from "@/services/portariaOperacaoService";
 import { listarAviso } from "@/services/avisoService";
 
 export function PortariaSindicoScreen() {
@@ -38,7 +38,7 @@ export function PortariaSindicoScreen() {
   const [acessos, setAcessos] = useState<AcessoItem[]>([]);
   const [carregandoAcessos, setCarregandoAcessos] = useState(false);
 
-  const [encomendas, setEncomendas] = useState<EncomendaItem[]>([]);
+  const [encomendas, setEncomendas] = useState<EncomendaPendenteItem[]>([]);
   const [carregandoEncomendas, setCarregandoEncomendas] = useState(false);
 
   const carregarPorteiros = async () => {
@@ -58,7 +58,7 @@ export function PortariaSindicoScreen() {
     if(!condominioId) return;
     try{
       setCarregandoAcessos(true);
-      const listarAcessos = await obterAcessosRecentes(condominioId);
+      const listarAcessos = await portariaService.listarAcessosRecentes(condominioId);
       setAcessos(listarAcessos);
     }catch(e){
       console.log('Erro ao carregar acessos:', e)
@@ -68,7 +68,7 @@ export function PortariaSindicoScreen() {
 
     try{
       setCarregandoEncomendas(true)
-      const listarEncomendas = await obterEncomentasPendentes(condominioId);
+      const listarEncomendas = await portariaService.listarEncomendasPendentes(condominioId);
       setEncomendas(listarEncomendas)
     }catch(e){
       console.log('Erro ao carregar encomendas', e)
