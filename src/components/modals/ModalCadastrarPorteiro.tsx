@@ -1,7 +1,8 @@
 import React, {useState} from "react";
 import {Text, TextInput} from 'react-native'
-import { ModalBase, modalFormStyles } from "./ModalBase";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { cadastrarPorteiro } from "@/services/porteiroService";
+import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalAvisoComponentProps{
     visivel: boolean;
@@ -10,6 +11,8 @@ interface ModalAvisoComponentProps{
     onSucesso: () => void;
 }
 export function ModalCadastrarPorteiro({visivel, condominioId, onFechar, onSucesso}:ModalAvisoComponentProps){
+    const { cores } = useTema();
+    const modalFormStyles = useModalFormStyles();
     const [nome, setNome] = useState('');
     const [email, setEmail] = useState('');
     const [salvando, setSalvando] = useState(false);
@@ -59,7 +62,7 @@ export function ModalCadastrarPorteiro({visivel, condominioId, onFechar, onSuces
         titulo="Cadastrar Porteiro"
         subtitulo="Dê acesso ao colaborador para registrar entradas e encomendas"
         icone="shield-checkmark-outline"
-        corDestaque="#227dc3"
+        corDestaque={cores.primaria}
         salvando={salvando}
         textoSalvar="Cadastrar Porteiro"
         textoCancelar="Cancelar"
@@ -71,7 +74,7 @@ export function ModalCadastrarPorteiro({visivel, condominioId, onFechar, onSuces
         <TextInput
             style={[modalFormStyles.input, erro ? modalFormStyles.inputErro : null]}
             placeholder="Ex.: Carlos Souza"
-            placeholderTextColor="#9C9A94"
+            placeholderTextColor={cores.textoTerciario}
             value={nome}
             onChangeText={(txt) => {
             setNome(txt);
@@ -84,7 +87,7 @@ export function ModalCadastrarPorteiro({visivel, condominioId, onFechar, onSuces
         <TextInput
             style={[modalFormStyles.input, erro ? modalFormStyles.inputErro : null]}
             placeholder="Ex.: porteiro.carlos@email.com"
-            placeholderTextColor="#9C9A94"
+            placeholderTextColor={cores.textoTerciario}
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}

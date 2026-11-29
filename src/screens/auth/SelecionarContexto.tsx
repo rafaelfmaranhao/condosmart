@@ -5,6 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { candidatoUnico, destinoContexto, nomePapel, vinculosDoPerfil } from "@/utils/contextoAtivo";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 type Icone = keyof typeof Ionicons.glyphMap;
 
@@ -42,6 +44,9 @@ function OpcaoContexto({ titulo, descricao, icone, atual, carregando, desabilita
     desabilitado: boolean;
     onPress: () => void;
 }) {
+    const { cores, ehEscuro } = useTema();
+    const s = useEstilos(criarEstilos);
+
     return <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={`${titulo}. ${descricao}${atual ? ". Seleção atual" : ""}`}
@@ -59,7 +64,7 @@ function OpcaoContexto({ titulo, descricao, icone, atual, carregando, desabilita
             <Ionicons
                 name={icone}
                 size={23}
-                color={atual ? "#FFFFFF" : "#227dc3"}
+                color={atual ? cores.branco : cores.primaria}
             />
         </View>
 
@@ -76,12 +81,12 @@ function OpcaoContexto({ titulo, descricao, icone, atual, carregando, desabilita
         </View>
 
         {carregando ? <ActivityIndicator
-            color="#227dc3"
+            color={cores.primaria}
             size="small"
         /> : <Ionicons
             name={atual ? "checkmark-circle" : "chevron-forward"}
             size={atual ? 22 : 18}
-            color={atual ? "#227dc3" : "#8D9CAD"}
+            color={atual ? cores.primaria : (ehEscuro ? cores.textoSuave : "#8D9CAD")}
         />}
     </TouchableOpacity>;
 }
@@ -90,6 +95,8 @@ export default function SelecionarContexto() {
     const { usuario, selecionarContexto, selecionarPerfil, revalidarSessao, logout } = useAuth();
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const { cores, ehEscuro } = useTema();
+    const s = useEstilos(criarEstilos);
 
     const [condominioInicial, setCondominioInicial] = useState<string | null>(null);
     const [papelEscolhido, setPapelEscolhido] = useState<string | null>(null);
@@ -169,7 +176,7 @@ export default function SelecionarContexto() {
                     <Ionicons
                         name="arrow-back"
                         size={17}
-                        color="#62788C"
+                        color={cores.neutroBadge}
                     />
 
                     <Text style={s.voltarTexto}>Voltar</Text>
@@ -195,7 +202,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="business-outline"
                             size={21}
-                            color="#227dc3"
+                            color={cores.primaria}
                         />
                     </View>
 
@@ -208,7 +215,7 @@ export default function SelecionarContexto() {
                     {trocaPerfil && <Ionicons
                         name="lock-closed-outline"
                         size={16}
-                        color="#7890A5"
+                        color={ehEscuro ? cores.textoSuave : "#7890A5"}
                     />}
                 </View>}
 
@@ -226,7 +233,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="alert-circle-outline"
                             size={19}
-                            color="#B44D4D"
+                            color={cores.erro}
                         />
 
                         <Text style={s.erroTexto}>{erro}</Text>
@@ -287,7 +294,7 @@ export default function SelecionarContexto() {
                             <Ionicons
                                 name="people-outline"
                                 size={30}
-                                color="#7890A5"
+                                color={ehEscuro ? cores.textoSuave : "#7890A5"}
                             />
                         </View>
 
@@ -300,7 +307,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="information-circle-outline"
                             size={17}
-                            color="#7890A5"
+                            color={ehEscuro ? cores.textoSuave : "#7890A5"}
                         />
 
                         <Text style={s.notaTexto}>A troca de perfil mantém o condomínio atual. Para trocar de condomínio, acesse o Menu.</Text>
@@ -320,7 +327,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="arrow-forward"
                             size={17}
-                            color="#FFFFFF"
+                            color={cores.branco}
                         />
                     </TouchableOpacity>}
 
@@ -336,7 +343,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="arrow-back"
                             size={16}
-                            color="#227dc3"
+                            color={cores.primaria}
                         />
 
                         <Text style={s.secundarioTexto}>Voltar aos perfis</Text>
@@ -351,7 +358,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="arrow-back"
                             size={16}
-                            color="#227dc3"
+                            color={cores.primaria}
                         />
 
                         <Text style={s.secundarioTexto}>Voltar aos condomínios</Text>
@@ -374,7 +381,7 @@ export default function SelecionarContexto() {
                         <Ionicons
                             name="refresh-outline"
                             size={16}
-                            color="#62788C"
+                            color={cores.neutroBadge}
                         />
 
                         <Text style={s.atualizarTexto}>Atualizar acessos</Text>
@@ -387,7 +394,7 @@ export default function SelecionarContexto() {
                     <Ionicons
                         name="person-circle-outline"
                         size={18}
-                        color="#7890A5"
+                        color={ehEscuro ? cores.textoSuave : "#7890A5"}
                     />
 
                     <Text style={s.contaTexto}>{usuario.email || primeiroNome}</Text>
@@ -402,7 +409,7 @@ export default function SelecionarContexto() {
                     <Ionicons
                         name="log-out-outline"
                         size={17}
-                        color="#B44D4D"
+                        color={cores.erro}
                     />
 
                     <Text style={s.sairTexto}>Sair</Text>
@@ -412,10 +419,10 @@ export default function SelecionarContexto() {
     </ScrollView>;
 }
 
-const s = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     fundo: {
         flex: 1,
-        backgroundColor: "#F7F9FC"
+        backgroundColor: cores.fundo
     },
 
     pagina: {
@@ -454,7 +461,7 @@ const s = StyleSheet.create({
     marca: {
         fontFamily: "Inter_700Bold",
         fontSize: 19,
-        color: "#1769A9"
+        color: ehEscuro ? cores.primaria : cores.primariaEscura
     },
 
     voltar: {
@@ -469,7 +476,7 @@ const s = StyleSheet.create({
     voltarTexto: {
         fontFamily: "Inter_500Medium",
         fontSize: 12,
-        color: "#62788C"
+        color: cores.neutroBadge
     },
 
     cabecalho: {
@@ -481,7 +488,7 @@ const s = StyleSheet.create({
     avatarTexto: {
         fontFamily: "Inter_700Bold",
         fontSize: 24,
-        color: "#227dc3",
+        color: cores.primaria,
         textAlign: "center"
     },
 
@@ -489,14 +496,14 @@ const s = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
         fontSize: 10,
         letterSpacing: 1.5,
-        color: "#7890A5",
+        color: ehEscuro ? cores.textoSuave : "#7890A5",
         textAlign: "center"
     },
 
     titulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 25,
-        color: "#24374B",
+        color: ehEscuro ? cores.texto : "#24374B",
         textAlign: "center"
     },
 
@@ -504,17 +511,17 @@ const s = StyleSheet.create({
         fontFamily: "Inter_400Regular",
         fontSize: 13,
         lineHeight: 21,
-        color: "#62788C",
+        color: cores.neutroBadge,
         textAlign: "center",
         maxWidth: 410
     },
 
     painel: {
-        backgroundColor: "#FFFFFF",
+        backgroundColor: cores.superficie,
         borderRadius: 18,
         borderWidth: 1,
-        borderColor: "#DDE6EF",
-        shadowColor: "#24374B",
+        borderColor: ehEscuro ? cores.borda : "#DDE6EF",
+        shadowColor: ehEscuro ? cores.sombra : "#24374B",
 
         shadowOffset: {
             width: 0,
@@ -531,8 +538,8 @@ const s = StyleSheet.create({
         gap: 12,
         padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#E7EEF5",
-        backgroundColor: "#F0F6FC",
+        borderBottomColor: ehEscuro ? cores.borda : "#E7EEF5",
+        backgroundColor: ehEscuro ? cores.superficieSecundaria : "#F0F6FC",
         borderTopLeftRadius: 18,
         borderTopRightRadius: 18
     },
@@ -543,20 +550,20 @@ const s = StyleSheet.create({
         borderRadius: 11,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#E0EDF9"
+        backgroundColor: ehEscuro ? cores.primariaFundo : "#E0EDF9"
     },
 
     contextoRotulo: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 9,
         letterSpacing: 1,
-        color: "#6B88A1"
+        color: ehEscuro ? cores.primariaTextoSuave : "#6B88A1"
     },
 
     contextoNome: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 14,
-        color: "#24374B"
+        color: ehEscuro ? cores.texto : "#24374B"
     },
 
     painelCorpo: {
@@ -574,14 +581,14 @@ const s = StyleSheet.create({
     secaoTitulo: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 12,
-        color: "#62788C"
+        color: cores.neutroBadge
     },
 
     contagem: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 10,
-        color: "#7890A5",
-        backgroundColor: "#F0F4F8",
+        color: ehEscuro ? cores.textoSuave : "#7890A5",
+        backgroundColor: ehEscuro ? cores.chipFundo : "#F0F4F8",
         paddingHorizontal: 7,
         paddingVertical: 3,
         borderRadius: 6
@@ -595,13 +602,13 @@ const s = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 16,
         borderWidth: 1,
-        borderColor: "#E1E8EF",
+        borderColor: ehEscuro ? cores.borda : "#E1E8EF",
         borderRadius: 12
     },
 
     opcaoAtiva: {
-        borderColor: "#8CBDE1",
-        backgroundColor: "#F0F7FD"
+        borderColor: ehEscuro ? cores.primaria : "#8CBDE1",
+        backgroundColor: ehEscuro ? cores.primariaFundo : "#F0F7FD"
     },
 
     opcaoDesabilitada: { opacity: 0.5 },
@@ -610,12 +617,12 @@ const s = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 12,
-        backgroundColor: "#EDF4FA",
+        backgroundColor: ehEscuro ? cores.superficieSutil : "#EDF4FA",
         justifyContent: "center",
         alignItems: "center"
     },
 
-    iconeOpcaoAtivo: { backgroundColor: "#227dc3" },
+    iconeOpcaoAtivo: { backgroundColor: cores.primaria },
 
     opcaoCorpo: {
         flex: 1,
@@ -633,12 +640,12 @@ const s = StyleSheet.create({
     nome: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 15,
-        color: "#24374B",
+        color: ehEscuro ? cores.texto : "#24374B",
         flexShrink: 1
     },
 
     badge: {
-        backgroundColor: "#DBEBF9",
+        backgroundColor: ehEscuro ? cores.primariaBorda : "#DBEBF9",
         borderRadius: 5,
         paddingHorizontal: 7,
         paddingVertical: 3
@@ -647,14 +654,14 @@ const s = StyleSheet.create({
     badgeTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 9,
-        color: "#227dc3"
+        color: ehEscuro ? cores.primariaTextoSuave : cores.primaria
     },
 
     opcaoDescricao: {
         fontFamily: "Inter_400Regular",
         fontSize: 12,
         lineHeight: 18,
-        color: "#62788C"
+        color: cores.neutroBadge
     },
 
     nota: {
@@ -669,14 +676,14 @@ const s = StyleSheet.create({
         fontFamily: "Inter_400Regular",
         fontSize: 11,
         lineHeight: 17,
-        color: "#7890A5"
+        color: ehEscuro ? cores.textoSuave : "#7890A5"
     },
 
     painelRodape: {
         padding: 18,
         gap: 6,
         borderTopWidth: 1,
-        borderTopColor: "#EDF1F5"
+        borderTopColor: ehEscuro ? cores.bordaSutil : "#EDF1F5"
     },
 
     primario: {
@@ -688,13 +695,13 @@ const s = StyleSheet.create({
         padding: 14,
         minHeight: 48,
         borderRadius: 9,
-        backgroundColor: "#227dc3"
+        backgroundColor: cores.primaria
     },
 
     primarioTexto: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
-        color: "#FFFFFF",
+        color: cores.branco,
         textAlign: "center",
         flexShrink: 1
     },
@@ -712,14 +719,14 @@ const s = StyleSheet.create({
     secundarioTexto: {
         fontFamily: "Inter_500Medium",
         fontSize: 12,
-        color: "#227dc3",
+        color: cores.primaria,
         textAlign: "center"
     },
 
     atualizarTexto: {
         fontFamily: "Inter_500Medium",
         fontSize: 12,
-        color: "#62788C"
+        color: cores.neutroBadge
     },
 
     rodape: {
@@ -743,7 +750,7 @@ const s = StyleSheet.create({
         flex: 1,
         fontFamily: "Inter_400Regular",
         fontSize: 11,
-        color: "#7890A5"
+        color: ehEscuro ? cores.textoSuave : "#7890A5"
     },
 
     sair: {
@@ -757,14 +764,14 @@ const s = StyleSheet.create({
     sairTexto: {
         fontFamily: "Inter_500Medium",
         fontSize: 12,
-        color: "#B44D4D"
+        color: cores.erro
     },
 
     erro: {
         flexDirection: "row",
         gap: 8,
         padding: 12,
-        backgroundColor: "#FCEEEE",
+        backgroundColor: ehEscuro ? cores.erroFundo : "#FCEEEE",
         borderRadius: 9
     },
 
@@ -773,7 +780,7 @@ const s = StyleSheet.create({
         fontFamily: "Inter_400Regular",
         fontSize: 12,
         lineHeight: 19,
-        color: "#B44D4D"
+        color: cores.erro
     },
 
     vazio: {
@@ -785,7 +792,7 @@ const s = StyleSheet.create({
     vazioIcone: {
         width: 64,
         height: 64,
-        backgroundColor: "#F0F5FA",
+        backgroundColor: cores.superficieSutil,
         borderRadius: 20,
         alignItems: "center",
         justifyContent: "center"

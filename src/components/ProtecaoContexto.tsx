@@ -4,17 +4,21 @@ import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import TelaContingencia from "@/components/TelaContingencia";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { destinoContexto } from "@/utils/contextoAtivo";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export function EstadoSessao({ children }: { children: React.ReactNode }) {
     const { loadingAuth, erroSessao, revalidarSessao, logout } = useAuth();
+    const { cores } = useTema();
+    const s = useEstilos(criarEstilos);
 
     if (loadingAuth) return <View style={s.container}>
         <ActivityIndicator
             size="large"
-            color="#227dc3"
+            color={cores.primaria}
         />
 
-        <Text>Verificando seus acessos…</Text>
+        <Text style={s.texto}>Verificando seus acessos…</Text>
     </View>;
 
     if (erroSessao) {
@@ -42,13 +46,16 @@ export function ProtecaoContexto({ papeis, children }: {
     return <>{children}</>;
 }
 
-const s = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema) => StyleSheet.create({
     container: {
         flex: 1,
         padding: 24,
         gap: 16,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#F7F9FC"
+        backgroundColor: cores.fundo
+    },
+    texto: {
+        color: cores.texto
     }
 });

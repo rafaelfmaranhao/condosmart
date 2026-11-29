@@ -7,6 +7,8 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 interface TelaContingenciaProps {
     titulo: string;
@@ -26,6 +28,8 @@ export default function TelaContingencia({
     onSair
 }: TelaContingenciaProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     return (
         <View
@@ -39,7 +43,7 @@ export default function TelaContingencia({
                     <Ionicons
                         name="cloud-offline-outline"
                         size={56}
-                        color="#B44D4D"
+                        color={cores.erro}
                     />
                 </View>
 
@@ -53,7 +57,7 @@ export default function TelaContingencia({
                     <Ionicons
                         name="information-circle-outline"
                         size={20}
-                        color="#8D8B84"
+                        color={cores.textoSuave}
                     />
 
                     <Text style={styles.textoAviso}>
@@ -78,14 +82,14 @@ export default function TelaContingencia({
                     {testando ? (
                         <ActivityIndicator
                             size="small"
-                            color="#FFFFFF"
+                            color={cores.branco}
                         />
                     ) : (
                         <>
                             <Ionicons
                                 name="reload"
                                 size={18}
-                                color="#FFFFFF"
+                                color={cores.branco}
                             />
                             <Text style={styles.botaoTexto}>Tentar novamente</Text>
                         </>
@@ -106,10 +110,10 @@ export default function TelaContingencia({
     );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#F7F9FC",
+        backgroundColor: cores.fundo,
         justifyContent: "space-between",
         paddingHorizontal: 24,
     },
@@ -124,19 +128,19 @@ const styles = StyleSheet.create({
         width: 110,
         height: 110,
         borderRadius: 55,
-        backgroundColor: "#FCE8E8",
+        backgroundColor: cores.erroFundo,
         justifyContent: "center",
         alignItems: "center",
         marginBottom: 24,
         borderWidth: 1,
-        borderColor: "#FAD2D2",
+        borderColor: ehEscuro ? cores.erroBorda : "#FAD2D2",
     },
 
     titulo: {
         fontFamily: "Inter_700Bold",
         fontSize: 22,
         fontWeight: "800",
-        color: "#2B2B29",
+        color: cores.texto,
         textAlign: "center",
         marginBottom: 8,
     },
@@ -144,7 +148,7 @@ const styles = StyleSheet.create({
     subtitulo: {
         fontFamily: "Inter_400Regular",
         fontSize: 14,
-        color: "#8D8B84",
+        color: cores.textoSuave,
         textAlign: "center",
         lineHeight: 20,
         marginBottom: 24,
@@ -155,9 +159,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "flex-start",
         gap: 10,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: cores.superficie,
         borderWidth: 1,
-        borderColor: "#CADCEC",
+        borderColor: cores.borda,
         borderRadius: 14,
         padding: 14,
         maxWidth: 340,
@@ -167,14 +171,14 @@ const styles = StyleSheet.create({
         flex: 1,
         fontFamily: "Inter_400Regular",
         fontSize: 12,
-        color: "#6E7E9A",
+        color: ehEscuro ? cores.textoSecundario : "#6E7E9A",
         lineHeight: 18,
     },
 
     textoErroFeedback: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 12.5,
-        color: "#B44D4D",
+        color: cores.erro,
         textAlign: "center",
         marginTop: 16,
         paddingHorizontal: 16,
@@ -190,7 +194,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#227dc3",
+        backgroundColor: cores.primaria,
         borderRadius: 12,
         paddingVertical: 14,
         gap: 8,
@@ -206,7 +210,7 @@ const styles = StyleSheet.create({
 
     textoSair: {
         fontFamily: "Inter_600SemiBold",
-        color: "#19659E",
+        color: ehEscuro ? cores.primaria : "#19659E",
         fontSize: 14,
     },
 
@@ -218,6 +222,6 @@ const styles = StyleSheet.create({
         fontFamily: "Inter_700Bold",
         fontSize: 14,
         fontWeight: "700",
-        color: "#FFFFFF",
+        color: cores.branco,
     },
 });

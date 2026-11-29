@@ -9,6 +9,8 @@ import {
     Platform
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { EnqueteItem } from "@/services/enqueteService";
 
 interface CardEnquetesProps {
@@ -19,20 +21,18 @@ interface CardEnquetesProps {
 }
 
 export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnquetesProps) {
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const [votandoOpcaoId, setVotandoOpcaoId] = useState<string | null>(null);
     const [deletandoId, setDeletandoId] = useState<string | null>(null);
 
     async function handleVotar(enqueteId: string, opcaoId: string) {
+        if (votandoOpcaoId !== null) return;
         try {
             setVotandoOpcaoId(opcaoId);
             await onVotar(enqueteId, opcaoId);
         } catch (error: any) {
-            const msg = error.message || "Erro ao registrar voto.";
-            if (Platform.OS === "web") {
-                window.alert(msg);
-            } else {
-                Alert.alert("Erro", msg);
-            }
+            console.error("Erro ao registrar voto:", error);
         } finally {
             setVotandoOpcaoId(null);
         }
@@ -94,17 +94,17 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
             {/* Header da Seção */}
             <View style={styles.headerSecao}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Ionicons name="stats-chart" size={18} color="#227dc3" />
+                    <Ionicons name="stats-chart" size={18} color={cores.primaria} />
                     <Text style={styles.tituloSecao}>Enquetes e Votações</Text>
                 </View>
                 <Text style={styles.subtituloSecao}>{enquetes.length} registradas</Text>
             </View>
 
             {loading ? (
-                <ActivityIndicator size="small" color="#227dc3" style={{ marginVertical: 20 }} />
+                <ActivityIndicator size="small" color={cores.primaria} style={{ marginVertical: 20 }} />
             ) : !enquetes || enquetes.length === 0 ? (
                 <View style={styles.vazioContainer}>
-                    <Ionicons name="checkbox-outline" size={32} color="#CBD5E1" />
+                    <Ionicons name="checkbox-outline" size={32} color={cores.bordaForte} />
                     <Text style={styles.vazioTexto}>
                         Nenhuma enquete ativa no momento.
                     </Text>
@@ -134,11 +134,15 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                             ]}>
                                                 <View style={[
                                                     styles.statusPonto,
-                                                    encerrada ? { backgroundColor: "#B44D4D" } : { backgroundColor: "#2E7D32" }
+                                                    encerrada
+                                                        ? { backgroundColor: cores.erro }
+                                                        : { backgroundColor: cores.sucesso }
                                                 ]} />
                                                 <Text style={[
                                                     styles.statusBadgeTexto,
-                                                    encerrada ? { color: "#B44D4D" } : { color: "#2E7D32" }
+                                                    encerrada
+                                                        ? { color: cores.erro }
+                                                        : { color: cores.sucesso }
                                                 ]}>
                                                     {encerrada ? "Encerrada" : "Aberta para Voto"}
                                                 </Text>
@@ -158,9 +162,9 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                         >
                                             {deletandoId === enquete.id ? (
-                                                <ActivityIndicator size="small" color="#B44D4D" />
+                                                <ActivityIndicator size="small" color={cores.erro} />
                                             ) : (
-                                                <Ionicons name="trash-outline" size={16} color="#B44D4D" />
+                                                <Ionicons name="trash-outline" size={16} color={cores.erro} />
                                             )}
                                         </TouchableOpacity>
                                     )}
@@ -185,14 +189,14 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                                         emProcessoDeVoto && styles.opcaoBotaoVotando
                                                     ]}
                                                     onPress={() => handleVotar(enquete.id, opcao.id)}
-                                                    disabled={emProcessoDeVoto}
+                                                    disabled={votandoOpcaoId !== null}
                                                     activeOpacity={0.7}
                                                 >
                                                     <View style={styles.opcaoRadio}>
                                                         {emProcessoDeVoto ? (
-                                                            <ActivityIndicator size="small" color="#227dc3" />
+                                                            <ActivityIndicator size="small" color={cores.primaria} />
                                                         ) : (
-                                                            <Ionicons name="radio-button-off" size={18} color="#227dc3" />
+                                                            <Ionicons name="radio-button-off" size={18} color={cores.primaria} />
                                                         )}
                                                     </View>
                                                     <Text style={styles.opcaoTextoVotar}>
@@ -221,7 +225,11 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                                 <View style={styles.opcaoResultadoConteudo}>
                                                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1, marginRight: 8 }}>
                                                         {meuVotoNesta && (
-                                                            <Ionicons name="checkmark-circle" size={16} color="#0284C7" />
+                                                            <Ionicons
+                                                                name="checkmark-circle"
+                                                                size={16}
+                                                                color={ehEscuro ? cores.primaria : "#0284C7"}
+                                                            />
                                                         )}
                                                         <Text style={[
                                                             styles.opcaoResultadoTexto,
@@ -252,7 +260,11 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                     </Text>
                                     {jaVotou && (
                                         <View style={styles.jaVotouBadge}>
-                                            <Ionicons name="checkmark-done" size={12} color="#0284C7" />
+                                            <Ionicons
+                                                name="checkmark-done"
+                                                size={12}
+                                                color={ehEscuro ? cores.primaria : "#0284C7"}
+                                            />
                                             <Text style={styles.jaVotouTexto}>Você já participou</Text>
                                         </View>
                                     )}
@@ -266,224 +278,225 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
     );
 }
 
-const styles = StyleSheet.create({
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        marginBottom: 20,
-        elevation: 2,
-    },
-    headerSecao: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 14,
-    },
-    tituloSecao: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 15,
-        color: "#2B2B29",
-    },
-    subtituloSecao: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 12,
-        color: "#8D8B84",
-    },
-    vazioContainer: {
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 24,
-        gap: 6,
-    },
-    vazioTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#64748B",
-        textAlign: "center",
-    },
-    vazioSubtexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#94A3B8",
-        textAlign: "center",
-        maxWidth: 280,
-    },
-    listaEnquetes: {
-        gap: 16,
-    },
-    enqueteItem: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-        borderRadius: 14,
-        padding: 14,
-    },
-    enqueteTopo: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-        marginBottom: 12,
-    },
-    enquetePergunta: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        color: "#1E293B",
-        marginBottom: 6,
-        lineHeight: 20,
-    },
-    enqueteMetaLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: 8,
-    },
-    statusBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 12,
-        gap: 5,
-    },
-    statusBadgeAtiva: {
-        backgroundColor: "#E8F5E9",
-    },
-    statusBadgeEncerrada: {
-        backgroundColor: "#FEE2E2",
-    },
-    statusPonto: {
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-    },
-    statusBadgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-    },
-    enqueteData: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#64748B",
-    },
-    botaoExcluir: {
-        padding: 6,
-    },
-    opcoesLista: {
-        gap: 8,
-        marginVertical: 4,
-    },
-    opcaoBotaoVotar: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        gap: 10,
-    },
-    opcaoBotaoVotando: {
-        opacity: 0.6,
-    },
-    opcaoRadio: {
-        width: 20,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    opcaoTextoVotar: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 13,
-        color: "#334155",
-        flex: 1,
-    },
-    opcaoResultadoItem: {
-        position: "relative",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-        borderRadius: 10,
-        overflow: "hidden",
-        minHeight: 40,
-        justifyContent: "center",
-    },
-    opcaoResultadoMeuVoto: {
-        borderColor: "#BAE6FD",
-        backgroundColor: "#F0F9FF",
-    },
-    barraProgressoFundo: {
-        position: "absolute",
-        left: 0,
-        top: 0,
-        bottom: 0,
-        backgroundColor: "#E2E8F0",
-        opacity: 0.55,
-    },
-    barraProgressoMeuVoto: {
-        backgroundColor: "#BAE6FD",
-        opacity: 0.65,
-    },
-    opcaoResultadoConteudo: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        zIndex: 1,
-    },
-    opcaoResultadoTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 12.5,
-        color: "#334155",
-    },
-    opcaoResultadoTextoDestaque: {
-        fontFamily: "Inter_600SemiBold",
-        color: "#0369A1",
-    },
-    opcaoMetricas: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-    },
-    opcaoPercentualTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#1E293B",
-    },
-    opcaoVotosContador: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#64748B",
-    },
-    enqueteRodape: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 10,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: "#E2E8F0",
-    },
-    totalVotosTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#64748B",
-    },
-    jaVotouBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#E0F2FE",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 8,
-        gap: 4,
-    },
-    jaVotouTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 10.5,
-        color: "#0284C7",
-    },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            marginBottom: 20,
+            elevation: 2,
+        },
+        headerSecao: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 14,
+        },
+        tituloSecao: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 15,
+            color: cores.texto,
+        },
+        subtituloSecao: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 12,
+            color: cores.textoSuave,
+        },
+        vazioContainer: {
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 24,
+            gap: 6,
+        },
+        vazioTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: ehEscuro ? cores.textoSecundario : "#64748B",
+            textAlign: "center",
+        },
+        vazioSubtexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: ehEscuro ? cores.textoSuave : "#94A3B8",
+            textAlign: "center",
+            maxWidth: 280,
+        },
+        listaEnquetes: {
+            gap: 16,
+        },
+        enqueteItem: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+            borderRadius: 14,
+            padding: 14,
+        },
+        enqueteTopo: {
+            flexDirection: "row",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            marginBottom: 12,
+        },
+        enquetePergunta: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            color: ehEscuro ? cores.texto : "#1E293B",
+            marginBottom: 6,
+            lineHeight: 20,
+        },
+        enqueteMetaLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+        },
+        statusBadge: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 12,
+            gap: 5,
+        },
+        statusBadgeAtiva: {
+            backgroundColor: cores.sucessoFundo,
+        },
+        statusBadgeEncerrada: {
+            backgroundColor: ehEscuro ? cores.erroFundo : "#FEE2E2",
+        },
+        statusPonto: {
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+        },
+        statusBadgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+        },
+        enqueteData: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoSuave : "#64748B",
+        },
+        botaoExcluir: {
+            padding: 6,
+        },
+        opcoesLista: {
+            gap: 8,
+            marginVertical: 4,
+        },
+        opcaoBotaoVotar: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            gap: 10,
+        },
+        opcaoBotaoVotando: {
+            opacity: 0.6,
+        },
+        opcaoRadio: {
+            width: 20,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        opcaoTextoVotar: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 13,
+            color: ehEscuro ? cores.textoSecundario : "#334155",
+            flex: 1,
+        },
+        opcaoResultadoItem: {
+            position: "relative",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+            borderRadius: 10,
+            overflow: "hidden",
+            minHeight: 40,
+            justifyContent: "center",
+        },
+        opcaoResultadoMeuVoto: {
+            borderColor: ehEscuro ? cores.primariaBorda : "#BAE6FD",
+            backgroundColor: ehEscuro ? cores.primariaFundo : "#F0F9FF",
+        },
+        barraProgressoFundo: {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#E2E8F0",
+            opacity: 0.55,
+        },
+        barraProgressoMeuVoto: {
+            backgroundColor: ehEscuro ? cores.primariaBorda : "#BAE6FD",
+            opacity: 0.65,
+        },
+        opcaoResultadoConteudo: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            zIndex: 1,
+        },
+        opcaoResultadoTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 12.5,
+            color: ehEscuro ? cores.textoSecundario : "#334155",
+        },
+        opcaoResultadoTextoDestaque: {
+            fontFamily: "Inter_600SemiBold",
+            color: ehEscuro ? cores.primariaTextoSuave : "#0369A1",
+        },
+        opcaoMetricas: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+        },
+        opcaoPercentualTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: ehEscuro ? cores.texto : "#1E293B",
+        },
+        opcaoVotosContador: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoSuave : "#64748B",
+        },
+        enqueteRodape: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginTop: 10,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.borda : "#E2E8F0",
+        },
+        totalVotosTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: ehEscuro ? cores.textoSuave : "#64748B",
+        },
+        jaVotouBadge: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: ehEscuro ? cores.primariaFundo : "#E0F2FE",
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 8,
+            gap: 4,
+        },
+        jaVotouTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 10.5,
+            color: ehEscuro ? cores.primaria : "#0284C7",
+        },
+    });

@@ -20,6 +20,8 @@ import {
     gerarCobrancasLote
 } from "@/services/financeiroService";
 import { BlocoItem, UnidadeItem } from "@/services/unidadeService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalNovaCobrancaProps {
     visivel: boolean;
@@ -41,6 +43,8 @@ export function ModalNovaCobranca({
     unidadePreSelecionada
 }: ModalNovaCobrancaProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [modo, setModo] = useState<"lote" | "individual">("lote");
     const [escopoLote, setEscopoLote] = useState<"todas" | "ocupadas">("todas");
@@ -190,7 +194,7 @@ export function ModalNovaCobranca({
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color="#2B2B29" />
+                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
                     </TouchableOpacity>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.titulo}>Gerar Taxa / Cobrança</Text>
@@ -212,7 +216,7 @@ export function ModalNovaCobranca({
                         <Ionicons
                             name="layers-outline"
                             size={16}
-                            color={modo === "lote" ? "#227dc3" : "#8D8B84"}
+                            color={modo === "lote" ? cores.primaria : cores.textoSuave}
                         />
                         <Text style={[styles.abaModoTexto, modo === "lote" && styles.abaModoTextoAtivo]}>
                             Em Lote (Condomínio)
@@ -229,7 +233,7 @@ export function ModalNovaCobranca({
                         <Ionicons
                             name="home-outline"
                             size={16}
-                            color={modo === "individual" ? "#227dc3" : "#8D8B84"}
+                            color={modo === "individual" ? cores.primaria : cores.textoSuave}
                         />
                         <Text style={[styles.abaModoTexto, modo === "individual" && styles.abaModoTextoAtivo]}>
                             Unidade Específica
@@ -252,7 +256,7 @@ export function ModalNovaCobranca({
                                     <Ionicons
                                         name="business-outline"
                                         size={18}
-                                        color={escopoLote === "todas" ? "#227dc3" : "#8D8B84"}
+                                        color={escopoLote === "todas" ? cores.primaria : cores.textoSuave}
                                     />
                                     <Text
                                         style={[
@@ -275,7 +279,7 @@ export function ModalNovaCobranca({
                                     <Ionicons
                                         name="people-outline"
                                         size={18}
-                                        color={escopoLote === "ocupadas" ? "#227dc3" : "#8D8B84"}
+                                        color={escopoLote === "ocupadas" ? cores.primaria : cores.textoSuave}
                                     />
                                     <Text
                                         style={[
@@ -419,7 +423,7 @@ export function ModalNovaCobranca({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: 450,00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="decimal-pad"
                         value={valorTexto}
                         onChangeText={setValorTexto}
@@ -430,7 +434,7 @@ export function ModalNovaCobranca({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: 2026-11-10"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={dataVencimento}
                         onChangeText={setDataVencimento}
                     />
@@ -446,15 +450,15 @@ export function ModalNovaCobranca({
                             <Switch
                                 value={ignorarDuplicadas}
                                 onValueChange={setIgnorarDuplicadas}
-                                trackColor={{ false: "#CADCEC", true: "#227dc3" }}
-                                thumbColor="#FFFFFF"
+                                trackColor={{ false: cores.borda, true: cores.primaria }}
+                                thumbColor={cores.branco}
                             />
                         </View>
                     )}
 
                     {erro ? (
                         <View style={styles.erroBox}>
-                            <Ionicons name="alert-circle-outline" size={16} color="#B44D4D" />
+                            <Ionicons name="alert-circle-outline" size={16} color={cores.erro} />
                             <Text style={styles.erroTexto}>{erro}</Text>
                         </View>
                     ) : null}
@@ -469,10 +473,10 @@ export function ModalNovaCobranca({
                         activeOpacity={0.8}
                     >
                         {salvando ? (
-                            <ActivityIndicator color="#FFFFFF" size="small" />
+                            <ActivityIndicator color={cores.branco} size="small" />
                         ) : (
                             <>
-                                <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                                <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
                                 <Text style={styles.botaoSalvarTexto}>
                                     {modo === "lote" ? "Gerar Cobranças em Lote" : "Gerar Cobrança para Unidade"}
                                 </Text>
@@ -485,210 +489,212 @@ export function ModalNovaCobranca({
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-        paddingHorizontal: 16,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 16,
-    },
-    botaoVoltar: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        fontWeight: "800",
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    seletorModo: {
-        flexDirection: "row",
-        backgroundColor: "#EBF1F7",
-        borderRadius: 12,
-        padding: 4,
-        marginBottom: 16,
-    },
-    abaModo: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 10,
-        borderRadius: 8,
-        gap: 6,
-    },
-    abaModoAtiva: {
-        backgroundColor: "#FFFFFF",
-        elevation: 1,
-    },
-    abaModoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#8D8B84",
-    },
-    abaModoTextoAtivo: {
-        fontFamily: "Inter_700Bold",
-        color: "#227dc3",
-        fontWeight: "700",
-    },
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 18,
-        marginBottom: 20,
-    },
-    label: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        marginBottom: 8,
-        marginTop: 12,
-    },
-    opcoesEscopoLinha: {
-        flexDirection: "row",
-        gap: 10,
-        marginBottom: 4,
-    },
-    escopoCard: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 12,
-        padding: 12,
-        backgroundColor: "#F8FAFC",
-        gap: 4,
-    },
-    escopoCardAtivo: {
-        borderColor: "#227dc3",
-        backgroundColor: "#EBF3FA",
-    },
-    escopoTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-    },
-    escopoTituloAtivo: {
-        color: "#227dc3",
-        fontWeight: "700",
-    },
-    escopoSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
-    chipsScroll: {
-        flexDirection: "row",
-        marginVertical: 2,
-    },
-    chip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: "#F0F5FA",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    chipAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    chipTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#5C5A55",
-    },
-    chipTextoAtivo: {
-        color: "#FFFFFF",
-    },
-    textoAuxiliar: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        fontStyle: "italic",
-    },
-    input: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    switchLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginTop: 18,
-        paddingTop: 14,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
-    switchLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    switchSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    erroBox: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        backgroundColor: "#FFF5F5",
-        padding: 10,
-        borderRadius: 8,
-        marginTop: 14,
-    },
-    erroTexto: {
-        color: "#B44D4D",
-        fontSize: 12.5,
-        fontFamily: "Inter_400Regular",
-        flex: 1,
-    },
-    rodape: {
-        marginTop: 4,
-    },
-    botaoSalvar: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#227dc3",
-        borderRadius: 12,
-        paddingVertical: 14,
-        gap: 8,
-        elevation: 2,
-    },
-    botaoSalvarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#FFFFFF",
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+            paddingHorizontal: 16,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 16,
+        },
+        botaoVoltar: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+            fontWeight: "800",
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        seletorModo: {
+            flexDirection: "row",
+            backgroundColor: cores.abasFundo,
+            borderRadius: 12,
+            padding: 4,
+            marginBottom: 16,
+        },
+        abaModo: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            borderRadius: 8,
+            gap: 6,
+        },
+        abaModoAtiva: {
+            backgroundColor: cores.superficie,
+            elevation: 1,
+        },
+        abaModoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+        },
+        abaModoTextoAtivo: {
+            fontFamily: "Inter_700Bold",
+            color: cores.primaria,
+            fontWeight: "700",
+        },
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 18,
+            marginBottom: 20,
+        },
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 8,
+            marginTop: 12,
+        },
+        opcoesEscopoLinha: {
+            flexDirection: "row",
+            gap: 10,
+            marginBottom: 4,
+        },
+        escopoCard: {
+            flex: 1,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 12,
+            padding: 12,
+            backgroundColor: cores.superficieSecundaria,
+            gap: 4,
+        },
+        escopoCardAtivo: {
+            borderColor: cores.primaria,
+            backgroundColor: cores.primariaFundo,
+        },
+        escopoTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+        },
+        escopoTituloAtivo: {
+            color: cores.primaria,
+            fontWeight: "700",
+        },
+        escopoSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
+        chipsScroll: {
+            flexDirection: "row",
+            marginVertical: 2,
+        },
+        chip: {
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 20,
+            backgroundColor: cores.superficieSutil,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        chipAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        chipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.textoSecundario,
+        },
+        chipTextoAtivo: {
+            color: cores.branco,
+        },
+        textoAuxiliar: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            fontStyle: "italic",
+        },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            color: cores.texto,
+        },
+        switchLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: 18,
+            paddingTop: 14,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        switchLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        switchSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        erroBox: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            backgroundColor: ehEscuro ? cores.erroFundoSuave : "#FFF5F5",
+            padding: 10,
+            borderRadius: 8,
+            marginTop: 14,
+        },
+        erroTexto: {
+            color: cores.erro,
+            fontSize: 12.5,
+            fontFamily: "Inter_400Regular",
+            flex: 1,
+        },
+        rodape: {
+            marginTop: 4,
+        },
+        botaoSalvar: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.primaria,
+            borderRadius: 12,
+            paddingVertical: 14,
+            gap: 8,
+            elevation: 2,
+        },
+        botaoSalvarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            fontWeight: "700",
+            color: cores.branco,
+        },
+    });
+}

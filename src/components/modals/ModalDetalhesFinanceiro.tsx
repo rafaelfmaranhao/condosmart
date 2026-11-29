@@ -9,6 +9,9 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DespesaItem, CobrancaItem } from "@/services/financeiroService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
+import { formatarDataIso, formatarMoeda } from "@/utils/formatadores";
 
 interface ModalDetalhesFinanceiroProps {
     visivel: boolean;
@@ -18,20 +21,6 @@ interface ModalDetalhesFinanceiroProps {
     onConfirmarPagamento?: (id: string) => Promise<void> | void;
 }
 
-function formatarMoeda(valor?: number | null) {
-    const num = valor ?? 0;
-    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "Não informada";
-    const partes = dataIso.split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
-}
-
 export function ModalDetalhesFinanceiro({
     visivel,
     tipo,
@@ -39,6 +28,8 @@ export function ModalDetalhesFinanceiro({
     onFechar,
     onConfirmarPagamento
 }: ModalDetalhesFinanceiroProps) {
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
     const [processando, setProcessando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
 
@@ -50,10 +41,10 @@ export function ModalDetalhesFinanceiro({
 
     const isPago = item.status === "pago";
     const statusCor = isPago
-        ? { fundo: "#E8F5E9", texto: "#2E7D32", label: "Pago" }
+        ? { fundo: cores.sucessoFundo, texto: cores.sucesso, label: "Pago" }
         : item.status === "atrasado"
-        ? { fundo: "#FCE8E8", texto: "#B44D4D", label: "Atrasado" }
-        : { fundo: "#F5EEDE", texto: "#A97A2A", label: "Pendente" };
+        ? { fundo: cores.erroFundo, texto: cores.erro, label: "Atrasado" }
+        : { fundo: cores.avisoFundo, texto: cores.aviso, label: "Pendente" };
 
     const tituloPrincipal = isDespesa
         ? despesa?.descricao
@@ -89,11 +80,11 @@ export function ModalDetalhesFinanceiro({
                     {/* Header */}
                     <View style={styles.header}>
                         <View style={styles.headerTituloArea}>
-                            <View style={[styles.iconeWrapper, { backgroundColor: isDespesa ? "#FCE8E8" : "#E8F5E9" }]}>
+                            <View style={[styles.iconeWrapper, { backgroundColor: isDespesa ? cores.erroFundo : cores.sucessoFundo }]}>
                                 <Ionicons
                                     name={isDespesa ? "arrow-down" : "arrow-up"}
                                     size={18}
-                                    color={isDespesa ? "#B44D4D" : "#2E7D32"}
+                                    color={isDespesa ? cores.erro : cores.sucesso}
                                 />
                             </View>
                             <Text style={styles.tipoModal}>
@@ -105,7 +96,7 @@ export function ModalDetalhesFinanceiro({
                             style={styles.botaoFecharIcone}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         >
-                            <Ionicons name="close" size={22} color="#8D8B84" />
+                            <Ionicons name="close" size={22} color={cores.textoSuave} />
                         </TouchableOpacity>
                     </View>
 
@@ -130,13 +121,13 @@ export function ModalDetalhesFinanceiro({
                     <View style={styles.infoTabela}>
                         <View style={styles.infoLinha}>
                             <Text style={styles.infoChave}>Vencimento:</Text>
-                            <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento)}</Text>
+                            <Text style={styles.infoValor}>{formatarDataIso(item.data_vencimento, "Não informada")}</Text>
                         </View>
 
                         {isPago && (
                             <View style={styles.infoLinha}>
                                 <Text style={styles.infoChave}>Data do Pagamento:</Text>
-                                <Text style={[styles.infoValor, { color: "#2E7D32" }]}>
+                                <Text style={[styles.infoValor, { color: cores.sucesso }]}>
                                     {formatarDataIso(item.data_pagamento) || "Registrado"}
                                 </Text>
                             </View>
@@ -150,7 +141,7 @@ export function ModalDetalhesFinanceiro({
 
                     {erro && (
                         <View style={styles.erroBox}>
-                            <Ionicons name="alert-circle-outline" size={16} color="#B44D4D" />
+                            <Ionicons name="alert-circle-outline" size={16} color={cores.erro} />
                             <Text style={styles.erroTexto}>{erro}</Text>
                         </View>
                     )}
@@ -172,10 +163,10 @@ export function ModalDetalhesFinanceiro({
                                 disabled={processando}
                             >
                                 {processando ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                    <ActivityIndicator size="small" color={cores.branco} />
                                 ) : (
                                     <>
-                                        <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                                        <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
                                         <Text style={styles.botaoPrincipalTexto}>Confirmar Pagamento</Text>
                                     </>
                                 )}
@@ -188,166 +179,170 @@ export function ModalDetalhesFinanceiro({
     );
 }
 
-const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.45)",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 20,
-    },
-    cardModal: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 18,
-        padding: 22,
-        width: "100%",
-        maxWidth: 460,
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 14,
-    },
-    headerTituloArea: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
-    iconeWrapper: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    tipoModal: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
-    botaoFecharIcone: {
-        padding: 4,
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        fontWeight: "700",
-        color: "#2B2B29",
-        marginBottom: 2,
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-        marginBottom: 16,
-    },
-    valorCard: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        backgroundColor: "#F7F9FC",
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-        borderRadius: 12,
-        padding: 14,
-        marginBottom: 16,
-    },
-    valorLabel: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginBottom: 2,
-    },
-    valorTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 22,
-        fontWeight: "800",
-        color: "#2B2B29",
-    },
-    statusBadge: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 8,
-    },
-    statusBadgeTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        fontWeight: "700",
-    },
-    infoTabela: {
-        gap: 10,
-        marginBottom: 20,
-        paddingHorizontal: 4,
-    },
-    infoLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    infoChave: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13.5,
-        color: "#8D8B84",
-    },
-    infoValor: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13.5,
-        color: "#2B2B29",
-    },
-    erroBox: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        backgroundColor: "#FFF5F5",
-        padding: 10,
-        borderRadius: 8,
-        marginBottom: 14,
-    },
-    erroTexto: {
-        color: "#B44D4D",
-        fontSize: 12.5,
-        fontFamily: "Inter_400Regular",
-        flex: 1,
-    },
-    botoesLinha: {
-        flexDirection: "row",
-        gap: 10,
-    },
-    botaoSecundario: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingVertical: 12,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#FFFFFF",
-    },
-    botaoSecundarioTexto: {
-        color: "#5C5A56",
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-    },
-    botaoPrincipal: {
-        flex: 1.5,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        backgroundColor: "#227DC3",
-        borderRadius: 10,
-        paddingVertical: 12,
-    },
-    botaoPrincipalTexto: {
-        color: "#FFFFFF",
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        fontWeight: "600",
-    },
-});
+function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
+    return StyleSheet.create({
+        overlay: {
+            flex: 1,
+            backgroundColor: cores.overlay,
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 20,
+        },
+        cardModal: {
+            backgroundColor: cores.superficie,
+            borderRadius: 18,
+            padding: 22,
+            width: "100%",
+            maxWidth: 460,
+            borderWidth: ehEscuro ? 1 : 0,
+            borderColor: cores.borda,
+            elevation: 6,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.15,
+            shadowRadius: 12,
+        },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 14,
+        },
+        headerTituloArea: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
+        iconeWrapper: {
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        tipoModal: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.textoSuave,
+        },
+        botaoFecharIcone: {
+            padding: 4,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+            fontWeight: "700",
+            color: cores.texto,
+            marginBottom: 2,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginBottom: 16,
+        },
+        valorCard: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : "#F7F9FC",
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+            borderRadius: 12,
+            padding: 14,
+            marginBottom: 16,
+        },
+        valorLabel: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginBottom: 2,
+        },
+        valorTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 22,
+            fontWeight: "800",
+            color: cores.texto,
+        },
+        statusBadge: {
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderRadius: 8,
+        },
+        statusBadgeTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            fontWeight: "700",
+        },
+        infoTabela: {
+            gap: 10,
+            marginBottom: 20,
+            paddingHorizontal: 4,
+        },
+        infoLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+        },
+        infoChave: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
+            color: cores.textoSuave,
+        },
+        infoValor: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13.5,
+            color: cores.texto,
+        },
+        erroBox: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            backgroundColor: ehEscuro ? cores.erroFundoSuave : "#FFF5F5",
+            padding: 10,
+            borderRadius: 8,
+            marginBottom: 14,
+        },
+        erroTexto: {
+            color: cores.erro,
+            fontSize: 12.5,
+            fontFamily: "Inter_400Regular",
+            flex: 1,
+        },
+        botoesLinha: {
+            flexDirection: "row",
+            gap: 10,
+        },
+        botaoSecundario: {
+            flex: 1,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingVertical: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: ehEscuro ? cores.superficieSutil : "#FFFFFF",
+        },
+        botaoSecundarioTexto: {
+            color: ehEscuro ? cores.textoSecundario : "#5C5A56",
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+        },
+        botaoPrincipal: {
+            flex: 1.5,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            backgroundColor: ehEscuro ? cores.primaria : "#227DC3",
+            borderRadius: 10,
+            paddingVertical: 12,
+        },
+        botaoPrincipalTexto: {
+            color: cores.branco,
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            fontWeight: "600",
+        },
+    });
+}

@@ -16,6 +16,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import {
     getRelatorioFluxo,
     getRelatorioCategorias,
@@ -26,28 +29,15 @@ import {
     FiltroPeriodoRelatorio,
     UnidadeInadimplenteItem
 } from "@/services/financeiroService";
+import {
+    formatarDataIso,
+    formatarMoeda,
+    normalizarTexto
+} from "@/utils/formatadores";
 
 type TipoAba = "fluxo" | "categorias" | "inadimplencia";
 type PresetPeriodo = "tudo" | "mes_atual" | "30_dias" | "90_dias" | "ano_atual" | "personalizado";
 type OrdemInadimplencia = "valor" | "atraso" | "unidade";
-
-function normalizarBusca(texto: string) {
-    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
-}
-
-function formatarMoeda(valor?: number | null) {
-    const num = valor ?? 0;
-    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataIso(dataIso?: string | null) {
-    if (!dataIso) return "-";
-    const partes = dataIso.split("-");
-    if (partes.length === 3) {
-        return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return dataIso;
-}
 
 function calcularDatasPreset(preset: PresetPeriodo): FiltroPeriodoRelatorio {
     const hoje = new Date();
@@ -93,8 +83,11 @@ export function RelatoriosFinanceirosScreen() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario, loadingAuth } = useAuth();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
     const { width } = useWindowDimensions();
     const telaCompacta = width < 768;
+    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     useEffect(() => {
         if (!loadingAuth) {
@@ -194,10 +187,10 @@ export function RelatoriosFinanceirosScreen() {
             .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), [relInadimplencia]);
     const blocoAtivo = blocoSelecionado !== null && blocosDisponiveis.includes(blocoSelecionado) ? blocoSelecionado : null;
     const unidadesFiltradas = useMemo(() => {
-        const busca = normalizarBusca(buscaUnidade);
+        const busca = normalizarTexto(buscaUnidade);
         return (relInadimplencia?.unidades ?? [])
             .filter(unidade => (blocoAtivo === null || unidade.bloco === blocoAtivo) &&
-                normalizarBusca(`${unidade.unidade} ${unidade.morador} ${unidade.bloco}`).includes(busca))
+                normalizarTexto(`${unidade.unidade} ${unidade.morador} ${unidade.bloco}`).includes(busca))
             .sort((a, b) => {
                 const desempate = a.bloco.localeCompare(b.bloco, "pt-BR", { numeric: true }) ||
                     a.unidade.localeCompare(b.unidade, "pt-BR", { numeric: true }) || a.unidade_id.localeCompare(b.unidade_id);
@@ -271,8 +264,8 @@ export function RelatoriosFinanceirosScreen() {
                 <RefreshControl
                     refreshing={refreshing}
                     onRefresh={() => carregarRelatorios(true)}
-                    colors={["#227dc3"]}
-                    tintColor="#227dc3"
+                    colors={[cores.primaria]}
+                    tintColor={cores.primaria}
                 />
             }
         >
@@ -284,13 +277,15 @@ export function RelatoriosFinanceirosScreen() {
                         onPress={() => router.back()}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
-                        <Ionicons name="chevron-back" size={20} color="#2B2B29" />
+                        <Ionicons name="chevron-back" size={20} color={cores.texto} />
                     </TouchableOpacity>
-                    <View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={styles.titulo}>Relatórios Financeiros</Text>
                         <Text style={styles.subtitulo}>Balancete, evolução e inadimplência</Text>
                     </View>
                 </View>
+
+                {!ehDesktop && <BotaoTema compacto />}
 
                 {/* Botão de Imprimir (Precisa de ajuste) */}
                 {/* <TouchableOpacity
@@ -298,7 +293,7 @@ export function RelatoriosFinanceirosScreen() {
                     onPress={handleImprimir}
                     activeOpacity={0.8}
                 >
-                    <Ionicons name="print-outline" size={17} color="#227dc3" />
+                    <Ionicons name="print-outline" size={17} color={cores.primaria} />
                     <Text style={styles.botaoImprimirTexto}>Imprimir / PDF</Text>
                 </TouchableOpacity> */}
             </View>
@@ -307,7 +302,7 @@ export function RelatoriosFinanceirosScreen() {
             <View style={styles.cardFiltros}>
                 <View style={styles.filtroTopo}>
                     <View style={styles.filtroTituloRow}>
-                        <Ionicons name="calendar-outline" size={16} color="#227dc3" />
+                        <Ionicons name="calendar-outline" size={16} color={cores.primaria} />
                         <Text style={styles.filtroTitulo}>Período de Análise</Text>
                     </View>
                     {(filtroAtivo.data_inicio || filtroAtivo.data_fim) && (
@@ -384,7 +379,7 @@ export function RelatoriosFinanceirosScreen() {
                             <TextInput
                                 style={styles.inputData}
                                 placeholder="Ex: 2026-01-01"
-                                placeholderTextColor="#8D8B84"
+                                placeholderTextColor={cores.textoSuave}
                                 value={dataInicioInput}
                                 onChangeText={setDataInicioInput}
                                 maxLength={10}
@@ -396,7 +391,7 @@ export function RelatoriosFinanceirosScreen() {
                             <TextInput
                                 style={styles.inputData}
                                 placeholder="Ex: 2026-12-31"
-                                placeholderTextColor="#8D8B84"
+                                placeholderTextColor={cores.textoSuave}
                                 value={dataFimInput}
                                 onChangeText={setDataFimInput}
                                 maxLength={10}
@@ -407,7 +402,7 @@ export function RelatoriosFinanceirosScreen() {
                             style={styles.botaoAplicarData}
                             onPress={handleAplicarFiltroPersonalizado}
                         >
-                            <Ionicons name="search" size={16} color="#FFFFFF" />
+                            <Ionicons name="search" size={16} color={cores.branco} />
                             <Text style={styles.botaoAplicarTexto}>Filtrar</Text>
                         </TouchableOpacity>
                     </View>
@@ -433,12 +428,12 @@ export function RelatoriosFinanceirosScreen() {
                 {/* Entradas */}
                 <View style={styles.cardResumo}>
                     <View style={styles.cardResumoTopo}>
-                        <View style={[styles.miniIcone, { backgroundColor: "#E8F5E9" }]}>
-                            <Ionicons name="arrow-up" size={14} color="#2E7D32" />
+                        <View style={[styles.miniIcone, { backgroundColor: cores.sucessoFundo }]}>
+                            <Ionicons name="arrow-up" size={14} color={cores.sucesso} />
                         </View>
                         <Text style={styles.cardResumoRotulo}>Total de Entradas</Text>
                     </View>
-                    <Text style={[styles.cardResumoValor, { color: "#2E7D32" }]}>
+                    <Text style={[styles.cardResumoValor, { color: cores.sucesso }]}>
                         {formatarMoeda(totalReceitas)}
                     </Text>
                     <Text style={styles.cardResumoSub}>Taxas pagas + Aportes</Text>
@@ -447,12 +442,12 @@ export function RelatoriosFinanceirosScreen() {
                 {/* Saídas */}
                 <View style={styles.cardResumo}>
                     <View style={styles.cardResumoTopo}>
-                        <View style={[styles.miniIcone, { backgroundColor: "#FCE8E8" }]}>
-                            <Ionicons name="arrow-down" size={14} color="#B44D4D" />
+                        <View style={[styles.miniIcone, { backgroundColor: cores.erroFundo }]}>
+                            <Ionicons name="arrow-down" size={14} color={cores.erro} />
                         </View>
                         <Text style={styles.cardResumoRotulo}>Despesas Pagas</Text>
                     </View>
-                    <Text style={[styles.cardResumoValor, { color: "#B44D4D" }]}>
+                    <Text style={[styles.cardResumoValor, { color: cores.erro }]}>
                         {formatarMoeda(totalDespesasPagas)}
                     </Text>
                     <Text style={styles.cardResumoSub}>
@@ -463,12 +458,12 @@ export function RelatoriosFinanceirosScreen() {
                 {/* Saldo Líquido */}
                 <View style={styles.cardResumo}>
                     <View style={styles.cardResumoTopo}>
-                        <View style={[styles.miniIcone, { backgroundColor: saldoPeriodo >= 0 ? "#EBF3FA" : "#FCE8E8" }]}>
-                            <Ionicons name="wallet-outline" size={14} color={saldoPeriodo >= 0 ? "#227dc3" : "#B44D4D"} />
+                        <View style={[styles.miniIcone, { backgroundColor: saldoPeriodo >= 0 ? cores.primariaFundo : cores.erroFundo }]}>
+                            <Ionicons name="wallet-outline" size={14} color={saldoPeriodo >= 0 ? cores.primaria : cores.erro} />
                         </View>
                         <Text style={styles.cardResumoRotulo}>Resultado / Saldo</Text>
                     </View>
-                    <Text style={[styles.cardResumoValor, { color: saldoPeriodo >= 0 ? "#227dc3" : "#B44D4D" }]}>
+                    <Text style={[styles.cardResumoValor, { color: saldoPeriodo >= 0 ? cores.primaria : cores.erro }]}>
                         {formatarMoeda(saldoPeriodo)}
                     </Text>
                     <Text style={styles.cardResumoSub}>
@@ -479,12 +474,12 @@ export function RelatoriosFinanceirosScreen() {
                 {/* Inadimplência */}
                 <View style={styles.cardResumo}>
                     <View style={styles.cardResumoTopo}>
-                        <View style={[styles.miniIcone, { backgroundColor: "#FFF8E1" }]}>
-                            <Ionicons name="alert-circle-outline" size={14} color="#A97A2A" />
+                        <View style={[styles.miniIcone, { backgroundColor: cores.avisoFundoClaro }]}>
+                            <Ionicons name="alert-circle-outline" size={14} color={cores.aviso} />
                         </View>
                         <Text style={styles.cardResumoRotulo}>Inadimplência</Text>
                     </View>
-                    <Text style={[styles.cardResumoValor, { color: "#A97A2A" }]}>
+                    <Text style={[styles.cardResumoValor, { color: cores.aviso }]}>
                         {taxaInadimplencia.toFixed(1)}%
                     </Text>
                     <Text style={styles.cardResumoSub}>
@@ -503,7 +498,7 @@ export function RelatoriosFinanceirosScreen() {
                     <Ionicons
                         name="trending-up-outline"
                         size={17}
-                        color={abaAtiva === "fluxo" ? "#227dc3" : "#8D8B84"}
+                        color={abaAtiva === "fluxo" ? cores.primaria : cores.textoSuave}
                     />
                     <Text style={[styles.abaTexto, abaAtiva === "fluxo" && styles.abaTextoAtiva]}>
                         Fluxo Diário
@@ -518,7 +513,7 @@ export function RelatoriosFinanceirosScreen() {
                     <Ionicons
                         name="pie-chart-outline"
                         size={17}
-                        color={abaAtiva === "categorias" ? "#227dc3" : "#8D8B84"}
+                        color={abaAtiva === "categorias" ? cores.primaria : cores.textoSuave}
                     />
                     <Text style={[styles.abaTexto, abaAtiva === "categorias" && styles.abaTextoAtiva]}>
                         Por Categoria
@@ -533,7 +528,7 @@ export function RelatoriosFinanceirosScreen() {
                     <Ionicons
                         name="people-outline"
                         size={17}
-                        color={abaAtiva === "inadimplencia" ? "#227dc3" : "#8D8B84"}
+                        color={abaAtiva === "inadimplencia" ? cores.primaria : cores.textoSuave}
                     />
                     <Text style={[styles.abaTexto, abaAtiva === "inadimplencia" && styles.abaTextoAtiva]}>
                         Inadimplência ({relInadimplencia?.unidades?.length ?? 0})
@@ -552,7 +547,7 @@ export function RelatoriosFinanceirosScreen() {
             )}
             {(carregando && !refreshing) || (!dadosAtuais && !erroAtual) ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#227dc3" />
+                    <ActivityIndicator size="large" color={cores.primaria} />
                     <Text style={styles.loadingTexto}>Consolidando dados financeiros...</Text>
                 </View>
             ) : dadosAtuais ? (
@@ -571,7 +566,7 @@ export function RelatoriosFinanceirosScreen() {
 
                             {!relFluxo || relFluxo.itens.length === 0 ? (
                                 <View style={styles.cardVazio}>
-                                    <Ionicons name="calendar-outline" size={38} color="#CADCEC" />
+                                    <Ionicons name="calendar-outline" size={38} color={cores.borda} />
                                     <Text style={styles.cardVazioTitulo}>Nenhuma movimentação no período</Text>
                                     <Text style={styles.cardVazioSub}>
                                         Tente selecionar outro intervalo ou limpar o filtro de período.
@@ -583,26 +578,26 @@ export function RelatoriosFinanceirosScreen() {
                                         <View key={item.data} style={styles.cardFluxoMobile}>
                                             <View style={styles.fluxoMobileTopo}>
                                                 <Text style={styles.fluxoMobileData}>{formatarDataIso(item.data)}</Text>
-                                                <Ionicons name="calendar-outline" size={18} color="#227dc3" />
+                                                <Ionicons name="calendar-outline" size={18} color={cores.primaria} />
                                             </View>
                                             <View style={styles.fluxoMobileValores}>
                                                 <View style={styles.fluxoMobileColuna}>
                                                     <Text style={styles.fluxoMobileRotulo}>Entradas</Text>
-                                                    <Text style={[styles.fluxoMobileValor, { color: "#2E7D32" }]}>{formatarMoeda(item.receitas)}</Text>
+                                                    <Text style={[styles.fluxoMobileValor, { color: cores.sucesso }]}>{formatarMoeda(item.receitas)}</Text>
                                                 </View>
                                                 <View style={styles.fluxoMobileColuna}>
                                                     <Text style={styles.fluxoMobileRotulo}>Saídas pagas</Text>
-                                                    <Text style={[styles.fluxoMobileValor, { color: "#B44D4D" }]}>{formatarMoeda(item.despesas_pagas)}</Text>
+                                                    <Text style={[styles.fluxoMobileValor, { color: cores.erro }]}>{formatarMoeda(item.despesas_pagas)}</Text>
                                                 </View>
                                             </View>
                                             <View style={styles.fluxoMobileValores}>
                                                 <View style={styles.fluxoMobileColuna}>
                                                     <Text style={styles.fluxoMobileRotulo}>Saldo do dia</Text>
-                                                    <Text style={[styles.fluxoMobileValor, { color: item.saldo >= 0 ? "#2E7D32" : "#B44D4D" }]}>{formatarMoeda(item.saldo)}</Text>
+                                                    <Text style={[styles.fluxoMobileValor, { color: item.saldo >= 0 ? cores.sucesso : cores.erro }]}>{formatarMoeda(item.saldo)}</Text>
                                                 </View>
                                                 <View style={styles.fluxoMobileColuna}>
                                                     <Text style={styles.fluxoMobileRotulo}>Acumulado no período</Text>
-                                                    <Text style={[styles.fluxoMobileValor, { color: item.saldo_acumulado >= 0 ? "#227dc3" : "#B44D4D" }]}>{formatarMoeda(item.saldo_acumulado)}</Text>
+                                                    <Text style={[styles.fluxoMobileValor, { color: item.saldo_acumulado >= 0 ? cores.primaria : cores.erro }]}>{formatarMoeda(item.saldo_acumulado)}</Text>
                                                 </View>
                                             </View>
                                         </View>
@@ -611,7 +606,7 @@ export function RelatoriosFinanceirosScreen() {
                                         <Text style={styles.fluxoMobileData}>Totais do período</Text>
                                         <Text style={styles.fluxoMobileRotulo}>Entradas: {formatarMoeda(relFluxo.totais.receitas_total)}</Text>
                                         <Text style={styles.fluxoMobileRotulo}>Saídas pagas: {formatarMoeda(relFluxo.totais.despesas_pagas)}</Text>
-                                        <Text style={[styles.fluxoMobileValor, { color: saldoPeriodo >= 0 ? "#227dc3" : "#B44D4D" }]}>Saldo: {formatarMoeda(saldoPeriodo)}</Text>
+                                        <Text style={[styles.fluxoMobileValor, { color: saldoPeriodo >= 0 ? cores.primaria : cores.erro }]}>Saldo: {formatarMoeda(saldoPeriodo)}</Text>
                                     </View>
                                 </View>
                             ) : (
@@ -643,25 +638,25 @@ export function RelatoriosFinanceirosScreen() {
                                                 </View>
 
                                                 <View style={{ flex: 1.2, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: item.receitas > 0 ? "#2E7D32" : "#8D8B84" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.receitas > 0 ? cores.sucesso : cores.textoSuave }]}>
                                                         {item.receitas > 0 ? `+${formatarMoeda(item.receitas)}` : "-"}
                                                     </Text>
                                                 </View>
 
                                                 <View style={{ flex: 1.2, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: item.despesas_pagas > 0 ? "#B44D4D" : "#8D8B84" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.despesas_pagas > 0 ? cores.erro : cores.textoSuave }]}>
                                                         {item.despesas_pagas > 0 ? `-${formatarMoeda(item.despesas_pagas)}` : "-"}
                                                     </Text>
                                                 </View>
 
                                                 <View style={{ flex: 1.2, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: saldoPositivo ? "#2E7D32" : "#B44D4D", fontFamily: "Inter_600SemiBold" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: saldoPositivo ? cores.sucesso : cores.erro, fontFamily: "Inter_600SemiBold" }]}>
                                                         {formatarMoeda(item.saldo)}
                                                     </Text>
                                                 </View>
 
                                                 <View style={{ flex: 1.3, alignItems: "flex-end" }}>
-                                                    <Text style={[styles.tabelaTdValor, { color: item.saldo_acumulado >= 0 ? "#227dc3" : "#B44D4D", fontFamily: "Inter_700Bold" }]}>
+                                                    <Text style={[styles.tabelaTdValor, { color: item.saldo_acumulado >= 0 ? cores.primaria : cores.erro, fontFamily: "Inter_700Bold" }]}>
                                                         {formatarMoeda(item.saldo_acumulado)}
                                                     </Text>
                                                 </View>
@@ -672,16 +667,16 @@ export function RelatoriosFinanceirosScreen() {
                                     {/* Rodapé de Totais */}
                                     <View style={styles.tabelaRodape}>
                                         <Text style={[styles.tabelaTh, { flex: 1.2, fontFamily: "Inter_700Bold" }]}>TOTAIS</Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#2E7D32", fontFamily: "Inter_700Bold" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: cores.sucesso, fontFamily: "Inter_700Bold" }]}>
                                             +{formatarMoeda(relFluxo.totais.receitas_total)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: "#B44D4D", fontFamily: "Inter_700Bold" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: cores.erro, fontFamily: "Inter_700Bold" }]}>
                                             -{formatarMoeda(relFluxo.totais.despesas_pagas)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#2E7D32" : "#B44D4D", fontFamily: "Inter_700Bold" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.2, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? cores.sucesso : cores.erro, fontFamily: "Inter_700Bold" }]}>
                                             {formatarMoeda(relFluxo.totais.saldo_periodo)}
                                         </Text>
-                                        <Text style={[styles.tabelaTdValor, { flex: 1.3, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? "#227dc3" : "#B44D4D", fontFamily: "Inter_800ExtraBold" }]}>
+                                        <Text style={[styles.tabelaTdValor, { flex: 1.3, textAlign: "right", color: relFluxo.totais.saldo_periodo >= 0 ? cores.primaria : cores.erro, fontFamily: "Inter_800ExtraBold" }]}>
                                             {formatarMoeda(relFluxo.totais.saldo_periodo)}
                                         </Text>
                                     </View>
@@ -698,8 +693,8 @@ export function RelatoriosFinanceirosScreen() {
                             {/* Despesas por Categoria */}
                             <View style={styles.blocoCategorias}>
                                 <View style={styles.blocoHeader}>
-                                    <View style={[styles.miniIcone, { backgroundColor: "#FCE8E8" }]}>
-                                        <Ionicons name="arrow-down" size={14} color="#B44D4D" />
+                                    <View style={[styles.miniIcone, { backgroundColor: cores.erroFundo }]}>
+                                        <Ionicons name="arrow-down" size={14} color={cores.erro} />
                                     </View>
                                     <Text style={styles.blocoTitulo}>Despesas por Categoria</Text>
                                     <Text style={styles.blocoTotal}>
@@ -726,7 +721,7 @@ export function RelatoriosFinanceirosScreen() {
                                                 <View
                                                     style={[
                                                         styles.barraPreenchimento,
-                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: "#B44D4D" }
+                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: cores.erro }
                                                     ]}
                                                 />
                                             </View>
@@ -736,7 +731,7 @@ export function RelatoriosFinanceirosScreen() {
                                                     {cat.percentual.toFixed(1)}% do total • {cat.quantidade} lançamento(s)
                                                 </Text>
                                                 {cat.valor_pendente && cat.valor_pendente > 0 ? (
-                                                    <Text style={[styles.categoriaDetalheTexto, { color: "#A97A2A" }]}>
+                                                    <Text style={[styles.categoriaDetalheTexto, { color: cores.aviso }]}>
                                                         Pendente: {formatarMoeda(cat.valor_pendente)}
                                                     </Text>
                                                 ) : null}
@@ -749,11 +744,11 @@ export function RelatoriosFinanceirosScreen() {
                             {/* Receitas por Categoria */}
                             <View style={[styles.blocoCategorias, { marginTop: 24 }]}>
                                 <View style={styles.blocoHeader}>
-                                    <View style={[styles.miniIcone, { backgroundColor: "#E8F5E9" }]}>
-                                        <Ionicons name="arrow-up" size={14} color="#2E7D32" />
+                                    <View style={[styles.miniIcone, { backgroundColor: cores.sucessoFundo }]}>
+                                        <Ionicons name="arrow-up" size={14} color={cores.sucesso} />
                                     </View>
                                     <Text style={styles.blocoTitulo}>Entradas por Categoria</Text>
-                                    <Text style={[styles.blocoTotal, { color: "#2E7D32" }]}>
+                                    <Text style={[styles.blocoTotal, { color: cores.sucesso }]}>
                                         {formatarMoeda(relCategorias?.total_receitas)}
                                     </Text>
                                 </View>
@@ -767,7 +762,7 @@ export function RelatoriosFinanceirosScreen() {
                                         <View key={cat.categoria_id || cat.categoria_nome} style={styles.categoriaCard}>
                                             <View style={styles.categoriaLinhaSuperior}>
                                                 <Text style={styles.categoriaNome}>{cat.categoria_nome}</Text>
-                                                <Text style={[styles.categoriaValorTotal, { color: "#2E7D32" }]}>
+                                                <Text style={[styles.categoriaValorTotal, { color: cores.sucesso }]}>
                                                     {formatarMoeda(cat.valor_total)}
                                                 </Text>
                                             </View>
@@ -776,7 +771,7 @@ export function RelatoriosFinanceirosScreen() {
                                                 <View
                                                     style={[
                                                         styles.barraPreenchimento,
-                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: "#2E7D32" }
+                                                        { width: `${Math.min(cat.percentual, 100)}%`, backgroundColor: cores.sucesso }
                                                     ]}
                                                 />
                                             </View>
@@ -810,7 +805,7 @@ export function RelatoriosFinanceirosScreen() {
                                 <View style={styles.divisorVertical} />
 
                                 <View style={styles.inadResumoItem}>
-                                    <Text style={[styles.inadResumoValor, { color: "#B44D4D" }]}>
+                                    <Text style={[styles.inadResumoValor, { color: cores.erro }]}>
                                         {formatarMoeda(relInadimplencia?.resumo?.valor_total_inadimplente)}
                                     </Text>
                                     <Text style={styles.inadResumoLabel}>Valor Total em Atraso</Text>
@@ -819,7 +814,7 @@ export function RelatoriosFinanceirosScreen() {
                                 <View style={styles.divisorVertical} />
 
                                 <View style={styles.inadResumoItem}>
-                                    <Text style={[styles.inadResumoValor, { color: "#A97A2A" }]}>
+                                    <Text style={[styles.inadResumoValor, { color: cores.aviso }]}>
                                         {relInadimplencia?.resumo?.total_cobrancas_vencidas ?? 0}
                                     </Text>
                                     <Text style={styles.inadResumoLabel}>Cobranças Vencidas</Text>
@@ -838,7 +833,7 @@ export function RelatoriosFinanceirosScreen() {
                                     value={buscaUnidade}
                                     onChangeText={setBuscaUnidade}
                                     placeholder="Ex.: 101 ou nome do morador"
-                                    placeholderTextColor="#737373"
+                                    placeholderTextColor={cores.textoSuave}
                                     accessibilityLabel="Buscar unidade ou morador"
                                     autoCorrect={false}
                                 />
@@ -879,8 +874,8 @@ export function RelatoriosFinanceirosScreen() {
 
                             {!relInadimplencia || relInadimplencia.unidades.length === 0 ? (
                                 <View style={styles.cardVazio}>
-                                    <Ionicons name="checkmark-circle-outline" size={42} color="#2E7D32" />
-                                    <Text style={[styles.cardVazioTitulo, { color: "#2E7D32" }]}>
+                                    <Ionicons name="checkmark-circle-outline" size={42} color={cores.sucesso} />
+                                    <Text style={[styles.cardVazioTitulo, { color: cores.sucesso }]}>
                                         Parabéns! Nenhuma inadimplência
                                     </Text>
                                     <Text style={styles.cardVazioSub}>
@@ -889,7 +884,7 @@ export function RelatoriosFinanceirosScreen() {
                                 </View>
                             ) : unidadesFiltradas.length === 0 ? (
                                 <View style={styles.cardVazio}>
-                                    <Ionicons name="search-outline" size={32} color="#227dc3" />
+                                    <Ionicons name="search-outline" size={32} color={cores.primaria} />
                                     <Text style={styles.cardVazioTitulo}>Nenhuma unidade encontrada</Text>
                                     <Text style={styles.cardVazioSub}>Tente outro nome, unidade ou bloco.</Text>
                                     <TouchableOpacity onPress={() => { setBuscaUnidade(""); setBlocoSelecionado(null); }} accessibilityRole="button">
@@ -934,7 +929,7 @@ export function RelatoriosFinanceirosScreen() {
                                                         <Ionicons
                                                             name={expandido ? "chevron-up" : "chevron-down"}
                                                             size={14}
-                                                            color="#227dc3"
+                                                            color={cores.primaria}
                                                         />
                                                     </View>
                                                 </View>
@@ -975,585 +970,590 @@ export function RelatoriosFinanceirosScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    listaFluxoMobile: { gap: 12 },
-    cardFluxoMobile: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 14,
-        padding: 16,
-        gap: 12,
-    },
-    fluxoMobileTopo: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    fluxoMobileData: { fontFamily: "Inter_700Bold", fontSize: 15, color: "#2B2B29" },
-    fluxoMobileValores: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-    fluxoMobileColuna: { flex: 1, minWidth: 120, gap: 4 },
-    fluxoMobileRotulo: { fontFamily: "Inter_400Regular", fontSize: 12, color: "#626262" },
-    fluxoMobileValor: { fontFamily: "Inter_600SemiBold", fontSize: 15, flexShrink: 1 },
-    filtrosInadimplencia: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 14,
-        padding: 14,
-        gap: 12,
-        marginBottom: 16,
-    },
-    inputBusca: {
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 8,
-        minHeight: 44,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        color: "#2B2B29",
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-    },
-    ordenacaoLinha: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
-    conteudo: {
-        paddingHorizontal: 16,
-        paddingBottom: 48,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 16,
-    },
-    headerEsquerda: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    botaoVoltar: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        justifyContent: "center",
-        alignItems: "center",
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 18,
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-    },
-    botaoImprimir: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#227dc3",
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 10,
-        gap: 6,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    botaoImprimirTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
-    cardFiltros: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        marginBottom: 16,
-    },
-    filtroTopo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    filtroTituloRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-    },
-    filtroTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    botaoLimparTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#227dc3",
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    presetsScroll: {
-        marginBottom: 8,
-    },
-    presetsLinha: {
-        flexDirection: "row",
-        gap: 8,
-    },
-    pilulaPreset: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 8,
-        backgroundColor: "#F0F4F8",
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    pilulaPresetAtiva: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    pilulaPresetTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 12,
-        color: "#4A5568",
-    },
-    pilulaPresetTextoAtiva: {
-        fontFamily: "Inter_600SemiBold",
-        color: "#FFFFFF",
-    },
-    inputsDataLinha: {
-        flexDirection: "row",
-        alignItems: "flex-end",
-        gap: 10,
-        marginTop: 8,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: "#EDF2F7",
-    },
-    campoData: {
-        flex: 1,
-    },
-    labelData: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginBottom: 4,
-    },
-    inputData: {
-        height: 38,
-        backgroundColor: "#F7F9FC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 8,
-        paddingHorizontal: 10,
-        fontSize: 12,
-        color: "#2B2B29",
-    },
-    botaoAplicarData: {
-        height: 38,
-        backgroundColor: "#227dc3",
-        paddingHorizontal: 14,
-        borderRadius: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    botaoAplicarTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#FFFFFF",
-    },
-    periodoAtivoBadge: {
-        marginTop: 6,
-        paddingVertical: 4,
-    },
-    periodoAtivoTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
-    gridResumo: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 12,
-        marginBottom: 16,
-    },
-    cardResumo: {
-        flex: 1,
-        minWidth: 150,
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    cardResumoTopo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: 6,
-    },
-    miniIcone: {
-        width: 24,
-        height: 24,
-        borderRadius: 6,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    cardResumoRotulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#4e4d4aff",
-    },
-    cardResumoValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        marginBottom: 2,
-    },
-    cardResumoSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#8D8B84",
-    },
-    containerAbas: {
-        flexDirection: "row",
-        backgroundColor: "#EDF2F7",
-        borderRadius: 10,
-        padding: 3,
-        marginBottom: 16,
-        gap: 4,
-    },
-    abaItem: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 9,
-        borderRadius: 8,
-        gap: 6,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    abaItemAtiva: {
-        backgroundColor: "#FFFFFF",
-        elevation: 1,
-    },
-    abaTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 12,
-        color: "#8D8B84",
-    },
-    abaTextoAtiva: {
-        color: "#227dc3",
-        fontFamily: "Inter_700Bold",
-    },
-    loadingContainer: {
-        paddingVertical: 40,
-        alignItems: "center",
-        gap: 10,
-    },
-    loadingTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
-    secaoConteudo: {
-        marginTop: 4,
-    },
-    secaoHeaderLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 12,
-    },
-    secaoTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    secaoSubtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-    },
-    cardVazio: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 14,
-        padding: 24,
-        alignItems: "center",
-        gap: 8,
-    },
-    cardVazioTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 14,
-        color: "#2B2B29",
-        marginTop: 4,
-    },
-    cardVazioSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        textAlign: "center",
-    },
-    cardVazioMini: {
-        paddingVertical: 14,
-        alignItems: "center",
-    },
-    tabelaContainer: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        overflow: "hidden",
-    },
-    tabelaCabecalho: {
-        flexDirection: "row",
-        backgroundColor: "#F1F5F9",
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: "#E2E8F0",
-    },
-    tabelaTh: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#4A5568",
-        textTransform: "uppercase",
-    },
-    tabelaLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: "#EDF2F7",
-    },
-    tabelaLinhaPar: {
-        backgroundColor: "#F8FAFC",
-    },
-    tabelaTdData: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 11,
-        color: "#2B2B29",
-    },
-    tabelaTdValor: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 11,
-    },
-    tabelaRodape: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#F1F5F9",
-        paddingVertical: 12,
-        paddingHorizontal: 12,
-        borderTopWidth: 2,
-        borderTopColor: "#CADCEC",
-    },
-    blocoCategorias: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    blocoHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: 12,
-        paddingBottom: 8,
-        borderBottomWidth: 1,
-        borderBottomColor: "#EDF2F7",
-    },
-    blocoTitulo: {
-        flex: 1,
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    blocoTotal: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#B44D4D",
-    },
-    categoriaCard: {
-        paddingVertical: 8,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F1F5F9",
-    },
-    categoriaLinhaSuperior: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 4,
-    },
-    categoriaNome: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#2B2B29",
-    },
-    categoriaValorTotal: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#2B2B29",
-    },
-    barraFundo: {
-        height: 6,
-        backgroundColor: "#EDF2F7",
-        borderRadius: 3,
-        overflow: "hidden",
-        marginBottom: 4,
-    },
-    barraPreenchimento: {
-        height: "100%",
-        borderRadius: 3,
-    },
-    categoriaDetalhesLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-    },
-    categoriaDetalheTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#8D8B84",
-    },
-    blocoInadimplenciaResumo: {
-        flexDirection: "row",
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        justifyContent: "space-around",
-        alignItems: "center",
-        marginBottom: 12,
-    },
-    inadResumoItem: {
-        flex: 1,
-        alignItems: "center",
-    },
-    inadResumoValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 15,
-        color: "#2B2B29",
-        marginBottom: 2,
-    },
-    inadResumoLabel: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#8D8B84",
-        textAlign: "center",
-    },
-    divisorVertical: {
-        width: 1,
-        height: 32,
-        backgroundColor: "#EDF2F7",
-    },
-    cardUnidadeInad: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        marginBottom: 10,
-        overflow: "hidden",
-    },
-    cardUnidadeInadTopo: {
-        flexDirection: "row",
-        alignItems: "center",
-        padding: 12,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
-    unidadeBadgeBox: {
-        backgroundColor: "#EBF3FA",
-        borderRadius: 8,
-        paddingHorizontal: 8,
-        paddingVertical: 6,
-        alignItems: "center",
-        minWidth: 55,
-    },
-    unidadeNumero: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
-    unidadeBloco: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#8D8B84",
-    },
-    unidadeMorador: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#2B2B29",
-    },
-    unidadeDiasAtraso: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#B44D4D",
-        marginTop: 2,
-    },
-    unidadeValorTotal: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13,
-        color: "#B44D4D",
-    },
-    setaRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 2,
-        marginTop: 2,
-    },
-    verDetalhesTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 10,
-        color: "#227dc3",
-    },
-    detalhesCobrancasContainer: {
-        backgroundColor: "#F8FAFC",
-        borderTopWidth: 1,
-        borderTopColor: "#EDF2F7",
-        padding: 12,
-    },
-    detalhesCobrancasTitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#4A5568",
-        marginBottom: 8,
-    },
-    itemCobrancaLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 6,
-        borderBottomWidth: 1,
-        borderBottomColor: "#EDF2F7",
-    },
-    itemCobrancaCat: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 11,
-        color: "#2B2B29",
-    },
-    itemCobrancaVenc: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 10,
-        color: "#8D8B84",
-    },
-    itemCobrancaValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 11,
-        color: "#B44D4D",
-    },
-    rodapeEspaco: {
-        height: 24,
-    },
-});
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        listaFluxoMobile: { gap: 12 },
+        cardFluxoMobile: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 14,
+            padding: 16,
+            gap: 12,
+        },
+        fluxoMobileTopo: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+        fluxoMobileData: { fontFamily: "Inter_700Bold", fontSize: 15, color: cores.texto },
+        fluxoMobileValores: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+        fluxoMobileColuna: { flex: 1, minWidth: 120, gap: 4 },
+        fluxoMobileRotulo: { fontFamily: "Inter_400Regular", fontSize: 12, color: ehEscuro ? cores.textoSecundario : "#626262" },
+        fluxoMobileValor: { fontFamily: "Inter_600SemiBold", fontSize: 15, flexShrink: 1 },
+        filtrosInadimplencia: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 14,
+            padding: 14,
+            gap: 12,
+            marginBottom: 16,
+        },
+        inputBusca: {
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 8,
+            minHeight: 44,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            color: cores.texto,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+        },
+        ordenacaoLinha: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        conteudo: {
+            paddingHorizontal: 16,
+            paddingBottom: 48,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 16,
+            gap: 12,
+        },
+        headerEsquerda: {
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+        },
+        botaoVoltar: {
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            justifyContent: "center",
+            alignItems: "center",
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 18,
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+        },
+        botaoImprimir: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.primaria,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 10,
+            gap: 6,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        botaoImprimirTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
+        cardFiltros: {
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            marginBottom: 16,
+        },
+        filtroTopo: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10,
+        },
+        filtroTituloRow: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+        },
+        filtroTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        botaoLimparTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: cores.primaria,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        presetsScroll: {
+            marginBottom: 8,
+        },
+        presetsLinha: {
+            flexDirection: "row",
+            gap: 8,
+        },
+        pilulaPreset: {
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderRadius: 8,
+            backgroundColor: ehEscuro ? cores.chipFundo : "#F0F4F8",
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : "#E2E8F0",
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        pilulaPresetAtiva: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        pilulaPresetTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 12,
+            color: ehEscuro ? cores.textoSecundario : "#4A5568",
+        },
+        pilulaPresetTextoAtiva: {
+            fontFamily: "Inter_600SemiBold",
+            color: cores.branco,
+        },
+        inputsDataLinha: {
+            flexDirection: "row",
+            alignItems: "flex-end",
+            gap: 10,
+            marginTop: 8,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+        },
+        campoData: {
+            flex: 1,
+        },
+        labelData: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginBottom: 4,
+        },
+        inputData: {
+            height: 38,
+            backgroundColor: ehEscuro ? cores.superficieSecundaria : cores.fundo,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 8,
+            paddingHorizontal: 10,
+            fontSize: 12,
+            color: cores.texto,
+        },
+        botaoAplicarData: {
+            height: 38,
+            backgroundColor: cores.primaria,
+            paddingHorizontal: 14,
+            borderRadius: 8,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        botaoAplicarTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.branco,
+        },
+        periodoAtivoBadge: {
+            marginTop: 6,
+            paddingVertical: 4,
+        },
+        periodoAtivoTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
+        gridResumo: {
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 16,
+        },
+        cardResumo: {
+            flex: 1,
+            minWidth: 150,
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        cardResumoTopo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 6,
+        },
+        miniIcone: {
+            width: 24,
+            height: 24,
+            borderRadius: 6,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        cardResumoRotulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoSecundario : "#4e4d4aff",
+        },
+        cardResumoValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            marginBottom: 2,
+        },
+        cardResumoSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.textoSuave,
+        },
+        containerAbas: {
+            flexDirection: "row",
+            backgroundColor: ehEscuro ? cores.abasFundo : "#EDF2F7",
+            borderRadius: 10,
+            padding: 3,
+            marginBottom: 16,
+            gap: 4,
+        },
+        abaItem: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 9,
+            borderRadius: 8,
+            gap: 6,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        abaItemAtiva: {
+            backgroundColor: cores.superficie,
+            elevation: 1,
+        },
+        abaTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 12,
+            color: cores.textoSuave,
+        },
+        abaTextoAtiva: {
+            color: cores.primaria,
+            fontFamily: "Inter_700Bold",
+        },
+        loadingContainer: {
+            paddingVertical: 40,
+            alignItems: "center",
+            gap: 10,
+        },
+        loadingTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 13,
+            color: cores.textoSuave,
+        },
+        secaoConteudo: {
+            marginTop: 4,
+        },
+        secaoHeaderLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+        },
+        secaoTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            color: cores.texto,
+        },
+        secaoSubtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+        },
+        cardVazio: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 14,
+            padding: 24,
+            alignItems: "center",
+            gap: 8,
+        },
+        cardVazioTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 14,
+            color: cores.texto,
+            marginTop: 4,
+        },
+        cardVazioSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            textAlign: "center",
+        },
+        cardVazioMini: {
+            paddingVertical: 14,
+            alignItems: "center",
+        },
+        tabelaContainer: {
+            backgroundColor: cores.superficie,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            overflow: "hidden",
+        },
+        tabelaCabecalho: {
+            flexDirection: "row",
+            backgroundColor: cores.chipFundo,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.borda : "#E2E8F0",
+        },
+        tabelaTh: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoSecundario : "#4A5568",
+            textTransform: "uppercase",
+        },
+        tabelaLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+        },
+        tabelaLinhaPar: {
+            backgroundColor: cores.superficieSecundaria,
+        },
+        tabelaTdData: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 11,
+            color: cores.texto,
+        },
+        tabelaTdValor: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 11,
+        },
+        tabelaRodape: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.chipFundo,
+            paddingVertical: 12,
+            paddingHorizontal: 12,
+            borderTopWidth: 2,
+            borderTopColor: cores.borda,
+        },
+        blocoCategorias: {
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        blocoHeader: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 12,
+            paddingBottom: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+        },
+        blocoTitulo: {
+            flex: 1,
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        blocoTotal: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.erro,
+        },
+        categoriaCard: {
+            paddingVertical: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.bordaSutil : "#F1F5F9",
+        },
+        categoriaLinhaSuperior: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 4,
+        },
+        categoriaNome: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.texto,
+        },
+        categoriaValorTotal: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: cores.texto,
+        },
+        barraFundo: {
+            height: 6,
+            backgroundColor: ehEscuro ? cores.borda : "#EDF2F7",
+            borderRadius: 3,
+            overflow: "hidden",
+            marginBottom: 4,
+        },
+        barraPreenchimento: {
+            height: "100%",
+            borderRadius: 3,
+        },
+        categoriaDetalhesLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+        },
+        categoriaDetalheTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.textoSuave,
+        },
+        blocoInadimplenciaResumo: {
+            flexDirection: "row",
+            backgroundColor: cores.superficie,
+            borderRadius: 14,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            justifyContent: "space-around",
+            alignItems: "center",
+            marginBottom: 12,
+        },
+        inadResumoItem: {
+            flex: 1,
+            alignItems: "center",
+        },
+        inadResumoValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 15,
+            color: cores.texto,
+            marginBottom: 2,
+        },
+        inadResumoLabel: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.textoSuave,
+            textAlign: "center",
+        },
+        divisorVertical: {
+            width: 1,
+            height: 32,
+            backgroundColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+        },
+        cardUnidadeInad: {
+            backgroundColor: cores.superficie,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            marginBottom: 10,
+            overflow: "hidden",
+        },
+        cardUnidadeInadTopo: {
+            flexDirection: "row",
+            alignItems: "center",
+            padding: 12,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
+        unidadeBadgeBox: {
+            backgroundColor: cores.primariaFundo,
+            borderRadius: 8,
+            paddingHorizontal: 8,
+            paddingVertical: 6,
+            alignItems: "center",
+            minWidth: 55,
+        },
+        unidadeNumero: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
+        unidadeBloco: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.textoSuave,
+        },
+        unidadeMorador: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.texto,
+        },
+        unidadeDiasAtraso: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.erro,
+            marginTop: 2,
+        },
+        unidadeValorTotal: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13,
+            color: cores.erro,
+        },
+        setaRow: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+            marginTop: 2,
+        },
+        verDetalhesTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 10,
+            color: cores.primaria,
+        },
+        detalhesCobrancasContainer: {
+            backgroundColor: cores.superficieSecundaria,
+            borderTopWidth: 1,
+            borderTopColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+            padding: 12,
+        },
+        detalhesCobrancasTitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoSecundario : "#4A5568",
+            marginBottom: 8,
+        },
+        itemCobrancaLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingVertical: 6,
+            borderBottomWidth: 1,
+            borderBottomColor: ehEscuro ? cores.bordaSutil : "#EDF2F7",
+        },
+        itemCobrancaCat: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 11,
+            color: cores.texto,
+        },
+        itemCobrancaVenc: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 10,
+            color: cores.textoSuave,
+        },
+        itemCobrancaValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 11,
+            color: cores.erro,
+        },
+        rodapeEspaco: {
+            height: 24,
+        },
+    });

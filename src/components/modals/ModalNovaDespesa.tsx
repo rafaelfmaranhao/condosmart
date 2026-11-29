@@ -14,6 +14,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CategoriaItem, cadastrarDespesa } from "@/services/financeiroService";
+import { PaletaTema } from "@/constants/theme";
+import { useTema, useEstilos } from "@/contexts/ThemeContext";
 
 interface ModalNovaDespesaProps {
     visivel: boolean;
@@ -31,6 +33,8 @@ export function ModalNovaDespesa({
     categorias
 }: ModalNovaDespesaProps) {
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [descricao, setDescricao] = useState("");
     const [valorTexto, setValorTexto] = useState("");
@@ -110,7 +114,7 @@ export function ModalNovaDespesa({
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onFechar} style={styles.botaoVoltar}>
-                        <Ionicons name="arrow-back" size={20} color="#2B2B29" />
+                        <Ionicons name="arrow-back" size={20} color={cores.texto} />
                     </TouchableOpacity>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.titulo}>Nova Despesa</Text>
@@ -124,7 +128,7 @@ export function ModalNovaDespesa({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: Conta de Luz - Áreas Comuns"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={descricao}
                         onChangeText={setDescricao}
                     />
@@ -133,7 +137,7 @@ export function ModalNovaDespesa({
                     <TextInput
                         style={styles.input}
                         placeholder="0,00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="decimal-pad"
                         value={valorTexto}
                         onChangeText={setValorTexto}
@@ -166,7 +170,7 @@ export function ModalNovaDespesa({
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: 2026-10-25"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={dataVencimento}
                         onChangeText={setDataVencimento}
                     />
@@ -179,8 +183,8 @@ export function ModalNovaDespesa({
                         <Switch
                             value={jaFoiPaga}
                             onValueChange={setJaFoiPaga}
-                            trackColor={{ false: "#CADCEC", true: "#227dc3" }}
-                            thumbColor="#FFFFFF"
+                            trackColor={{ false: cores.borda, true: cores.primaria }}
+                            thumbColor={cores.branco}
                         />
                     </View>
                 </View>
@@ -194,10 +198,10 @@ export function ModalNovaDespesa({
                         activeOpacity={0.8}
                     >
                         {salvando ? (
-                            <ActivityIndicator color="#FFFFFF" size="small" />
+                            <ActivityIndicator color={cores.branco} size="small" />
                         ) : (
                             <>
-                                <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                                <Ionicons name="checkmark-circle-outline" size={18} color={cores.branco} />
                                 <Text style={styles.botaoSalvarTexto}>Cadastrar Despesa</Text>
                             </>
                         )}
@@ -208,127 +212,129 @@ export function ModalNovaDespesa({
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-        paddingHorizontal: 16,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 20,
-    },
-    botaoVoltar: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        fontWeight: "800",
-        color: "#2B2B29",
-    },
-    subtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 18,
-        marginBottom: 20,
-    },
-    label: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#2B2B29",
-        marginBottom: 6,
-        marginTop: 12,
-    },
-    input: {
-        backgroundColor: "#F8FAFC",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontFamily: "Inter_400Regular",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
-    categoriasScroll: {
-        flexDirection: "row",
-        marginVertical: 4,
-    },
-    categoriaChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: "#F0F5FA",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
-    categoriaChipAtivo: {
-        backgroundColor: "#227dc3",
-        borderColor: "#227dc3",
-    },
-    categoriaChipTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#5C5A55",
-    },
-    categoriaChipTextoAtivo: {
-        color: "#FFFFFF",
-    },
-    switchLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginTop: 18,
-        paddingTop: 14,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-    },
-    switchLabel: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#2B2B29",
-    },
-    switchSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
-    rodape: {
-        marginTop: 8,
-    },
-    botaoSalvar: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#227dc3",
-        borderRadius: 12,
-        paddingVertical: 14,
-        gap: 8,
-        elevation: 2,
-    },
-    botaoSalvarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#FFFFFF",
-    },
-});
+function criarEstilos(cores: PaletaTema) {
+    return StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+            paddingHorizontal: 16,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 20,
+        },
+        botaoVoltar: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+            fontWeight: "800",
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 18,
+            marginBottom: 20,
+        },
+        label: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.texto,
+            marginBottom: 6,
+            marginTop: 12,
+        },
+        input: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            color: cores.texto,
+        },
+        categoriasScroll: {
+            flexDirection: "row",
+            marginVertical: 4,
+        },
+        categoriaChip: {
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 20,
+            backgroundColor: cores.superficieSutil,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+        categoriaChipAtivo: {
+            backgroundColor: cores.primaria,
+            borderColor: cores.primaria,
+        },
+        categoriaChipTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.textoSecundario,
+        },
+        categoriaChipTextoAtivo: {
+            color: cores.branco,
+        },
+        switchLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: 18,
+            paddingTop: 14,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+        },
+        switchLabel: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.texto,
+        },
+        switchSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        rodape: {
+            marginTop: 8,
+        },
+        botaoSalvar: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cores.primaria,
+            borderRadius: 12,
+            paddingVertical: 14,
+            gap: 8,
+            elevation: 2,
+        },
+        botaoSalvarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            fontWeight: "700",
+            color: cores.branco,
+        },
+    });
+}

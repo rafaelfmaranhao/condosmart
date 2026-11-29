@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/screens/auth/AuthContext';
+import { useTema } from '@/contexts/ThemeContext';
 
 export default function MoradorLayout() {
     const { width } = useWindowDimensions();
@@ -16,12 +17,13 @@ export default function MoradorLayout() {
     const isDesktop = Platform.OS === 'web' && width >= 768;
     const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.14 : 0;
     const { usuario } = useAuth();
+    const { cores } = useTema();
 
     return (
         <ProtecaoContexto papeis={["morador"]}>
             <View
                 key={usuario?.vinculoId}
-                style={{ flex: 1 }}
+                style={{ flex: 1, backgroundColor: cores.fundo }}
             >
                 <Tabs
                     tabBar={isDesktop ? (props) => <BarraLateralPerfil {...props} /> : undefined}
@@ -30,14 +32,18 @@ export default function MoradorLayout() {
 
                         sceneStyle: {
                             paddingHorizontal: espacoLateral,
-                            backgroundColor: '#F7F9FC',
+                            backgroundColor: cores.fundo,
                         },
 
+                        tabBarActiveTintColor: cores.primaria,
+                        tabBarInactiveTintColor: cores.textoSuave,
                         tabBarStyle: {
                             height: 56 + insets.bottom,
                             paddingBottom: insets.bottom > 0 ? insets.bottom : 6,
                             paddingTop: 6,
                             width: '100%',
+                            backgroundColor: cores.tabBarFundo,
+                            borderTopColor: cores.tabBarBorda,
                         },
                     }}
                 >

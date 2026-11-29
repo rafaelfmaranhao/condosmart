@@ -3,10 +3,13 @@ import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { nomePapel } from "@/utils/contextoAtivo";
 import { TrocaCondominio } from "./TrocaCondominio";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos } from "@/contexts/ThemeContext";
 
 export function ContextoAtual({ exibirTrocaCondominio = true }: { exibirTrocaCondominio?: boolean }) {
     const { usuario } = useAuth();
     const router = useRouter();
+    const s = useEstilos(criarEstilos);
 
     if (!usuario?.vinculoId) return null;
 
@@ -32,7 +35,7 @@ export function ContextoAtual({ exibirTrocaCondominio = true }: { exibirTrocaCon
     </View>;
 }
 
-const s = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     barra: {
         flexDirection: "row",
         flexWrap: "wrap",
@@ -41,20 +44,20 @@ const s = StyleSheet.create({
         padding: 16,
         marginVertical: 16,
         borderRadius: 14,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: cores.superficie,
         borderWidth: 1,
-        borderColor: "#DDE6EF"
+        borderColor: ehEscuro ? cores.borda : "#DDE6EF"
     },
 
     nome: {
         fontFamily: "Inter_600SemiBold",
         fontSize: 13,
-        color: "#24374B"
+        color: ehEscuro ? cores.texto : "#24374B"
     },
 
     detalhe: {
         fontSize: 12,
-        color: "#62788C",
+        color: cores.neutroBadge,
         marginTop: 3
     },
 
@@ -66,7 +69,7 @@ const s = StyleSheet.create({
 
     acao: {
         fontFamily: "Inter_500Medium",
-        color: "#227dc3",
+        color: cores.primaria,
         fontSize: 12
     }
 });

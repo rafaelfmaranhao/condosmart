@@ -5,18 +5,27 @@ import {
     ScrollView,
     TouchableOpacity,
     StyleSheet,
+    Platform,
+    useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
-import { ModalNovaReserva } from "@/components/ModalNovaReserva";
+import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { EspacoComumItem, listarEspacos } from "@/services/reservaService";
 
 const ESPACOS_VAZIOS: EspacoComumItem[] = [];
 
 export default function InicioMorador() {
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
     const { usuario } = useAuth();
     const router = useRouter();
     const primeiroNome = usuario?.nome?.split(" ")[0] || "Morador";
@@ -53,13 +62,17 @@ export default function InicioMorador() {
             contentContainerStyle={[styles.conteudo, { paddingTop: insets.top + 12 }]}
         >
             <View style={styles.header}>
-                <Text style={styles.preTitulo}>BEM-VINDO AO CONDOSMART</Text>
+                <View style={styles.headerTexto}>
+                    <Text style={styles.preTitulo}>BEM-VINDO AO CONDOSMART</Text>
 
-                <Text style={styles.titulo}>Olá, {primeiroNome} 👋</Text>
+                    <Text style={styles.titulo}>Olá, {primeiroNome} 👋</Text>
 
-                <Text style={styles.subtitulo}>
-                    Acompanhe os avisos e a movimentação do seu condomínio
-                </Text>
+                    <Text style={styles.subtitulo}>
+                        Acompanhe os avisos e a movimentação do seu condomínio
+                    </Text>
+                </View>
+
+                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             <TouchableOpacity
@@ -71,7 +84,7 @@ export default function InicioMorador() {
                     <Ionicons
                         name="cube"
                         size={22}
-                        color="#d39f3e"
+                        color={ehEscuro ? cores.aviso : "#d39f3e"}
                     />
                 </View>
 
@@ -86,76 +99,95 @@ export default function InicioMorador() {
                 <Ionicons
                     name="chevron-forward"
                     size={18}
-                    color="#8D8B84"
+                    color={cores.textoSuave}
                 />
             </TouchableOpacity>
 
             <Text style={styles.secaoTitulo}>Ações Rápidas</Text>
 
             <View style={styles.gridAtalhos}>
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => setModalReservaVisivel(true)}
-                    activeOpacity={0.7}
-                >
-                    <View style={[styles.iconeAtalhoBox, { backgroundColor: "#EBF3FA" }]}>
-                        <Ionicons
-                            name="calendar-outline"
-                            size={22}
-                            color="#227dc3"
-                        />
-                    </View>
+                <View style={styles.linhaAtalhos}>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => setModalReservaVisivel(true)}
+                        activeOpacity={0.7}
+                    >
+                        <View style={[styles.iconeAtalhoBox, { backgroundColor: cores.primariaFundo }]}>
+                            <Ionicons
+                                name="calendar-outline"
+                                size={22}
+                                color={cores.primaria}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Reservar Espaço</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Reservar Espaço</Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/comunicacao")}
-                    activeOpacity={0.7}
-                >
-                    <View style={[styles.iconeAtalhoBox, { backgroundColor: "#EFEFFD" }]}>
-                        <Ionicons
-                            name="megaphone-outline"
-                            size={22}
-                            color="#5C59E8"
-                        />
-                    </View>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/comunicacao")}
+                        activeOpacity={0.7}
+                    >
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.roxoFundo : "#EFEFFD" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="megaphone-outline"
+                                size={22}
+                                color={ehEscuro ? cores.roxo : "#5C59E8"}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Mural de Avisos</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Mural de Avisos</Text>
+                    </TouchableOpacity>
+                </View>
 
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/encomendas")}
-                    activeOpacity={0.7}
-                >
-                    <View style={[styles.iconeAtalhoBox, { backgroundColor: "#FFF7E6" }]}>
-                        <Ionicons
-                            name="cube-outline"
-                            size={22}
-                            color="#D39F3E"
-                        />
-                    </View>
+                <View style={styles.linhaAtalhos}>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/encomendas")}
+                        activeOpacity={0.7}
+                    >
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.avisoFundo : "#FFF7E6" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="cube-outline"
+                                size={22}
+                                color={ehEscuro ? cores.aviso : "#D39F3E"}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Minhas Encomendas</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Minhas Encomendas</Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={[styles.cardAtalho, styles.sombra]}
-                    onPress={() => router.push("/morador/menu")}
-                    activeOpacity={0.7}
-                >
-                    <View style={[styles.iconeAtalhoBox, { backgroundColor: "#E6F9F0" }]}>
-                        <Ionicons
-                            name="person-outline"
-                            size={22}
-                            color="#10B981"
-                        />
-                    </View>
+                    <TouchableOpacity
+                        style={[styles.cardAtalho, styles.sombra]}
+                        onPress={() => router.push("/morador/menu")}
+                        activeOpacity={0.7}
+                    >
+                        <View
+                            style={[
+                                styles.iconeAtalhoBox,
+                                { backgroundColor: ehEscuro ? cores.sucessoFundo : "#E6F9F0" },
+                            ]}
+                        >
+                            <Ionicons
+                                name="person-outline"
+                                size={22}
+                                color={ehEscuro ? cores.sucesso : "#10B981"}
+                            />
+                        </View>
 
-                    <Text style={styles.cardAtalhoTexto}>Meu Perfil</Text>
-                </TouchableOpacity>
+                        <Text style={styles.cardAtalhoTexto}>Meu Perfil</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <View style={[styles.cardMural, styles.sombra]}>
@@ -163,7 +195,7 @@ export default function InicioMorador() {
                     <Ionicons
                         name="notifications-outline"
                         size={20}
-                        color="#1769A9"
+                        color={ehEscuro ? cores.primaria : cores.primariaEscura}
                     />
 
                     <Text style={styles.cardMuralTitulo}>Último Comunicado</Text>
@@ -188,148 +220,162 @@ export default function InicioMorador() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC"
-    },
-
-    conteudo: {
-        padding: 16,
-        paddingBottom: 40
-    },
-
-    sombra: {
-        elevation: 2,
-        shadowColor: "#000",
-
-        shadowOffset: {
-            width: 0,
-            height: 2
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
         },
-        shadowOpacity: 0.05,
-        shadowRadius: 3.5,
-    },
 
-    header: { marginBottom: 20 },
+        conteudo: {
+            padding: 16,
+            paddingBottom: 40,
+        },
 
-    preTitulo: {
-        fontSize: 12,
-        color: "#1769A9",
-        fontFamily: "Inter_700Bold",
-        textTransform: "uppercase",
-    },
+        sombra: {
+            elevation: 2,
+            shadowColor: cores.sombra,
 
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 22,
-        color: "#2B2B29",
-    },
+            shadowOffset: {
+                width: 0,
+                height: 2,
+            },
+            shadowOpacity: 0.05,
+            shadowRadius: 3.5,
+        },
 
-    subtitulo: {
-        fontSize: 13,
-        color: "#8D8B84",
-        marginTop: 2
-    },
+        header: {
+            flexDirection: "row",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: 12,
+            marginBottom: 20,
+        },
 
-    cardAlert: {
-        backgroundColor: "#ffefd1",
-        borderColor: "#f5d38c",
-        borderWidth: 1,
-        borderRadius: 16,
-        padding: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginBottom: 20,
-    },
+        headerTexto: {
+            flex: 1,
+        },
 
-    cardAlertIcone: {
-        backgroundColor: "#ffdb98",
-        padding: 10,
-        borderRadius: 12,
-    },
+        preTitulo: {
+            fontSize: 12,
+            color: ehEscuro ? cores.primaria : cores.primariaEscura,
+            fontFamily: "Inter_700Bold",
+            textTransform: "uppercase",
+        },
 
-    cardAlertTitulo: {
-        fontSize: 14,
-        fontFamily: "Inter_700Bold",
-        color: "#2B2B29",
-    },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 22,
+            color: cores.texto,
+        },
 
-    cardAlertSub: {
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        subtitulo: {
+            fontSize: 13,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    secaoTitulo: {
-        fontSize: 15,
-        fontFamily: "Inter_700Bold",
-        color: "#2B2B29",
-        marginBottom: 12,
-    },
+        cardAlert: {
+            backgroundColor: ehEscuro ? cores.avisoFundo : "#ffefd1",
+            borderColor: ehEscuro ? cores.avisoBorda : "#f5d38c",
+            borderWidth: 1,
+            borderRadius: 16,
+            padding: 14,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 20,
+        },
 
-    gridAtalhos: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 12,
-        marginBottom: 20,
-    },
+        cardAlertIcone: {
+            backgroundColor: ehEscuro ? cores.avisoBorda : "#ffdb98",
+            padding: 10,
+            borderRadius: 12,
+        },
 
-    cardAtalho: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 16,
-        padding: 14,
-        width: "48%",
-        alignItems: "center",
-        gap: 10,
-        borderWidth: 1,
-        borderColor: "#EBF3FA",
-    },
+        cardAlertTitulo: {
+            fontSize: 14,
+            fontFamily: "Inter_700Bold",
+            color: cores.texto,
+        },
 
-    iconeAtalhoBox: {
-        padding: 12,
-        borderRadius: 12,
-    },
+        cardAlertSub: {
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    cardAtalhoTexto: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: "#2B2B29",
-        textAlign: "center",
-    },
+        secaoTitulo: {
+            fontSize: 15,
+            fontFamily: "Inter_700Bold",
+            color: cores.texto,
+            marginBottom: 12,
+        },
 
-    cardMural: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: "#cadcec",
-    },
+        gridAtalhos: {
+            gap: 12,
+            marginBottom: 20,
+        },
 
-    cardMuralHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: 10,
-    },
+        linhaAtalhos: {
+            flexDirection: "row",
+            gap: 12,
+        },
 
-    cardMuralTitulo: {
-        fontSize: 14,
-        fontFamily: "Inter_700Bold",
-        color: "#1769A9",
-    },
+        cardAtalho: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 14,
+            alignItems: "center",
+            gap: 10,
+            borderWidth: 1,
+            borderColor: ehEscuro ? cores.borda : cores.superficieDestaque,
+        },
 
-    avisoTitulo: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: "#2B2B29",
-        marginBottom: 4,
-    },
+        iconeAtalhoBox: {
+            padding: 12,
+            borderRadius: 12,
+        },
 
-    avisoTexto: {
-        fontSize: 13,
-        color: "#8D8B84",
-        lineHeight: 18,
-    },
-});
+        cardAtalhoTexto: {
+            fontSize: 13,
+            fontWeight: "600",
+            color: cores.texto,
+            textAlign: "center",
+        },
+
+        cardMural: {
+            backgroundColor: cores.superficie,
+            borderRadius: 16,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: cores.borda,
+        },
+
+        cardMuralHeader: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 10,
+        },
+
+        cardMuralTitulo: {
+            fontSize: 14,
+            fontFamily: "Inter_700Bold",
+            color: ehEscuro ? cores.primaria : cores.primariaEscura,
+        },
+
+        avisoTitulo: {
+            fontSize: 15,
+            fontWeight: "600",
+            color: cores.texto,
+            marginBottom: 4,
+        },
+
+        avisoTexto: {
+            fontSize: 13,
+            color: cores.textoSuave,
+            lineHeight: 18,
+        },
+    });

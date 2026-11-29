@@ -1,173 +1,209 @@
-import { useCallback, useState } from "react";
-import { View, Text, TextInput, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    useWindowDimensions,
+    View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AvisosCard } from "@/components/CardAvisos";
+import { CardEnquetes } from "@/components/CardEnquetes";
+import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
+import { BotaoTema } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
-import { useConsultaProprietario } from "@/hooks/use-consulta-proprietario";
+import type { Aviso } from "@/services/avisoService";
+import type { EnqueteItem } from "@/services/enqueteService";
 import {
     getAvisosProprietario,
     getEnquetesProprietario,
     votarComoProprietario,
 } from "@/services/proprietarioService";
-import type { Aviso } from "@/services/avisoService";
-import { CardEnquetes } from "@/components/CardEnquetes";
-import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
-import { AvisoProprietarioCard } from "@/components/proprietario/AvisoProprietarioCard";
-import {
-    PaginaProprietario,
-    AbasSegmentadas,
-    ChipFiltro,
-    Vazio,
-    p,
-} from "@/components/proprietario/ElementosProprietario";
 
 export default function ComunicacaoProprietario() {
+    const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
 
-    const condominio = usuario!.condominioId;
+    const condominio = usuario?.condominioId;
 
-    const avisos = useConsultaProprietario(
-        condominio,
-        useCallback(() => getAvisosProprietario(condominio), [condominio]),
-    );
-    const enquetes = useConsultaProprietario(
-        condominio,
-        useCallback(() => getEnquetesProprietario(condominio), [condominio]),
-    );
+    const [avisos, setAvisos] = useState<Aviso[]>([]);
+    const [enquetes, setEnquetes] = useState<EnqueteItem[]>([]);
+    const [loadingAvisos, setLoadingAvisos] = useState(true);
+    const [loadingEnquetes, setLoadingEnquetes] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
+    const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null);
 
-    const [aba, setAba] = useState<"avisos" | "enquetes">("avisos");
-    const [busca, setBusca] = useState("");
-    const [situacao, setSituacao] = useState<"todas" | "abertas" | "encerradas">("todas");
-    const [selecionado, setSelecionado] = useState<Aviso | null>(null);
+    const carregarAvisos = useCallback(async () => {
+        if (!condominio) {
+            setLoadingAvisos(false);
+            return;
+        }
+        try {
+            const lista = await getAvisosProprietario(condominio);
+            setAvisos(lista || []);
+        } catch (e) {
+            console.error("Erro ao buscar avisos do proprietário:", e);
+            setErro("Não foi possível carregar os avisos do condomínio.");
+        } finally {
+            setLoadingAvisos(false);
+        }
+    }, [condominio]);
 
-    const normalizar = (s: string) =>
-        s
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLocaleLowerCase("pt-BR");
-    const termo = normalizar(busca.trim());
-    const listaAvisos =
-        avisos.dados?.filter((a) => normalizar(`${a.titulo} ${a.conteudo}`).includes(termo)) ?? [];
-    const listaEnquetes =
-        enquetes.dados?.filter(
-            (e) =>
-                normalizar(e.pergunta).includes(termo) &&
-                (situacao === "todas" || (situacao === "encerradas" ? e.encerrada : !e.encerrada)),
-        ) ?? [];
-    const atual = aba === "avisos" ? avisos : enquetes;
+    const carregarEnquetes = useCallback(async () => {
+        if (!condominio) {
+            setLoadingEnquetes(false);
+            return;
+        }
+        try {
+            const lista = await getEnquetesProprietario(condominio);
+            setEnquetes(lista || []);
+        } catch (e) {
+            console.error("Erro ao buscar enquetes do proprietário:", e);
+            setErro("Não foi possível carregar as enquetes do condomínio.");
+        } finally {
+            setLoadingEnquetes(false);
+        }
+    }, [condominio]);
 
-    async function atualizar() {
-        await Promise.all([avisos.atualizar(), enquetes.atualizar()]);
-    }
+    useEffect(() => {
+        setErro(null);
+        void carregarAvisos();
+        void carregarEnquetes();
+    }, [carregarAvisos, carregarEnquetes]);
 
-    async function votar(enqueteId: string, opcaoId: string) {
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        setErro(null);
+        await Promise.all([carregarAvisos(), carregarEnquetes()]);
+        setRefreshing(false);
+    }, [carregarAvisos, carregarEnquetes]);
+
+    async function handleVotarEnquete(enqueteId: string, opcaoId: string) {
         try {
             await votarComoProprietario(enqueteId, opcaoId);
         } catch (e) {
-            const erro = e as { response?: { data?: { erro?: string } } };
-
-            throw new Error(erro.response?.data?.erro ?? "Não foi possível registrar seu voto.");
+            const falha = e as { response?: { data?: { erro?: string } } };
+            throw new Error(
+                falha.response?.data?.erro ?? "Não foi possível registrar seu voto.",
+            );
         }
-
-        await enquetes.atualizar();
+        await carregarEnquetes();
     }
 
     return (
-        <PaginaProprietario
-            titulo="Comunicação"
-            descricao="Leia os avisos da gestão e participe das enquetes do seu condomínio."
-            erro={atual.erro}
-            atualizar={atualizar}
-            atualizando={avisos.atualizando || enquetes.atualizando}
+        <ScrollView
+            style={styles.container}
+            contentContainerStyle={[
+                styles.conteudo,
+                { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 },
+            ]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+                <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={() => void onRefresh()}
+                    colors={[cores.primaria]}
+                    tintColor={cores.primaria}
+                />
+            }
         >
-            <AbasSegmentadas
-                abas={[
-                    { id: "avisos", titulo: "Avisos", icone: "megaphone-outline" },
-                    { id: "enquetes", titulo: "Enquetes", icone: "stats-chart-outline" },
-                ]}
-                ativa={aba}
-                aoSelecionar={(item) => {
-                    setAba(item);
-                    setBusca("");
-                }}
-            />
-
-            <TextInput
-                accessibilityLabel="Buscar publicação"
-                placeholder={aba === "avisos" ? "Buscar nos avisos" : "Buscar nas enquetes"}
-                placeholderTextColor="#8D8B84"
-                style={p.input}
-                value={busca}
-                onChangeText={setBusca}
-            />
-
-            {aba === "enquetes" && (
-                <View style={p.linha}>
-                    {(["todas", "abertas", "encerradas"] as const).map((item) => (
-                        <ChipFiltro
-                            key={item}
-                            ativo={situacao === item}
-                            texto={
-                                item === "todas"
-                                    ? "Todas"
-                                    : item === "abertas"
-                                      ? "Abertas"
-                                      : "Encerradas"
-                            }
-                            onPress={() => setSituacao(item)}
-                        />
-                    ))}
+            <View style={styles.header}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.titulo}>Comunicação</Text>
+                    <Text style={styles.subtitulo}>Avisos, enquetes e comunicados</Text>
                 </View>
-            )}
+                {!ehDesktop && <BotaoTema compacto />}
+            </View>
 
-            {atual.carregando ? (
-                <View style={p.carregando}>
-                    <ActivityIndicator color="#227dc3" size="small" />
-                    <Text style={p.carregandoTexto}>Carregando publicações…</Text>
+            {erro ? (
+                <View accessibilityRole="alert" style={styles.erroBanner}>
+                    <Ionicons name="alert-circle-outline" size={18} color={cores.erro} />
+                    <Text style={styles.erroTexto}>{erro}</Text>
                 </View>
+            ) : null}
+
+            {loadingAvisos ? (
+                <ActivityIndicator
+                    size="small"
+                    color={cores.primaria}
+                    style={{ marginVertical: 16 }}
+                />
             ) : (
-                atual.dados &&
-                (aba === "avisos" ? (
-                    listaAvisos.length === 0 ? (
-                        <Vazio
-                            titulo="Nenhum aviso encontrado"
-                            descricao={
-                                busca
-                                    ? "Tente buscar por outro termo."
-                                    : "As publicações da gestão aparecerão aqui."
-                            }
-                            icone="megaphone-outline"
-                        />
-                    ) : (
-                        listaAvisos.map((a) => (
-                            <AvisoProprietarioCard
-                                key={a.id}
-                                aviso={a}
-                                onPress={() => setSelecionado(a)}
-                            />
-                        ))
-                    )
-                ) : listaEnquetes.length === 0 ? (
-                    <Vazio
-                        titulo="Nenhuma enquete encontrada"
-                        descricao="Não há enquetes para os filtros selecionados."
-                        icone="stats-chart-outline"
-                    />
-                ) : (
-                    <>
-                        <Text style={p.descricao}>
-                            Cada usuário pode votar uma vez em cada enquete, independentemente do
-                            número de unidades.
-                        </Text>
-
-                        <CardEnquetes enquetes={listaEnquetes} onVotar={votar} />
-                    </>
-                ))
+                <AvisosCard
+                    avisos={avisos}
+                    onSelecionarAviso={(item) => setAvisoSelecionado(item)}
+                />
             )}
+
+            <CardEnquetes
+                enquetes={enquetes}
+                loading={loadingEnquetes}
+                onVotar={handleVotarEnquete}
+            />
 
             <ModalDetalhesAviso
-                aviso={selecionado}
-                visivel={selecionado !== null}
-                onFechar={() => setSelecionado(null)}
+                visivel={avisoSelecionado !== null}
+                aviso={avisoSelecionado}
+                onFechar={() => setAvisoSelecionado(null)}
             />
-        </PaginaProprietario>
+        </ScrollView>
     );
 }
+
+const criarEstilos = (cores: PaletaTema) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
+        conteudo: {
+            padding: 16,
+        },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 16,
+        },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 24,
+            fontWeight: "800",
+            color: cores.texto,
+        },
+        subtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
+        erroBanner: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            backgroundColor: cores.erroFundoSuave,
+            borderWidth: 1,
+            borderColor: cores.erroBorda,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 14,
+        },
+        erroTexto: {
+            flex: 1,
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.erro,
+        },
+    });

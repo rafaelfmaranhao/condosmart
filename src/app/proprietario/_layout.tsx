@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BarraLateralPerfil } from "@/components/BarraLateralPerfil";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ProtecaoContexto } from "@/components/ProtecaoContexto";
+import { useTema } from "@/contexts/ThemeContext";
 
 export default function ProprietarioLayout() {
     const { usuario } = useAuth();
     const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
+    const { cores } = useTema();
 
     const desktop = Platform.OS === "web" && width >= 768;
 
@@ -19,7 +21,7 @@ export default function ProprietarioLayout() {
                 key={usuario?.vinculoId}
                 style={{
                     flex: 1,
-                    backgroundColor: "#F7F9FC",
+                    backgroundColor: cores.fundo,
                 }}
             >
                 <Tabs
@@ -27,16 +29,18 @@ export default function ProprietarioLayout() {
                     screenOptions={{
                         headerShown: false,
                         sceneStyle: {
-                            backgroundColor: "#F7F9FC",
+                            backgroundColor: cores.fundo,
                             paddingHorizontal: desktop ? width * 0.15 : 0,
                         },
-                        tabBarActiveTintColor: "#227dc3",
-                        tabBarInactiveTintColor: "#8D8B84",
+                        tabBarActiveTintColor: cores.primaria,
+                        tabBarInactiveTintColor: cores.textoSuave,
                         tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 10 },
                         tabBarStyle: {
                             height: 58 + insets.bottom,
                             paddingBottom: Math.max(insets.bottom, 6),
                             paddingTop: 6,
+                            backgroundColor: cores.tabBarFundo,
+                            borderTopColor: cores.tabBarBorda,
                         },
                     }}
                 >

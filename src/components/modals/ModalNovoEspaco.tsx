@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TextInput, Switch } from "react-native";
-import { ModalBase, modalFormStyles } from "./ModalBase";
+import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { criarEspaco } from "@/services/reservaService";
+import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalNovoEspacoProps {
     visivel: boolean;
@@ -16,6 +17,8 @@ export function ModalNovoEspaco({
     onSucesso,
     condominioId,
 }: ModalNovoEspacoProps) {
+    const { cores, ehEscuro } = useTema();
+    const modalFormStyles = useModalFormStyles();
     const [nome, setNome] = useState("");
     const [descricao, setDescricao] = useState("");
     const [capacidade, setCapacidade] = useState("");
@@ -94,7 +97,7 @@ export function ModalNovoEspaco({
             <TextInput
                 style={[modalFormStyles.input, erro && !nome.trim() ? modalFormStyles.inputErro : null]}
                 placeholder="Ex.: Salão de Festas, Churrasqueira 01"
-                placeholderTextColor="#9C9A94"
+                placeholderTextColor={cores.textoTerciario}
                 value={nome}
                 onChangeText={(txt) => {
                     setNome(txt);
@@ -106,7 +109,7 @@ export function ModalNovoEspaco({
             <TextInput
                 style={modalFormStyles.input}
                 placeholder="Ex.: Equipado com freezer, mesas e grelha"
-                placeholderTextColor="#9C9A94"
+                placeholderTextColor={cores.textoTerciario}
                 value={descricao}
                 onChangeText={setDescricao}
             />
@@ -117,7 +120,7 @@ export function ModalNovoEspaco({
                     <TextInput
                         style={modalFormStyles.input}
                         placeholder="Ex.: 40"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="numeric"
                         value={capacidade}
                         onChangeText={setCapacidade}
@@ -128,7 +131,7 @@ export function ModalNovoEspaco({
                     <TextInput
                         style={modalFormStyles.input}
                         placeholder="0,00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         keyboardType="numeric"
                         value={taxa}
                         onChangeText={setTaxa}
@@ -142,7 +145,7 @@ export function ModalNovoEspaco({
                     <TextInput
                         style={modalFormStyles.input}
                         placeholder="08:00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={abertura}
                         onChangeText={setAbertura}
                     />
@@ -152,7 +155,7 @@ export function ModalNovoEspaco({
                     <TextInput
                         style={modalFormStyles.input}
                         placeholder="22:00"
-                        placeholderTextColor="#9C9A94"
+                        placeholderTextColor={cores.textoTerciario}
                         value={fechamento}
                         onChangeText={setFechamento}
                     />
@@ -169,8 +172,17 @@ export function ModalNovoEspaco({
                 <Switch
                     value={requerAprovacao}
                     onValueChange={setRequerAprovacao}
-                    trackColor={{ false: "#CBD5E1", true: "#93C5FD" }}
-                    thumbColor={requerAprovacao ? "#227dc3" : "#F8FAFC"}
+                    trackColor={{
+                        false: cores.bordaForte,
+                        true: ehEscuro ? cores.primariaBorda : "#93C5FD",
+                    }}
+                    thumbColor={
+                        requerAprovacao
+                            ? cores.primaria
+                            : ehEscuro
+                              ? cores.textoSecundario
+                              : "#F8FAFC"
+                    }
                 />
             </View>
         </ModalBase>

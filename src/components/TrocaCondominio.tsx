@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "./modals/ModalBase";
 import { getPerfil, VinculoUsuario } from "@/services/authService";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { candidatoUnico, destinoContexto, nomePapel, vinculosDoPerfil } from "@/utils/contextoAtivo";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export function TrocaCondominio({ condominioIdInicial, aoFechar, exibirBotao = true }: {
     condominioIdInicial?: string | null;
@@ -13,6 +15,8 @@ export function TrocaCondominio({ condominioIdInicial, aoFechar, exibirBotao = t
 }) {
     const { usuario, selecionarContexto } = useAuth();
     const router = useRouter();
+    const { cores } = useTema();
+    const s = useEstilos(criarEstilos);
 
     const [visivel, setVisivel] = useState(false);
     const [vinculos, setVinculos] = useState<VinculoUsuario[]>([]);
@@ -101,7 +105,7 @@ export function TrocaCondominio({ condominioIdInicial, aoFechar, exibirBotao = t
             salvando={salvando}
             erro={erro}
         >
-            {carregando ? <ActivityIndicator color="#227dc3" /> : erro && vinculos.length === 0 ? <TouchableOpacity
+            {carregando ? <ActivityIndicator color={cores.primaria} /> : erro && vinculos.length === 0 ? <TouchableOpacity
                 style={s.botao}
                 onPress={() => void abrir(condominio ?? undefined)}
             >
@@ -166,7 +170,7 @@ export function TrocaCondominio({ condominioIdInicial, aoFechar, exibirBotao = t
     </>;
 }
 
-const s = StyleSheet.create({
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create({
     lista: { gap: 12 },
 
     card: {
@@ -174,7 +178,8 @@ const s = StyleSheet.create({
         minHeight: 52,
         borderRadius: 10,
         borderWidth: 1,
-        borderColor: "#DDE6EF",
+        borderColor: ehEscuro ? cores.borda : "#DDE6EF",
+        backgroundColor: ehEscuro ? cores.superficieSecundaria : "transparent",
         gap: 6
     },
 
@@ -186,19 +191,19 @@ const s = StyleSheet.create({
 
     link: {
         fontSize: 14,
-        color: "#227dc3",
+        color: cores.primaria,
         fontFamily: "Inter_500Medium"
     },
 
     nome: {
         fontSize: 16,
         fontFamily: "Inter_600SemiBold",
-        color: "#24374B"
+        color: ehEscuro ? cores.texto : "#24374B"
     },
 
     descricao: {
         fontSize: 13,
         lineHeight: 20,
-        color: "#62788C"
+        color: cores.neutroBadge
     }
 });

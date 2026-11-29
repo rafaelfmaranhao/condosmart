@@ -14,14 +14,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { Condominio } from "@/services/condominioService";
-import { ModalCondominio } from "@/components/ModalCondominio";
+import { ModalCondominio } from "@/components/modals/ModalCondominio";
 import { ContextoAtual } from "@/components/ContextoAtual";
 import { ListaCondominiosMenu } from "@/components/ListaCondominiosMenu";
+import { SeletorTemaMenu } from "@/components/SeletorTema";
+import { PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
 export function MenuSindico() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario, logout } = useAuth();
+    const { cores } = useTema();
+    const styles = useEstilos(criarEstilos);
 
     const [condominioTroca, setCondominioTroca] = useState<string | null>(null);
     const [atualizacoes, setAtualizacoes] = useState<number>(0);
@@ -100,8 +105,8 @@ export function MenuSindico() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={recarregarLista}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
@@ -139,11 +144,13 @@ export function MenuSindico() {
                             right: 10,
                         }}
                     >
-                        <Ionicons name="log-out-outline" size={22} color="#B44D4D" />
+                        <Ionicons name="log-out-outline" size={22} color={cores.erro} />
                     </TouchableOpacity>
                 </View>
 
                 <ContextoAtual exibirTrocaCondominio={false} />
+
+                <SeletorTemaMenu />
 
                 {/* Seção: Meus Condomínios */}
                 <ListaCondominiosMenu
@@ -171,7 +178,7 @@ export function MenuSindico() {
                 >
                     <View style={styles.cardAtalhoEsquerda}>
                         <View style={styles.cardAtalhoIcone}>
-                            <Ionicons name="bar-chart-outline" size={22} color="#227dc3" />
+                            <Ionicons name="bar-chart-outline" size={22} color={cores.primaria} />
                         </View>
 
                         <View style={{ flex: 1 }}>
@@ -183,7 +190,7 @@ export function MenuSindico() {
                         </View>
                     </View>
 
-                    <Ionicons name="chevron-forward" size={18} color="#227dc3" />
+                    <Ionicons name="chevron-forward" size={18} color={cores.primaria} />
                 </TouchableOpacity>
 
                 {/* Informações do Rodapé */}
@@ -208,165 +215,166 @@ export function MenuSindico() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
 
-    conteudo: {
-        paddingHorizontal: 16,
-        paddingBottom: 48,
-    },
+        conteudo: {
+            paddingHorizontal: 16,
+            paddingBottom: 48,
+        },
 
-    headerUsuario: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        elevation: 1,
-        gap: 12,
-    },
+        headerUsuario: {
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            elevation: 1,
+            gap: 12,
+        },
 
-    avatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: "#227dc3",
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        avatar: {
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: cores.primaria,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    avatarTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 20,
-        color: "#FFFFFF",
-    },
+        avatarTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 20,
+            color: cores.branco,
+        },
 
-    usuarioNome: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 16,
-        color: "#2B2B29",
-    },
+        usuarioNome: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 16,
+            color: cores.texto,
+        },
 
-    usuarioEmail: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        usuarioEmail: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    badgePapel: {
-        alignSelf: "flex-start",
-        backgroundColor: "#EBF3FA",
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 6,
-        marginTop: 6,
-    },
+        badgePapel: {
+            alignSelf: "flex-start",
+            backgroundColor: cores.primariaFundo,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+            marginTop: 6,
+        },
 
-    badgePapelTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-        color: "#227dc3",
-    },
+        badgePapelTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: cores.primaria,
+        },
 
-    botaoSair: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#FDF2F2",
-        justifyContent: "center",
-        alignItems: "center",
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
+        botaoSair: {
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            backgroundColor: cores.erroFundoSuave,
+            justifyContent: "center",
+            alignItems: "center",
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
 
-    secaoHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 14,
-    },
+        secaoHeader: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 14,
+        },
 
-    secaoTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 17,
-        color: "#2B2B29",
-    },
+        secaoTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 17,
+            color: cores.texto,
+        },
 
-    secaoSubtitulo: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 12,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        secaoSubtitulo: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    cardAtalhoRelatorio: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 14,
-        padding: 16,
-        marginBottom: 16,
-        elevation: 1,
-        ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-    },
+        cardAtalhoRelatorio: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 14,
+            padding: 16,
+            marginBottom: 16,
+            elevation: 1,
+            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
+        },
 
-    cardAtalhoEsquerda: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        flex: 1,
-        marginRight: 8,
-    },
+        cardAtalhoEsquerda: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            flex: 1,
+            marginRight: 8,
+        },
 
-    cardAtalhoIcone: {
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        backgroundColor: "#EBF3FA",
-        justifyContent: "center",
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-    },
+        cardAtalhoIcone: {
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            backgroundColor: cores.primariaFundo,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: cores.primariaBorda,
+        },
 
-    cardAtalhoTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
+        cardAtalhoTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            color: cores.texto,
+        },
 
-    cardAtalhoDesc: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        cardAtalhoDesc: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    rodapeInfo: {
-        alignItems: "center",
-        justifyContent: "center",
-        marginTop: 20,
-        marginBottom: 10,
-    },
+        rodapeInfo: {
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 20,
+            marginBottom: 10,
+        },
 
-    rodapeVersao: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#8D8B84",
-    },
+        rodapeVersao: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.textoSuave,
+        },
 
-    rodapeSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#BCB9B0",
-        marginTop: 2,
-    },
-});
+        rodapeSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: ehEscuro ? cores.textoTerciario : "#BCB9B0",
+            marginTop: 2,
+        },
+    });

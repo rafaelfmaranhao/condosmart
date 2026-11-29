@@ -10,44 +10,40 @@ import {
   ActivityIndicator,
   Image,
   RefreshControl,
+  Platform,
+  useWindowDimensions,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { ButtonAviso } from "@/components/ButtonAviso";
 import { AvisosCard } from "@/components/CardAvisos";
-import ModalAvisoComponent from "@/components/ModalNovoAviso";
-import { ModalDetalhesAviso } from "@/components/ModalDetalhesAviso";
-import { ModalAssistenteIA } from "@/components/ModalAssistenteIA";
+import ModalAvisoComponent from "@/components/modals/ModalNovoAviso";
+import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
+import { ModalAssistenteIA } from "@/components/modals/ModalAssistenteIA";
+import { BotaoTema } from "@/components/SeletorTema";
+import { adaptarCorTema, PaletaTema } from "@/constants/theme";
+import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "../auth/AuthContext";
 import { getDashboardData, type DashboardData } from "@/services/dashboardsindico";
 import { listarAviso, deletarAviso, type Aviso } from "@/services/avisoService";
 import { getResumoFinanceiro, type ResumoFinanceiro } from "@/services/financeiroService";
+import { formatarDataHoje, formatarMoeda } from "@/utils/formatadores";
 
-function formatarMoeda(valor?: number | null) {
-    return (valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarDataHoje() {
-    const data = new Date().toLocaleDateString("pt-BR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    });
-    const limpa = data.replace("-feira", "");
-    return limpa.charAt(0).toUpperCase() + limpa.slice(1);
-}
-
-function corInadimplencia(taxa: number) {
-    if (taxa <= 0) return { texto: "#2E7D32", fundo: "#E8F5E9" };
-    if (taxa <= 15) return { texto: "#A97A2A", fundo: "#FFF6DF" };
-    return { texto: "#B44D4D", fundo: "#FCE8E8" };
+function corInadimplencia(taxa: number, cores: PaletaTema, ehEscuro: boolean) {
+    if (taxa <= 0) return { texto: cores.sucesso, fundo: cores.sucessoFundo };
+    if (taxa <= 15) return { texto: cores.aviso, fundo: adaptarCorTema("#FFF6DF", ehEscuro) };
+    return { texto: cores.erro, fundo: cores.erroFundo };
 }
 
 export function SindicoDashboard() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const styles = useEstilos(criarEstilos);
+    const { width } = useWindowDimensions();
+    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [dados, setDados] = useState<DashboardData | null>(null);
@@ -126,7 +122,7 @@ export function SindicoDashboard() {
     if (loading && !dados) {
         return (
             <View style={[styles.container, styles.loadingCentro]}>
-                <ActivityIndicator size="large" color="#227dc3" />
+                <ActivityIndicator size="large" color={cores.primaria} />
                 <Text style={styles.loadingTexto}>Carregando painel do condomínio...</Text>
             </View>
         );
@@ -136,8 +132,9 @@ export function SindicoDashboard() {
         (dados?.sindico_nome ?? usuario?.nome ?? "Síndico").trim().split(" ")[0] || "Síndico";
     const taxaInadimplencia = dados?.inadimplencia?.taxa_percentual ?? 0;
     const atrasadas = dados?.inadimplencia?.cobrancas_atrasadas ?? 0;
-    const inadCor = corInadimplencia(taxaInadimplencia);
+    const inadCor = corInadimplencia(taxaInadimplencia, cores, ehEscuro);
     const reservasPendentes = dados?.reservas_pendentes ?? 0;
+    const avisoFundoBadge = adaptarCorTema("#FFF6DF", ehEscuro);
 
     return (
         <View style={styles.container}>
@@ -152,8 +149,8 @@ export function SindicoDashboard() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={() => void carregarTudo(true)}
-                        colors={["#227dc3"]}
-                        tintColor="#227dc3"
+                        colors={[cores.primaria]}
+                        tintColor={cores.primaria}
                     />
                 }
             >
@@ -179,14 +176,17 @@ export function SindicoDashboard() {
                         </View>
                     </View>
 
-                    <ButtonAviso onPress={() => setModalAvisoVisivel(true)} />
+                    <View style={styles.headerAcoes}>
+                        <ButtonAviso onPress={() => setModalAvisoVisivel(true)} />
+                        {!ehDesktop && <BotaoTema compacto />}
+                    </View>
                 </View>
 
                 {/* Banner de erro com tentativa de recarga */}
                 {erro ? (
                     <View accessibilityRole="alert" style={styles.erroCard}>
                         <View style={styles.erroLinha}>
-                            <Ionicons name="alert-circle-outline" size={18} color="#B44D4D" />
+                            <Ionicons name="alert-circle-outline" size={18} color={cores.erro} />
                             <Text style={styles.erroTexto}>{erro}</Text>
                         </View>
                         <TouchableOpacity
@@ -226,7 +226,7 @@ export function SindicoDashboard() {
                             </Text>
                             <View style={styles.verDetalhesLinha}>
                                 <Text style={styles.verDetalhes}>Ver relatório</Text>
-                                <Ionicons name="chevron-forward" size={12} color="#227dc3" />
+                                <Ionicons name="chevron-forward" size={12} color={cores.primaria} />
                             </View>
                         </TouchableOpacity>
 
@@ -236,8 +236,8 @@ export function SindicoDashboard() {
                             onPress={() => router.push("/sindico/unidades")}
                         >
                             <View style={styles.kpiTopo}>
-                                <View style={[styles.kpiIcone, { backgroundColor: "#EBF3FA" }]}>
-                                    <Ionicons name="home-outline" size={16} color="#227dc3" />
+                                <View style={[styles.kpiIcone, { backgroundColor: cores.primariaFundo }]}>
+                                    <Ionicons name="home-outline" size={16} color={cores.primaria} />
                                 </View>
                                 <Text style={styles.kpiLabel}>Ocupação</Text>
                             </View>
@@ -250,7 +250,7 @@ export function SindicoDashboard() {
                             </Text>
                             <View style={styles.verDetalhesLinha}>
                                 <Text style={styles.verDetalhes}>Ver unidades</Text>
-                                <Ionicons name="chevron-forward" size={12} color="#227dc3" />
+                                <Ionicons name="chevron-forward" size={12} color={cores.primaria} />
                             </View>
                         </TouchableOpacity>
                     </View>
@@ -262,11 +262,11 @@ export function SindicoDashboard() {
                             onPress={() => router.push("/sindico/reservas")}
                         >
                             <View style={styles.kpiTopo}>
-                                <View style={[styles.kpiIcone, { backgroundColor: "#F3E8FF" }]}>
+                                <View style={[styles.kpiIcone, { backgroundColor: cores.roxoFundo }]}>
                                     <Ionicons
                                         name="calendar-number-outline"
                                         size={16}
-                                        color="#7E22CE"
+                                        color={cores.roxo}
                                     />
                                 </View>
                                 <Text style={styles.kpiLabel}>Reservas na semana</Text>
@@ -277,7 +277,7 @@ export function SindicoDashboard() {
                             </Text>
                             <View style={styles.verDetalhesLinha}>
                                 <Text style={styles.verDetalhes}>Ver agenda</Text>
-                                <Ionicons name="chevron-forward" size={12} color="#227dc3" />
+                                <Ionicons name="chevron-forward" size={12} color={cores.primaria} />
                             </View>
                         </TouchableOpacity>
 
@@ -292,7 +292,9 @@ export function SindicoDashboard() {
                                         styles.kpiIcone,
                                         {
                                             backgroundColor:
-                                                reservasPendentes > 0 ? "#FFF6DF" : "#E8F5E9",
+                                                reservasPendentes > 0
+                                                    ? avisoFundoBadge
+                                                    : cores.sucessoFundo,
                                         },
                                     ]}
                                 >
@@ -303,7 +305,7 @@ export function SindicoDashboard() {
                                                 : "checkmark-circle-outline"
                                         }
                                         size={16}
-                                        color={reservasPendentes > 0 ? "#A97A2A" : "#2E7D32"}
+                                        color={reservasPendentes > 0 ? cores.aviso : cores.sucesso}
                                     />
                                 </View>
                                 <Text style={styles.kpiLabel}>Aprovações</Text>
@@ -311,7 +313,7 @@ export function SindicoDashboard() {
                             <Text
                                 style={[
                                     styles.kpiValor,
-                                    { color: reservasPendentes > 0 ? "#A97A2A" : "#2E7D32" },
+                                    { color: reservasPendentes > 0 ? cores.aviso : cores.sucesso },
                                 ]}
                             >
                                 {reservasPendentes}
@@ -325,7 +327,7 @@ export function SindicoDashboard() {
                             </Text>
                             <View style={styles.verDetalhesLinha}>
                                 <Text style={styles.verDetalhes}>Gerenciar</Text>
-                                <Ionicons name="chevron-forward" size={12} color="#227dc3" />
+                                <Ionicons name="chevron-forward" size={12} color={cores.primaria} />
                             </View>
                         </TouchableOpacity>
                     </View>
@@ -368,7 +370,7 @@ export function SindicoDashboard() {
                             activeOpacity={0.75}
                             onPress={() => router.push(atalho.rota)}
                         >
-                            <Ionicons name={atalho.icone} size={15} color="#227dc3" />
+                            <Ionicons name={atalho.icone} size={15} color={cores.primaria} />
                             <Text style={styles.atalhoTexto}>{atalho.rotulo}</Text>
                         </TouchableOpacity>
                     ))}
@@ -399,7 +401,7 @@ export function SindicoDashboard() {
                                         styles.valorLinha,
                                         {
                                             color:
-                                                resumoFin.saldo_mes >= 0 ? "#2E7D32" : "#B44D4D",
+                                                resumoFin.saldo_mes >= 0 ? cores.sucesso : cores.erro,
                                         },
                                     ]}
                                 >
@@ -419,8 +421,8 @@ export function SindicoDashboard() {
                                         {
                                             backgroundColor:
                                                 resumoFin.despesas_pendentes > 0
-                                                    ? "#FFF6DF"
-                                                    : "#E8F5E9",
+                                                    ? avisoFundoBadge
+                                                    : cores.sucessoFundo,
                                         },
                                     ]}
                                 >
@@ -430,8 +432,8 @@ export function SindicoDashboard() {
                                             {
                                                 color:
                                                     resumoFin.despesas_pendentes > 0
-                                                        ? "#A97A2A"
-                                                        : "#2E7D32",
+                                                        ? cores.aviso
+                                                        : cores.sucesso,
                                             },
                                         ]}
                                     >
@@ -453,7 +455,7 @@ export function SindicoDashboard() {
                                 styles.badge,
                                 {
                                     backgroundColor:
-                                        reservasPendentes > 0 ? "#FFF6DF" : "#E8F5E9",
+                                        reservasPendentes > 0 ? avisoFundoBadge : cores.sucessoFundo,
                                 },
                             ]}
                         >
@@ -461,7 +463,7 @@ export function SindicoDashboard() {
                                 style={[
                                     styles.badgeTexto,
                                     {
-                                        color: reservasPendentes > 0 ? "#A97A2A" : "#2E7D32",
+                                        color: reservasPendentes > 0 ? cores.aviso : cores.sucesso,
                                     },
                                 ]}
                             >
@@ -479,13 +481,13 @@ export function SindicoDashboard() {
                         <View
                             style={[
                                 styles.badge,
-                                { backgroundColor: atrasadas > 0 ? "#FCE8E8" : "#E8F5E9" },
+                                { backgroundColor: atrasadas > 0 ? cores.erroFundo : cores.sucessoFundo },
                             ]}
                         >
                             <Text
                                 style={[
                                     styles.badgeTexto,
-                                    { color: atrasadas > 0 ? "#B44D4D" : "#2E7D32" },
+                                    { color: atrasadas > 0 ? cores.erro : cores.sucesso },
                                 ]}
                             >
                                 {atrasadas > 0 ? `${atrasadas} atrasada(s)` : "Nenhuma"}
@@ -507,7 +509,7 @@ export function SindicoDashboard() {
                 activeOpacity={0.85}
                 onPress={() => setChatIaVisivel(true)}
             >
-                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+                <Ionicons name="sparkles" size={18} color={cores.branco} />
                 <Text style={styles.botaoFlutuanteTexto}>Assistente IA</Text>
             </TouchableOpacity>
 
@@ -535,301 +537,308 @@ export function SindicoDashboard() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F9FC",
-    },
+const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
+    StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: cores.fundo,
+        },
 
-    loadingCentro: {
-        justifyContent: "center",
-        alignItems: "center",
-        gap: 10,
-    },
+        loadingCentro: {
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 10,
+        },
 
-    loadingTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 13,
-        color: "#8D8B84",
-    },
+        loadingTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 13,
+            color: cores.textoSuave,
+        },
 
-    conteudo: {
-        padding: 16,
-    },
+        conteudo: {
+            padding: 16,
+        },
 
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 16,
-        gap: 12,
-    },
+        header: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 16,
+            gap: 12,
+        },
 
-    headerInfo: {
-        flex: 1,
-        minWidth: 0,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
+        headerInfo: {
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+        },
 
-    logoHeader: {
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-    },
+        headerAcoes: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
 
-    headerText: {
-        flex: 1,
-        minWidth: 0,
-    },
+        logoHeader: {
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+        },
 
-    titulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 21,
-        color: "#2B2B29",
-    },
+        headerText: {
+            flex: 1,
+            minWidth: 0,
+        },
 
-    subtitulo: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 13,
-        color: "#227dc3",
-        marginTop: 1,
-    },
+        titulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 21,
+            color: cores.texto,
+        },
 
-    dataTexto: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11.5,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        subtitulo: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 13,
+            color: cores.primaria,
+            marginTop: 1,
+        },
 
-    erroCard: {
-        backgroundColor: "#FCEEEE",
-        borderWidth: 1,
-        borderColor: "#F5C2C2",
-        borderRadius: 12,
-        padding: 12,
-        marginBottom: 14,
-        gap: 8,
-    },
+        dataTexto: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    erroLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
+        erroCard: {
+            backgroundColor: adaptarCorTema("#FCEEEE", ehEscuro),
+            borderWidth: 1,
+            borderColor: cores.erroBorda,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 14,
+            gap: 8,
+        },
 
-    erroTexto: {
-        flex: 1,
-        fontFamily: "Inter_500Medium",
-        fontSize: 12.5,
-        color: "#B44D4D",
-    },
+        erroLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+        },
 
-    botaoTentarNovamente: {
-        alignSelf: "flex-start",
-    },
+        erroTexto: {
+            flex: 1,
+            fontFamily: "Inter_500Medium",
+            fontSize: 12.5,
+            color: cores.erro,
+        },
 
-    botaoTentarNovamenteTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12.5,
-        color: "#227dc3",
-    },
+        botaoTentarNovamente: {
+            alignSelf: "flex-start",
+        },
 
-    kpiGrid: {
-        gap: 10,
-        marginBottom: 14,
-    },
+        botaoTentarNovamenteTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.primaria,
+        },
 
-    kpiLinha: {
-        flexDirection: "row",
-        gap: 10,
-    },
+        kpiGrid: {
+            gap: 10,
+            marginBottom: 14,
+        },
 
-    kpiCard: {
-        flex: 1,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 16,
-        padding: 12,
-        elevation: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
-    },
+        kpiLinha: {
+            flexDirection: "row",
+            gap: 10,
+        },
 
-    kpiTopo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: 6,
-    },
+        kpiCard: {
+            flex: 1,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 16,
+            padding: 12,
+            elevation: 1,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.04,
+            shadowRadius: 3,
+        },
 
-    kpiIcone: {
-        width: 28,
-        height: 28,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-    },
+        kpiTopo: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 6,
+        },
 
-    kpiLabel: {
-        flex: 1,
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#64748B",
-    },
+        kpiIcone: {
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            justifyContent: "center",
+            alignItems: "center",
+        },
 
-    kpiValor: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 24,
-        color: "#2B2B29",
-    },
+        kpiLabel: {
+            flex: 1,
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: adaptarCorTema("#64748B", ehEscuro),
+        },
 
-    kpiSub: {
-        fontFamily: "Inter_400Regular",
-        fontSize: 11,
-        color: "#8D8B84",
-        marginTop: 2,
-    },
+        kpiValor: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 24,
+            color: cores.texto,
+        },
 
-    verDetalhesLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 2,
-        marginTop: 8,
-    },
+        kpiSub: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11,
+            color: cores.textoSuave,
+            marginTop: 2,
+        },
 
-    verDetalhes: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11.5,
-        color: "#227dc3",
-    },
+        verDetalhesLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+            marginTop: 8,
+        },
 
-    atalhosScroll: {
-        marginBottom: 14,
-    },
+        verDetalhes: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11.5,
+            color: cores.primaria,
+        },
 
-    atalhosLinha: {
-        flexDirection: "row",
-        gap: 8,
-    },
+        atalhosScroll: {
+            marginBottom: 14,
+        },
 
-    atalhoChip: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 20,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-    },
+        atalhosLinha: {
+            flexDirection: "row",
+            gap: 8,
+        },
 
-    atalhoTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#2B2B29",
-    },
+        atalhoChip: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 20,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+        },
 
-    card: {
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#CADCEC",
-        borderRadius: 18,
-        padding: 16,
-        marginBottom: 14,
-        elevation: 2,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-    },
+        atalhoTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.texto,
+        },
 
-    cardHeaderLinha: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
+        card: {
+            backgroundColor: cores.superficie,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 18,
+            padding: 16,
+            marginBottom: 14,
+            elevation: 2,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 3,
+        },
 
-    cardTitulo: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 14,
-        color: "#2B2B29",
-    },
+        cardHeaderLinha: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10,
+        },
 
-    linkCard: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 12,
-        color: "#227dc3",
-    },
+        cardTitulo: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 14,
+            color: cores.texto,
+        },
 
-    linhaComBorda: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 10,
-        borderTopWidth: 1,
-        borderTopColor: "#EFEEEA",
-        gap: 8,
-    },
+        linkCard: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12,
+            color: cores.primaria,
+        },
 
-    primeiraLinha: {
-        borderTopWidth: 0,
-        paddingTop: 4,
-    },
+        linhaComBorda: {
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderTopColor: cores.bordaSutil,
+            gap: 8,
+        },
 
-    itemTexto: {
-        fontFamily: "Inter_500Medium",
-        fontSize: 13,
-        color: "#2B2B29",
-        flex: 1,
-    },
+        primeiraLinha: {
+            borderTopWidth: 0,
+            paddingTop: 4,
+        },
 
-    valorLinha: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-    },
+        itemTexto: {
+            fontFamily: "Inter_500Medium",
+            fontSize: 13,
+            color: cores.texto,
+            flex: 1,
+        },
 
-    badge: {
-        paddingHorizontal: 9,
-        paddingVertical: 4,
-        borderRadius: 6,
-    },
+        valorLinha: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+        },
 
-    badgeTexto: {
-        fontFamily: "Inter_600SemiBold",
-        fontSize: 11,
-    },
+        badge: {
+            paddingHorizontal: 9,
+            paddingVertical: 4,
+            borderRadius: 6,
+        },
 
-    botaoFlutuanteIA: {
-        position: "absolute",
-        bottom: 18,
-        right: 18,
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#1769A9",
-        paddingVertical: 12,
-        paddingHorizontal: 18,
-        borderRadius: 26,
-        gap: 8,
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 5,
-        zIndex: 99,
-    },
+        badgeTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+        },
 
-    botaoFlutuanteTexto: {
-        fontFamily: "Inter_700Bold",
-        fontSize: 13.5,
-        color: "#FFFFFF",
-        fontWeight: "700",
-    },
-});
+        botaoFlutuanteIA: {
+            position: "absolute",
+            bottom: 18,
+            right: 18,
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: cores.primariaEscura,
+            paddingVertical: 12,
+            paddingHorizontal: 18,
+            borderRadius: 26,
+            gap: 8,
+            elevation: 6,
+            shadowColor: cores.sombra,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 5,
+            zIndex: 99,
+        },
+
+        botaoFlutuanteTexto: {
+            fontFamily: "Inter_700Bold",
+            fontSize: 13.5,
+            color: cores.branco,
+            fontWeight: "700",
+        },
+    });
