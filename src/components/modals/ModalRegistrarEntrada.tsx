@@ -6,7 +6,6 @@ import {
     ScrollView,
     TouchableOpacity,
     TextInput,
-    Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -71,7 +70,6 @@ export function ModalRegistrarEntrada({
 
         if (!nomeVisitante.trim()) {
             setErroForm('Informe o nome do visitante ou prestador.');
-            Alert.alert('Atenção', 'Informe o nome do visitante ou prestador.');
             return;
         }
 
@@ -87,10 +85,9 @@ export function ModalRegistrarEntrada({
             });
             resetarCampos();
             onSucesso();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao registrar entrada:', error);
-            setErroForm('Não foi possível registrar a entrada.');
-            Alert.alert('Erro', 'Não foi possível registrar a entrada.');
+            setErroForm(error?.message || 'Não foi possível registrar a entrada.');
         } finally {
             setSalvando(false);
         }

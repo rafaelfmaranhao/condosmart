@@ -6,7 +6,6 @@ import {
     ScrollView,
     TouchableOpacity,
     TextInput,
-    Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -64,13 +63,11 @@ export function ModalRegistrarEncomenda({
 
         if (!unidadeId) {
             setErroForm('Selecione o apartamento destinatário.');
-            Alert.alert('Atenção', 'Selecione o apartamento destinatário.');
             return;
         }
 
         if (!descricao.trim()) {
             setErroForm('Informe uma descrição para a encomenda.');
-            Alert.alert('Atenção', 'Informe uma descrição para a encomenda.');
             return;
         }
 
@@ -84,10 +81,9 @@ export function ModalRegistrarEncomenda({
             });
             resetarCampos();
             onSucesso();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao registrar encomenda:', error);
-            setErroForm('Não foi possível registrar a encomenda.');
-            Alert.alert('Erro', 'Não foi possível registrar a encomenda.');
+            setErroForm(error?.message || 'Não foi possível registrar a encomenda.');
         } finally {
             setSalvando(false);
         }

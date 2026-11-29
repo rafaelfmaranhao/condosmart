@@ -7,7 +7,6 @@ import {
     TouchableOpacity,
     RefreshControl,
     ActivityIndicator,
-    Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +30,7 @@ export default function PortariaAcessosScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [modalVisivel, setModalVisivel] = useState(false);
+    const [erroAcao, setErroAcao] = useState('');
 
     const carregarDados = useCallback(async () => {
         if (!condominioId) return;
@@ -57,12 +57,13 @@ export default function PortariaAcessosScreen() {
 
     const handleRegistrarSaida = async (item: AcessoItem) => {
         if (!condominioId) return;
+        setErroAcao('');
         try {
             await portariaService.registrarSaida(condominioId, item.id);
             carregarDados();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao registrar saída:', error);
-            Alert.alert('Erro', 'Não foi possível registrar a saída.');
+            setErroAcao(error?.message || 'Não foi possível registrar a saída.');
         }
     };
 
@@ -144,6 +145,16 @@ export default function PortariaAcessosScreen() {
                         </Text>
                     </TouchableOpacity>
                 </View>
+
+                {erroAcao ? (
+                    <View style={styles.erroBanner}>
+                        <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
+                        <Text style={styles.erroBannerTexto}>{erroAcao}</Text>
+                        <TouchableOpacity onPress={() => setErroAcao('')}>
+                            <Ionicons name="close" size={16} color="#DC2626" />
+                        </TouchableOpacity>
+                    </View>
+                ) : null}
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#227dc3" style={{ marginTop: 32 }} />
@@ -308,4 +319,22 @@ const styles = StyleSheet.create({
         borderRadius: 8,
     },
     saidaBtnTexto: { fontSize: 12, fontWeight: '600', color: '#DC2626' },
+    erroBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: '#FEF2F2',
+        borderWidth: 1,
+        borderColor: '#FECACA',
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        marginBottom: 14,
+    },
+    erroBannerTexto: {
+        flex: 1,
+        fontSize: 13,
+        fontWeight: '500',
+        color: '#DC2626',
+    },
 });

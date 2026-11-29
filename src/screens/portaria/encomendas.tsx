@@ -8,7 +8,6 @@ import {
     RefreshControl,
     ActivityIndicator,
     TextInput,
-    Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,6 +42,7 @@ export default function PortariaEncomendasScreen() {
     const [encomendaEntrega, setEncomendaEntrega] = useState<EncomendaPendenteItem | null>(null);
     const [retiradoPor, setRetiradoPor] = useState('');
     const [entregando, setEntregando] = useState(false);
+    const [erroEntrega, setErroEntrega] = useState('');
 
     const carregarDados = useCallback(async () => {
         if (!condominioId) return;
@@ -69,6 +69,7 @@ export default function PortariaEncomendasScreen() {
 
     const handleConfirmarEntrega = async () => {
         if (!condominioId || !encomendaEntrega) return;
+        setErroEntrega('');
         setEntregando(true);
         try {
             await portariaService.registrarEntregaEncomenda(
@@ -79,9 +80,9 @@ export default function PortariaEncomendasScreen() {
             setEncomendaEntrega(null);
             setRetiradoPor('');
             carregarDados();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao entregar encomenda:', error);
-            Alert.alert('Erro', 'Não foi possível confirmar a entrega.');
+            setErroEntrega(error?.message || 'Não foi possível confirmar a entrega.');
         } finally {
             setEntregando(false);
         }
@@ -183,6 +184,7 @@ export default function PortariaEncomendasScreen() {
                                     onPress={() => {
                                         setEncomendaEntrega(enc);
                                         setRetiradoPor('');
+                                        setErroEntrega('');
                                     }}
                                 >
                                     <Ionicons
@@ -213,7 +215,10 @@ export default function PortariaEncomendasScreen() {
             {/* Modal Confirmar Entrega */}
             <ModalBase
                 visivel={!!encomendaEntrega}
-                onFechar={() => setEncomendaEntrega(null)}
+                onFechar={() => {
+                    setEncomendaEntrega(null);
+                    setErroEntrega('');
+                }}
                 titulo="Confirmar Retirada"
                 subtitulo={
                     encomendaEntrega
@@ -223,6 +228,7 @@ export default function PortariaEncomendasScreen() {
                 icone="checkmark-circle-outline"
                 corDestaque={ehEscuro ? '#14B8A6' : '#0F766E'}
                 corIconeFundo={ehEscuro ? '#134E4A' : '#CCFBF1'}
+                erro={erroEntrega}
                 salvando={entregando}
                 textoSalvar="Confirmar Entrega"
                 onSalvar={handleConfirmarEntrega}
