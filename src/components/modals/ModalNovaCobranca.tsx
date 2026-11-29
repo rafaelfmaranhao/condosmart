@@ -533,7 +533,6 @@ function criarEstilos(cores: PaletaTema) {
         },
         escopoTituloAtivo: {
             color: cores.primaria,
-            fontWeight: "700",
         },
         escopoSub: {
             fontFamily: "Inter_400Regular",

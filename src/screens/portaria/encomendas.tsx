@@ -7,7 +7,6 @@ import {
     TouchableOpacity,
     RefreshControl,
     ActivityIndicator,
-    Modal,
     TextInput,
     Alert,
 } from 'react-native';
@@ -15,16 +14,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
+import { useTema } from '@/contexts/ThemeContext';
 import {
     portariaService,
     EncomendaPendenteItem,
     UnidadePortaria,
 } from '@/services/portariaOperacaoService';
-import { ModalRegistrarEncomenda } from '@/components/ModalRegistrarEncomenda';
+import { ModalBase, useModalFormStyles } from '@/components/modals/ModalBase';
+import { ModalRegistrarEncomenda } from '@/components/modals/ModalRegistrarEncomenda';
 
 export default function PortariaEncomendasScreen() {
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
+    const { cores, ehEscuro } = useTema();
+    const modalFormStyles = useModalFormStyles();
     const condominioId = usuario?.condominioId;
 
     const [encomendas, setEncomendas] = useState<EncomendaPendenteItem[]>([]);
@@ -208,49 +211,32 @@ export default function PortariaEncomendasScreen() {
             />
 
             {/* Modal Confirmar Entrega */}
-            <Modal
-                visible={!!encomendaEntrega}
-                animationType="fade"
-                transparent
-                onRequestClose={() => setEncomendaEntrega(null)}
+            <ModalBase
+                visivel={!!encomendaEntrega}
+                onFechar={() => setEncomendaEntrega(null)}
+                titulo="Confirmar Retirada"
+                subtitulo={
+                    encomendaEntrega
+                        ? `${encomendaEntrega.descricao} • Unid. ${encomendaEntrega.unidade_numero}`
+                        : undefined
+                }
+                icone="checkmark-circle-outline"
+                corDestaque={ehEscuro ? '#14B8A6' : '#0F766E'}
+                corIconeFundo={ehEscuro ? '#134E4A' : '#CCFBF1'}
+                salvando={entregando}
+                textoSalvar="Confirmar Entrega"
+                onSalvar={handleConfirmarEntrega}
+                maxWidth={420}
             >
-                <View style={styles.modalOverlayCenter}>
-                    <View style={styles.modalDialog}>
-                        <Text style={styles.modalTitulo}>Confirmar Retirada</Text>
-                        <Text style={styles.dialogSub}>
-                            {encomendaEntrega?.descricao} • Unid.{' '}
-                            {encomendaEntrega?.unidade_numero}
-                        </Text>
-
-                        <Text style={styles.label}>Retirado por (nome do morador)</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Opcional"
-                            value={retiradoPor}
-                            onChangeText={setRetiradoPor}
-                        />
-
-                        <View style={styles.dialogBtns}>
-                            <TouchableOpacity
-                                style={styles.cancelarBtn}
-                                onPress={() => setEncomendaEntrega(null)}
-                            >
-                                <Text style={styles.cancelarBtnTexto}>Cancelar</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                style={[styles.confirmarBtn, entregando && { opacity: 0.6 }]}
-                                onPress={handleConfirmarEntrega}
-                                disabled={entregando}
-                            >
-                                <Text style={styles.confirmarBtnTexto}>
-                                    {entregando ? 'Confirmando...' : 'Confirmar Entrega'}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+                <Text style={modalFormStyles.label}>Retirado por (nome do morador)</Text>
+                <TextInput
+                    style={modalFormStyles.input}
+                    placeholder="Opcional"
+                    placeholderTextColor={cores.placeholder}
+                    value={retiradoPor}
+                    onChangeText={setRetiradoPor}
+                />
+            </ModalBase>
         </View>
     );
 }
@@ -334,51 +320,4 @@ const styles = StyleSheet.create({
         borderRadius: 8,
     },
     entregarBtnTexto: { fontSize: 12, fontWeight: '700', color: '#0F766E' },
-    modalTitulo: { fontSize: 18, fontWeight: '700', color: '#1E242B' },
-    label: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#334155',
-        marginBottom: 6,
-        marginTop: 10,
-    },
-    input: {
-        backgroundColor: '#F8FAFC',
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 14,
-        color: '#1E242B',
-    },
-    modalOverlayCenter: {
-        flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.5)',
-        justifyContent: 'center',
-        padding: 20,
-    },
-    modalDialog: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 20,
-        padding: 20,
-    },
-    dialogSub: { fontSize: 14, color: '#64748B', marginTop: 4, marginBottom: 8 },
-    dialogBtns: { flexDirection: 'row', gap: 10, marginTop: 18 },
-    cancelarBtn: {
-        flex: 1,
-        paddingVertical: 12,
-        borderRadius: 12,
-        backgroundColor: '#F1F5F9',
-        alignItems: 'center',
-    },
-    cancelarBtnTexto: { fontWeight: '600', color: '#475569' },
-    confirmarBtn: {
-        flex: 1,
-        paddingVertical: 12,
-        borderRadius: 12,
-        backgroundColor: '#0F766E',
-        alignItems: 'center',
-    },
-    confirmarBtnTexto: { fontWeight: '700', color: '#FFFFFF' },
 });

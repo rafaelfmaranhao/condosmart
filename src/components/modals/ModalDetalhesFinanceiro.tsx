@@ -196,7 +196,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         statusBadgeTexto: {
             fontFamily: "Inter_700Bold",
             fontSize: 12,
-            fontWeight: "700",
         },
         infoTabela: {
             gap: 10,

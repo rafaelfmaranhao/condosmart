@@ -18,7 +18,7 @@ import {
     AcessoItem,
     UnidadePortaria,
 } from '@/services/portariaOperacaoService';
-import { ModalRegistrarEntrada } from '@/components/ModalRegistrarEntrada';
+import { ModalRegistrarEntrada } from '@/components/modals/ModalRegistrarEntrada';
 
 export default function PortariaAcessosScreen() {
     const insets = useSafeAreaInsets();
