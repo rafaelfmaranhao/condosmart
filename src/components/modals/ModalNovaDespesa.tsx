@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     View,
     Text,
@@ -6,6 +6,7 @@ import {
     TouchableOpacity,
     ScrollView,
     Alert,
+    Platform,
     Switch
 } from "react-native";
 import { CategoriaItem, cadastrarDespesa } from "@/services/financeiroService";
@@ -38,28 +39,45 @@ export function ModalNovaDespesa({
     const [dataVencimento, setDataVencimento] = useState(() => hojeBr());
     const [jaFoiPaga, setJaFoiPaga] = useState(false);
     const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState("");
+
+    useEffect(() => {
+        if (visivel) {
+            setErro("");
+        }
+    }, [visivel]);
 
     const categoriaSelecionada = categoriaId || (categorias.length > 0 ? categorias[0].id : "");
 
+    function notificarSucesso(mensagem: string) {
+        if (Platform.OS === "web") {
+            window.alert(mensagem);
+        } else {
+            Alert.alert("Sucesso", mensagem);
+        }
+    }
+
     async function handleSalvar() {
+        setErro("");
+
         if (!descricao.trim()) {
-            Alert.alert("Campo obrigatório", "Por favor, informe a descrição da despesa.");
+            setErro("Por favor, informe a descrição da despesa.");
             return;
         }
 
         const valorNumerico = parseFloat(valorTexto.replace(",", "."));
         if (isNaN(valorNumerico) || valorNumerico <= 0) {
-            Alert.alert("Valor inválido", "Informe um valor numérico válido (ex: 250.00).");
+            setErro("Informe um valor numérico válido (ex: 250,00).");
             return;
         }
 
         if (!categoriaSelecionada) {
-            Alert.alert("Categoria obrigatória", "Selecione uma categoria para a despesa.");
+            setErro("Selecione uma categoria para a despesa.");
             return;
         }
 
         if (!validarDataBr(dataVencimento)) {
-            Alert.alert("Data inválida", "Informe uma data válida no formato DD/MM/AAAA.");
+            setErro("Informe uma data válida no formato DD/MM/AAAA.");
             return;
         }
 
@@ -76,16 +94,17 @@ export function ModalNovaDespesa({
                 data_pagamento: jaFoiPaga ? dataIso : null
             });
 
-            Alert.alert("Sucesso", "Despesa cadastrada com sucesso!");
+            notificarSucesso("Despesa cadastrada com sucesso!");
             setDescricao("");
             setValorTexto("");
             setJaFoiPaga(false);
+            setErro("");
             onCadastrada();
             onFechar();
         } catch (error: any) {
             console.error("Erro ao cadastrar despesa:", error);
-            const msg = error.response?.data?.erro || "Não foi possível cadastrar a despesa.";
-            Alert.alert("Erro", msg);
+            const msg = error.response?.data?.erro || error.message || "Não foi possível cadastrar a despesa.";
+            setErro(msg);
         } finally {
             setSalvando(false);
         }
@@ -98,6 +117,7 @@ export function ModalNovaDespesa({
             titulo="Nova Despesa"
             subtitulo="Lance uma nova conta ou custo do condomínio"
             icone="receipt-outline"
+            erro={erro}
             salvando={salvando}
             textoSalvar="Cadastrar Despesa"
             onSalvar={handleSalvar}

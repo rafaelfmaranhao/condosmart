@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     View,
     Text,
     TextInput,
     TouchableOpacity,
-    StyleSheet,
-    Alert
+    StyleSheet
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { CategoriaItem, cadastrarReceita } from "@/services/financeiroService";
@@ -39,7 +38,14 @@ export function ModalAdicionarSaldo({
     const [categoriaId, setCategoriaId] = useState<string>("");
     const [dataRecebimento, setDataRecebimento] = useState(() => hojeBr());
     const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState("");
     const [dropdownAberto, setDropdownAberto] = useState(false);
+
+    useEffect(() => {
+        if (visivel) {
+            setErro("");
+        }
+    }, [visivel]);
 
     const categoriaSelecionadaObj = categoriasReceita.find(c => c.id === categoriaId);
     const categoriaNomeExibido = categoriaSelecionadaObj
@@ -49,19 +55,21 @@ export function ModalAdicionarSaldo({
         : "Entrada Geral";
 
     async function handleSalvar() {
+        setErro("");
+
         if (!descricao.trim()) {
-            Alert.alert("Campo obrigatório", "Por favor, informe a descrição da entrada (ex: Aporte Financeiro).");
+            setErro("Por favor, informe a descrição da entrada (ex: Aporte Financeiro).");
             return;
         }
 
         const valorNumerico = parseFloat(valorTexto.replace(",", "."));
         if (isNaN(valorNumerico) || valorNumerico <= 0) {
-            Alert.alert("Valor inválido", "Informe um valor maior que zero.");
+            setErro("Informe um valor maior que zero.");
             return;
         }
 
         if (!validarDataBr(dataRecebimento)) {
-            Alert.alert("Data inválida", "Informe uma data válida no formato DD/MM/AAAA.");
+            setErro("Informe uma data válida no formato DD/MM/AAAA.");
             return;
         }
 
@@ -81,12 +89,13 @@ export function ModalAdicionarSaldo({
             setDescricao("");
             setValorTexto("");
             setCategoriaId("");
+            setErro("");
             onSaldoAdicionado();
             onFechar();
         } catch (error: any) {
             console.error("Erro ao adicionar saldo:", error);
             const msg = error.response?.data?.erro || error.message || "Não foi possível registrar a entrada no caixa.";
-            Alert.alert("Erro", msg);
+            setErro(msg);
         } finally {
             setSalvando(false);
         }
@@ -101,6 +110,7 @@ export function ModalAdicionarSaldo({
             icone="add-circle-outline"
             corDestaque={ehEscuro ? "#15803D" : "#2E7D32"}
             corIconeFundo={cores.sucessoFundo}
+            erro={erro}
             salvando={salvando}
             textoSalvar="Adicionar ao Caixa"
             onSalvar={handleSalvar}
