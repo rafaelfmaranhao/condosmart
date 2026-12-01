@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import {
   ScrollView,
   View,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { AvisosCard } from "@/components/CardAvisos";
 import { CardEnquetes } from "@/components/CardEnquetes";
@@ -124,11 +125,13 @@ export default function ComunicacaoMorador() {
     }
   }, [usuario?.condominioId]);
 
-  useEffect(() => {
-    carregarAvisos();
-    carregarEnquetes();
-    carregarOcorrencias();
-  }, [carregarAvisos, carregarEnquetes, carregarOcorrencias]);
+  useFocusEffect(
+    useCallback(() => {
+      void carregarAvisos();
+      void carregarEnquetes();
+      void carregarOcorrencias();
+    }, [carregarAvisos, carregarEnquetes, carregarOcorrencias])
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

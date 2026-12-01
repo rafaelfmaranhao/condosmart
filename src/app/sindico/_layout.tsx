@@ -84,12 +84,12 @@ export default function SindicoLayout() {
                     />
 
                     <Tabs.Screen
-                        name="reservas"
+                        name="comunicacao"
                         options={{
-                            title: 'Reservas',
+                            title: 'Comunicação',
                             tabBarIcon: ({ color, size }) => (
                                 <Ionicons
-                                    name="calendar-number-outline"
+                                    name="chatbubbles-outline"
                                     size={size}
                                     color={color}
                                 />
@@ -98,12 +98,12 @@ export default function SindicoLayout() {
                     />
 
                     <Tabs.Screen
-                        name="comunicacao"
+                        name="reservas"
                         options={{
-                            title: 'Comunicação',
+                            title: 'Reservas',
                             tabBarIcon: ({ color, size }) => (
                                 <Ionicons
-                                    name="chatbubbles-outline"
+                                    name="calendar-number-outline"
                                     size={size}
                                     color={color}
                                 />

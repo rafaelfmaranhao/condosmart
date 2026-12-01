@@ -204,7 +204,7 @@ export function ReservasScreen() {
                                                 <View style={styles.moradorInfo}>
                                                     <Text style={styles.nomeMorador}>{reserva.morador_nome}</Text>
                                                     <Text style={styles.unidadeMorador}>
-                                                        {reserva.bloco} - Ap {reserva.unidade}
+                                                        {reserva.bloco} - {reserva.unidade}
                                                     </Text>
                                                 </View>
 
@@ -364,7 +364,7 @@ export function ReservasScreen() {
                                                     <View>
                                                         <Text style={styles.nomeMorador}>{reserva.morador_nome}</Text>
                                                         <Text style={styles.unidadeMorador}>
-                                                            {reserva.bloco} - Ap {reserva.unidade}
+                                                            {reserva.bloco} - {reserva.unidade}
                                                         </Text>
                                                     </View>
                                                     <TouchableOpacity

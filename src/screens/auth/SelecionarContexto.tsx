@@ -281,7 +281,7 @@ export default function SelecionarContexto() {
                     {candidatos.map(v => <OpcaoContexto
                         key={v.vinculo_id}
                         titulo={`Unidade ${v.unidade}`}
-                        descricao={`Bloco ${v.bloco} · ${nomePapel(v.papel)}`}
+                        descricao={`${v.bloco} · ${nomePapel(v.papel)}`}
                         icone="home-outline"
                         atual={usuario.vinculoId === v.vinculo_id}
                         carregando={selecionando === v.vinculo_id}
