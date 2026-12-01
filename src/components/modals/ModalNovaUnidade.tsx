@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     View,
     Text,
@@ -37,9 +37,10 @@ export function ModalNovaUnidade({
     const [numero, setNumero] = useState<string>("");
     const [erro, setErro] = useState<string>("");
     const [salvando, setSalvando] = useState<boolean>(false);
+    const estavaVisivelRef = useRef<boolean>(false);
 
     useEffect(() => {
-        if (visivel) {
+        if (visivel && !estavaVisivelRef.current) {
             setNumero("");
             setErro("");
             if (blocoPreSelecionadoId) {
@@ -50,7 +51,14 @@ export function ModalNovaUnidade({
                 setBlocoId("");
             }
         }
+        estavaVisivelRef.current = visivel;
     }, [visivel, blocoPreSelecionadoId, blocos]);
+
+    useEffect(() => {
+        if (visivel && !blocoId && blocos.length > 0) {
+            setBlocoId(blocoPreSelecionadoId || blocos[0].id);
+        }
+    }, [visivel, blocoId, blocoPreSelecionadoId, blocos]);
 
     function handleFechar() {
         setNumero("");

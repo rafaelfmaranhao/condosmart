@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { 
     View, 
     Text, 
@@ -183,6 +183,16 @@ export function FinancasSindico() {
         if (cat.includes("inter") || cat.includes("ti") || cat.includes("soft")) return "wifi-outline";
         return "receipt-outline";
     }
+
+    const categoriasDespesa = useMemo(
+        () => categorias.filter(c => c.tipo === "despesa"),
+        [categorias]
+    );
+
+    const categoriasReceita = useMemo(
+        () => categorias.filter(c => c.tipo === "receita"),
+        [categorias]
+    );
 
     const despesasFiltradas = despesas.filter(item => {
         if (filtroStatus === "pendentes") return item.status === "pendente";
@@ -543,7 +553,7 @@ export function FinancasSindico() {
                     onFechar={() => setModalNovaDespesaVisivel(false)}
                     onCadastrada={() => carregarDadosFinanceiros(true)}
                     condominioId={usuario.condominioId}
-                    categorias={categorias.filter(c => c.tipo === "despesa")}
+                    categorias={categoriasDespesa}
                 />
             )}
 
@@ -554,7 +564,7 @@ export function FinancasSindico() {
                     onFechar={() => setModalNovaCobrancaVisivel(false)}
                     onCadastrada={() => carregarDadosFinanceiros(true)}
                     condominioId={usuario.condominioId}
-                    categoriasReceita={categorias.filter(c => c.tipo === "receita")}
+                    categoriasReceita={categoriasReceita}
                     blocos={blocos}
                 />
             )}
@@ -566,7 +576,7 @@ export function FinancasSindico() {
                     onFechar={() => setModalAdicionarSaldoVisivel(false)}
                     onSaldoAdicionado={() => carregarDadosFinanceiros(true)}
                     condominioId={usuario.condominioId}
-                    categoriasReceita={categorias.filter(c => c.tipo === "receita")}
+                    categoriasReceita={categoriasReceita}
                 />
             )}
 

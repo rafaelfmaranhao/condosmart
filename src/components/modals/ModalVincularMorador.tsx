@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     View,
     Text,
@@ -37,9 +37,10 @@ export function ModalVincularMorador({
     const [tipoVinculo, setTipoVinculo] = useState<"morador" | "proprietario">("morador");
     const [erro, setErro] = useState("");
     const [salvando, setSalvando] = useState(false);
+    const estavaVisivelRef = useRef(false);
 
     useEffect(() => {
-        if (visivel) {
+        if (visivel && !estavaVisivelRef.current) {
             setNome("");
             setEmail("");
             setErro("");
@@ -56,6 +57,7 @@ export function ModalVincularMorador({
                 setTipoVinculo("morador");
             }
         }
+        estavaVisivelRef.current = visivel;
     }, [visivel, unidade]);
 
     function handleFechar() {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
     View,
     Text,
@@ -63,6 +63,7 @@ export function ModalNovaCobranca({
 
     const [salvando, setSalvando] = useState<boolean>(false);
     const [erro, setErro] = useState<string>("");
+    const estavaVisivelRef = useRef<boolean>(false);
 
     // Categorias válidas para cobrança de unidades (exclui "Aporte de Caixa")
     const categoriasCobranca = useMemo(() => {
@@ -73,7 +74,7 @@ export function ModalNovaCobranca({
     }, [categoriasReceita]);
 
     useEffect(() => {
-        if (visivel) {
+        if (visivel && !estavaVisivelRef.current) {
             setErro("");
             const catTaxa = categoriasCobranca.find(c =>
                 c.nome.toLowerCase().includes("taxa condominial")
@@ -92,7 +93,24 @@ export function ModalNovaCobranca({
                 }
             }
         }
+        estavaVisivelRef.current = visivel;
     }, [visivel, unidadePreSelecionada, blocos, categoriasCobranca]);
+
+    useEffect(() => {
+        if (visivel && !categoriaId && categoriasCobranca.length > 0) {
+            const catTaxa = categoriasCobranca.find(c =>
+                c.nome.toLowerCase().includes("taxa condominial")
+            );
+            setCategoriaId(catTaxa ? catTaxa.id : categoriasCobranca[0].id);
+        }
+    }, [visivel, categoriaId, categoriasCobranca]);
+
+    useEffect(() => {
+        if (visivel && !unidadePreSelecionada && !blocoIndividualId && blocos.length > 0) {
+            setBlocoIndividualId(blocos[0].id);
+            setUnidadeIndividualId(blocos[0].unidades[0]?.id || "");
+        }
+    }, [visivel, unidadePreSelecionada, blocoIndividualId, blocos]);
 
     const blocoSelecionadoObj = useMemo(
         () => blocos.find(b => b.id === blocoIndividualId) || null,

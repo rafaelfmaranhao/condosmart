@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { EspacoComumItem, criarReserva } from "@/services/reservaService";
 import { BlocoItem } from "@/services/unidadeService";
 import { useTema } from "@/contexts/ThemeContext";
+
+const BLOCOS_VAZIOS: BlocoItem[] = [];
 
 interface ModalNovaReservaProps {
   visivel: boolean;
@@ -25,7 +27,7 @@ export function ModalNovaReserva({
   onFechar,
   onSucesso,
   espacos,
-  blocos = [],
+  blocos = BLOCOS_VAZIOS,
   unidadeFixaId,
 }: ModalNovaReservaProps) {
   const { cores } = useTema();
@@ -37,9 +39,10 @@ export function ModalNovaReserva({
   const [horaFim, setHoraFim] = useState("18:00");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const estavaVisivelRef = useRef(false);
 
   useEffect(() => {
-    if (visivel) {
+    if (visivel && !estavaVisivelRef.current) {
       const amanha = new Date();
       amanha.setDate(amanha.getDate() + 1);
       const ano = amanha.getFullYear();
@@ -58,7 +61,14 @@ export function ModalNovaReserva({
       setHoraFim("18:00");
       setErro("");
     }
+    estavaVisivelRef.current = visivel;
   }, [visivel, espacos, blocos, unidadeFixaId]);
+
+  useEffect(() => {
+    if (visivel && !espacoId && espacos.length > 0) {
+      setEspacoId(espacos[0].id);
+    }
+  }, [visivel, espacoId, espacos]);
 
   async function handleSalvar() {
     if (!espacoId) {
@@ -195,7 +205,7 @@ export function ModalNovaReserva({
 
       <View style={modalFormStyles.linhaInputs}>
         <View style={{ flex: 1 }}>
-          <Text style={modalFormStyles.label}>Início (HH:MM) *</Text>
+          <Text style={modalFormStyles.label}>Hora Inicial (HH:MM) *</Text>
           <TextInput
             style={modalFormStyles.input}
             placeholder="14:00"

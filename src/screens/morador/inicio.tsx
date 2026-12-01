@@ -186,7 +186,7 @@ export default function InicioMorador() {
                 <View style={styles.headerTexto}>
                     <Text style={styles.preTitulo}>BEM-VINDO AO CONDOSMART</Text>
 
-                    <Text style={styles.titulo}>Olá, {primeiroNome} 👋</Text>
+                    <Text style={styles.titulo}>Olá, {primeiroNome}</Text>
 
                     <Text style={styles.subtitulo}>
                         Acompanhe os avisos e a movimentação do seu condomínio
@@ -551,6 +551,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             color: ehEscuro ? cores.primaria : cores.primariaEscura,
             fontFamily: "Inter_700Bold",
             textTransform: "uppercase",
+            marginBottom: 2,
         },
 
         titulo: {
