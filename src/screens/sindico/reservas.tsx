@@ -29,35 +29,7 @@ import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
-
-function formatarIntervaloReserva(inicioIso: string, fimIso: string): string {
-    try {
-        const dtInicio = new Date(inicioIso);
-        const dtFim = new Date(fimIso);
-
-        const dataCurta = dtInicio.toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "short",
-            timeZone: "America/Sao_Paulo",
-        }).replace(".", "");
-
-        const horaInicio = dtInicio.toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: "America/Sao_Paulo",
-        });
-
-        const horaFim = dtFim.toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: "America/Sao_Paulo",
-        });
-
-        return `${dataCurta} • ${horaInicio} - ${horaFim}`;
-    } catch {
-        return `${inicioIso} - ${fimIso}`;
-    }
-}
+import { formatarIntervaloReserva } from "@/utils/formatadores";
 
 function formatarMoeda(valor: number): string {
     if (!valor || valor <= 0) return "Gratuito";
