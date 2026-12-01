@@ -11,14 +11,14 @@ export interface Encomendas{
     quem_retirou?: string;
 }
 
-export async function listarMinhasEncomendas(condominioId:string): Promise<Encomendas[]> {
-    try{
-        const response = await api.get<Encomendas[]>(`/portaria/${condominioId}/encomendas/pendentes`)
+export async function listarMinhasEncomendas(condominioId: string): Promise<Encomendas[]> {
+    try {
+        const response = await api.get<Encomendas[]>(`/condominio/${condominioId}/minhas-encomendas`);
         return response.data;
-    }catch(error: any){
-        if(error.response){
-            throw new Error(error.response.data.erro || 'Erro ao carregar encomendas')
+    } catch (error: any) {
+        if (error.response) {
+            throw new Error(error.response.data?.erro || 'Erro ao carregar encomendas');
         }
-        throw new Error("Não foi possivél conectar o servidor.")
+        throw new Error("Não foi possível conectar ao servidor.");
     }
 }
