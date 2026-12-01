@@ -4,30 +4,13 @@ import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { Aviso } from "@/services/avisoService";
+import { formatarDataHora } from "@/utils/formatadores";
 
 interface AvisosCardPropos {
     avisos?: Aviso[];
     onVerMais?: () => void;
     textoVerMais?: string;
     onSelecionarAviso?: (aviso: Aviso) => void;
-}
-
-function formatarData(dataString?: string) {
-    if (!dataString) return "";
-
-    try {
-        const data = new Date(dataString);
-
-        return data.toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    } catch {
-        return dataString;
-    }
 }
 
 export function AvisosCard({
@@ -111,8 +94,8 @@ export function AvisosCard({
 
                                     <Text style={styles.subtitulo} numberOfLines={1}>
                                         {ehParticular
-                                            ? `${paraVoce ? "Para você" : `Para ${aviso.destinatario_nome || "usuário"}`} • ${formatarData(aviso.criado_em)}`
-                                            : formatarData(aviso.criado_em)}
+                                            ? `${paraVoce ? "Para você" : `Para ${aviso.destinatario_nome || "usuário"}`} • ${formatarDataHora(aviso.criado_em)}`
+                                            : formatarDataHora(aviso.criado_em)}
                                     </Text>
                                 </View>
                             </View>

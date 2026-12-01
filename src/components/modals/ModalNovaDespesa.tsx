@@ -11,6 +11,8 @@ import {
 import { CategoriaItem, cadastrarDespesa } from "@/services/financeiroService";
 import { useTema } from "@/contexts/ThemeContext";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
+import { CampoData } from "@/components/CampoData";
+import { dataBrParaIso, hojeBr, validarDataBr } from "@/utils/formatadores";
 
 interface ModalNovaDespesaProps {
     visivel: boolean;
@@ -33,13 +35,7 @@ export function ModalNovaDespesa({
     const [descricao, setDescricao] = useState("");
     const [valorTexto, setValorTexto] = useState("");
     const [categoriaId, setCategoriaId] = useState<string>("");
-    const [dataVencimento, setDataVencimento] = useState(() => {
-        const hoje = new Date();
-        const ano = hoje.getFullYear();
-        const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-        const dia = String(hoje.getDate()).padStart(2, "0");
-        return `${ano}-${mes}-${dia}`;
-    });
+    const [dataVencimento, setDataVencimento] = useState(() => hojeBr());
     const [jaFoiPaga, setJaFoiPaga] = useState(false);
     const [salvando, setSalvando] = useState(false);
 
@@ -62,10 +58,12 @@ export function ModalNovaDespesa({
             return;
         }
 
-        if (!dataVencimento || dataVencimento.length < 10) {
-            Alert.alert("Data inválida", "Informe a data no formato AAAA-MM-DD.");
+        if (!validarDataBr(dataVencimento)) {
+            Alert.alert("Data inválida", "Informe uma data válida no formato DD/MM/AAAA.");
             return;
         }
+
+        const dataIso = dataBrParaIso(dataVencimento);
 
         try {
             setSalvando(true);
@@ -74,8 +72,8 @@ export function ModalNovaDespesa({
                 categoria_id: categoriaSelecionada,
                 descricao: descricao.trim(),
                 valor: valorNumerico,
-                data_vencimento: dataVencimento,
-                data_pagamento: jaFoiPaga ? dataVencimento : null
+                data_vencimento: dataIso,
+                data_pagamento: jaFoiPaga ? dataIso : null
             });
 
             Alert.alert("Sucesso", "Despesa cadastrada com sucesso!");
@@ -145,11 +143,8 @@ export function ModalNovaDespesa({
                 })}
             </ScrollView>
 
-            <Text style={formStyles.label}>Data de Vencimento (AAAA-MM-DD)</Text>
-            <TextInput
-                style={formStyles.input}
-                placeholder="Ex.: 2026-10-25"
-                placeholderTextColor={cores.textoTerciario}
+            <CampoData
+                label="Data de Vencimento"
                 value={dataVencimento}
                 onChangeText={setDataVencimento}
             />

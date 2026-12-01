@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { isAxiosError } from "axios";
 import { ModalBase, useModalFormStyles } from "@/components/modals/ModalBase";
+import { CampoData } from "@/components/CampoData";
 import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
@@ -40,10 +41,10 @@ import {
 import {
     NOMES_MESES,
     dataBrParaIso,
-    formatarDataBrInput,
     formatarDataIso,
     formatarMoeda,
     hojeBr,
+    validarDataBr,
 } from "@/utils/formatadores";
 
 const FORMAS_PAGAMENTO = {
@@ -128,6 +129,10 @@ function ModalFormularioParticular({
 
     async function salvar() {
         if (ocupado.current) return;
+        if (acao.tipo !== "cancelamento" && !validarDataBr(dia)) {
+            setErro("Informe uma data válida no formato DD/MM/AAAA.");
+            return;
+        }
         ocupado.current = true;
         setSalvando(true);
         setErro("");
@@ -288,16 +293,12 @@ function ModalFormularioParticular({
                             </View>
 
                             <View style={{ flex: 1 }}>
-                                <Text style={formStyles.label}>Vencimento *</Text>
-                                <TextInput
+                                <CampoData
+                                    label="Vencimento *"
                                     accessibilityLabel="Vencimento"
-                                    placeholder="DD/MM/AAAA"
                                     placeholderTextColor={cores.placeholder}
-                                    keyboardType="numeric"
-                                    maxLength={10}
                                     value={dia}
-                                    onChangeText={(t) => setDia(formatarDataBrInput(t))}
-                                    style={formStyles.input}
+                                    onChangeText={setDia}
                                 />
                             </View>
                         </View>
@@ -330,16 +331,12 @@ function ModalFormularioParticular({
 
                 {acao.tipo === "baixa" && (
                     <>
-                        <Text style={formStyles.label}>Data do pagamento *</Text>
-                        <TextInput
+                        <CampoData
+                            label="Data do pagamento *"
                             accessibilityLabel="Data do pagamento"
-                            placeholder="DD/MM/AAAA"
                             placeholderTextColor={cores.placeholder}
-                            keyboardType="numeric"
-                            maxLength={10}
                             value={dia}
-                            onChangeText={(t) => setDia(formatarDataBrInput(t))}
-                            style={formStyles.input}
+                            onChangeText={setDia}
                         />
 
                         <Text style={formStyles.label}>Forma de pagamento *</Text>

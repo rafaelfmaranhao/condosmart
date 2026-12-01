@@ -32,6 +32,7 @@ import {
   OcorrenciaItem,
   StatusOcorrencia,
 } from "@/services/ocorrenciaService";
+import { formatarDataCurta } from "@/utils/formatadores";
 
 function obterStatusConfig(
   cores: PaletaTema,
@@ -142,19 +143,6 @@ export default function ComunicacaoMorador() {
   async function handleVotarEnquete(enqueteId: string, opcaoId: string) {
     await votarEnquete(enqueteId, opcaoId);
     await carregarEnquetes();
-  }
-
-  function formatarData(dataStr?: string) {
-    if (!dataStr) return "";
-    try {
-      return new Date(dataStr).toLocaleDateString("pt-BR", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-    } catch {
-      return "";
-    }
   }
 
   return (
@@ -279,7 +267,7 @@ export default function ComunicacaoMorador() {
                   ) : null}
 
                   <Text style={styles.ocorrenciaData}>
-                    Registrada em {formatarData(item.criado_em)}
+                    Registrada em {formatarDataCurta(item.criado_em)}
                   </Text>
                 </View>
               );

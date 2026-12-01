@@ -34,6 +34,7 @@ import {
     ROTULO_CATEGORIA_OCORRENCIA,
     StatusOcorrencia,
 } from "@/services/ocorrenciaService";
+import { formatarDataCurta } from "@/utils/formatadores";
 
 type AbaComunicacao = "todos" | "mural" | "ocorrencias";
 type FiltroStatusOcorrencia = "todas" | "aberta" | "em_analise" | "resolvida";
@@ -64,19 +65,6 @@ function obterStatusConfig(
             color: ehEscuro ? cores.neutroBadge : "#64748B",
         },
     };
-}
-
-function formatarDataCurta(dataStr?: string | null) {
-    if (!dataStr) return "";
-    try {
-        return new Date(dataStr).toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-        });
-    } catch {
-        return "";
-    }
 }
 
 export default function ComunicacaoScreen() {

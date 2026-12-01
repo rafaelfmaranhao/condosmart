@@ -27,6 +27,46 @@ export function formatarDataIso(dataIso?: string | null, vazio = ""): string {
     return dataIso;
 }
 
+export function formatarDataCurta(dataIso?: string | null, vazio = ""): string {
+    if (!dataIso) return vazio;
+    const limpo = dataIso.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(limpo)) {
+        return formatarDataIso(limpo, vazio);
+    }
+    try {
+        const data = new Date(limpo);
+        if (Number.isNaN(data.getTime())) {
+            return formatarDataIso(limpo, vazio);
+        }
+        return data.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+        });
+    } catch {
+        return vazio || dataIso;
+    }
+}
+
+export function formatarDataHora(dataIso?: string | null, vazio = ""): string {
+    if (!dataIso) return vazio;
+    try {
+        const data = new Date(dataIso);
+        if (Number.isNaN(data.getTime())) {
+            return vazio || dataIso;
+        }
+        return data.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    } catch {
+        return vazio || dataIso;
+    }
+}
+
 export function formatarDataHoje(): string {
     const data = new Date().toLocaleDateString("pt-BR", {
         weekday: "long",
@@ -37,6 +77,12 @@ export function formatarDataHoje(): string {
     return limpa.charAt(0).toUpperCase() + limpa.slice(1);
 }
 
+export function formatarDataParaBr(data: Date): string {
+    const d = String(data.getDate()).padStart(2, "0");
+    const m = String(data.getMonth() + 1).padStart(2, "0");
+    return `${d}/${m}/${data.getFullYear()}`;
+}
+
 export function formatarDataBrInput(texto: string): string {
     const digitos = texto.replace(/\D/g, "").slice(0, 8);
     if (digitos.length <= 2) return digitos;
@@ -45,13 +91,35 @@ export function formatarDataBrInput(texto: string): string {
 }
 
 export function hojeBr(): string {
-    const agora = new Date();
-    const d = String(agora.getDate()).padStart(2, "0");
-    const m = String(agora.getMonth() + 1).padStart(2, "0");
-    return `${d}/${m}/${agora.getFullYear()}`;
+    return formatarDataParaBr(new Date());
+}
+
+export function adicionarDiasBr(dias: number): string {
+    const data = new Date();
+    data.setDate(data.getDate() + dias);
+    return formatarDataParaBr(data);
+}
+
+export function validarDataBr(valor: string): boolean {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+    if (!match) return false;
+    const dia = Number(match[1]);
+    const mes = Number(match[2]);
+    const ano = Number(match[3]);
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+    const data = new Date(ano, mes - 1, dia);
+    return (
+        data.getFullYear() === ano &&
+        data.getMonth() === mes - 1 &&
+        data.getDate() === dia
+    );
 }
 
 export function dataBrParaIso(valor: string): string {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+    if (match) {
+        return `${match[3]}-${match[2]}-${match[1]}`;
+    }
     return valor.trim().split("/").reverse().join("-");
 }
 

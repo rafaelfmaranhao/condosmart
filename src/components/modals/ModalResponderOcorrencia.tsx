@@ -16,6 +16,7 @@ import {
 } from "@/services/ocorrenciaService";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
+import { formatarDataHora } from "@/utils/formatadores";
 
 interface ModalResponderOcorrenciaProps {
     visivel: boolean;
@@ -34,21 +35,6 @@ const OPCOES_STATUS: {
     { id: "resolvida", label: "Resolvida", icone: "checkmark-circle-outline" },
     { id: "arquivada", label: "Arquivada", icone: "archive-outline" },
 ];
-
-function formatarDataHora(dataString?: string | null) {
-    if (!dataString) return "";
-    try {
-        return new Date(dataString).toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    } catch {
-        return "";
-    }
-}
 
 export function ModalResponderOcorrencia({
     visivel,

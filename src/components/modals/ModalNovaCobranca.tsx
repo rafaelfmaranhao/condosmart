@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
+import { CampoData } from "@/components/CampoData";
 import {
     CategoriaItem,
     cadastrarCobranca,
@@ -20,6 +21,11 @@ import {
 import { BlocoItem, UnidadeItem } from "@/services/unidadeService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
+import {
+    dataBrParaIso,
+    formatarDataParaBr,
+    validarDataBr,
+} from "@/utils/formatadores";
 
 interface ModalNovaCobrancaProps {
     visivel: boolean;
@@ -56,9 +62,7 @@ export function ModalNovaCobranca({
     const [valorTexto, setValorTexto] = useState<string>("");
     const [dataVencimento, setDataVencimento] = useState<string>(() => {
         const hoje = new Date();
-        const ano = hoje.getFullYear();
-        const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-        return `${ano}-${mes}-10`;
+        return formatarDataParaBr(new Date(hoje.getFullYear(), hoje.getMonth(), 10));
     });
 
     const [salvando, setSalvando] = useState<boolean>(false);
@@ -140,10 +144,12 @@ export function ModalNovaCobranca({
             return;
         }
 
-        if (!dataVencimento || dataVencimento.length < 10) {
-            setErro("Informe a data de vencimento no formato AAAA-MM-DD.");
+        if (!validarDataBr(dataVencimento)) {
+            setErro("Informe uma data de vencimento válida no formato DD/MM/AAAA.");
             return;
         }
+
+        const dataVencimentoIso = dataBrParaIso(dataVencimento);
 
         try {
             setSalvando(true);
@@ -159,7 +165,7 @@ export function ModalNovaCobranca({
                     unidade_id: unidadeIndividualId,
                     categoria_id: catSelecionada,
                     valor: valorNumerico,
-                    data_vencimento: dataVencimento
+                    data_vencimento: dataVencimentoIso
                 });
 
                 notificarSucesso("Cobrança gerada para a unidade com sucesso!");
@@ -167,7 +173,7 @@ export function ModalNovaCobranca({
                 const res = await gerarCobrancasLote(condominioId, {
                     categoria_id: catSelecionada,
                     valor: valorNumerico,
-                    data_vencimento: dataVencimento,
+                    data_vencimento: dataVencimentoIso,
                     escopo: escopoLote,
                     bloco_id: blocoFiltroLoteId,
                     ignorar_duplicadas: ignorarDuplicadas
@@ -463,11 +469,8 @@ export function ModalNovaCobranca({
             />
 
             {/* Data de Vencimento */}
-            <Text style={modalFormStyles.label}>Data de Vencimento (AAAA-MM-DD)</Text>
-            <TextInput
-                style={modalFormStyles.input}
-                placeholder="Ex.: 2026-11-10"
-                placeholderTextColor={cores.textoTerciario}
+            <CampoData
+                label="Data de Vencimento"
                 value={dataVencimento}
                 onChangeText={setDataVencimento}
             />

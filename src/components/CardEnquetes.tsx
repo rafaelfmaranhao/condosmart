@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { EnqueteItem } from "@/services/enqueteService";
+import { formatarDataCurta } from "@/utils/formatadores";
 
 interface CardEnquetesProps {
     enquetes: EnqueteItem[];
@@ -75,20 +76,6 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
         }
     }
 
-    function formatarData(dataStr?: string | null) {
-        if (!dataStr) return "Indisponível";
-        try {
-            const d = new Date(dataStr);
-            return d.toLocaleDateString("pt-BR", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric"
-            });
-        } catch {
-            return dataStr;
-        }
-    }
-
     return (
         <View style={styles.card}>
             {/* Header da Seção */}
@@ -148,7 +135,7 @@ export function CardEnquetes({ enquetes, loading, onVotar, onDeletar }: CardEnqu
                                                 </Text>
                                             </View>
                                             <Text style={styles.enqueteData}>
-                                                Encerra em: {formatarData(enquete.encerra_em)}
+                                                Encerra em: {formatarDataCurta(enquete.encerra_em, "Indisponível")}
                                             </Text>
                                         </View>
                                     </View>

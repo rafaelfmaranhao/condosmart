@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { BotaoTema } from "@/components/SeletorTema";
+import { CampoData } from "@/components/CampoData";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import {
@@ -30,9 +31,11 @@ import {
     UnidadeInadimplenteItem
 } from "@/services/financeiroService";
 import {
+    dataBrParaIso,
     formatarDataIso,
     formatarMoeda,
-    normalizarTexto
+    normalizarTexto,
+    validarDataBr
 } from "@/utils/formatadores";
 
 type TipoAba = "fluxo" | "categorias" | "inadimplencia";
@@ -205,14 +208,34 @@ export function RelatoriosFinanceirosScreen() {
         setPresetSelecionado(preset);
         if (preset !== "personalizado") {
             const novasDatas = calcularDatasPreset(preset);
-            setDataInicioInput(novasDatas.data_inicio || "");
-            setDataFimInput(novasDatas.data_fim || "");
+            setDataInicioInput(novasDatas.data_inicio ? formatarDataIso(novasDatas.data_inicio) : "");
+            setDataFimInput(novasDatas.data_fim ? formatarDataIso(novasDatas.data_fim) : "");
             setFiltroAtivo(novasDatas);
         }
     }
 
     function handleAplicarFiltroPersonalizado() {
-        if (dataInicioInput && dataFimInput && dataInicioInput > dataFimInput) {
+        const inicioTexto = dataInicioInput.trim();
+        const fimTexto = dataFimInput.trim();
+
+        if (inicioTexto && !validarDataBr(inicioTexto)) {
+            const msg = "Informe a data inicial no formato DD/MM/AAAA.";
+            if (Platform.OS === "web") window.alert(msg);
+            else Alert.alert("Atenção", msg);
+            return;
+        }
+
+        if (fimTexto && !validarDataBr(fimTexto)) {
+            const msg = "Informe a data final no formato DD/MM/AAAA.";
+            if (Platform.OS === "web") window.alert(msg);
+            else Alert.alert("Atenção", msg);
+            return;
+        }
+
+        const dataInicioIso = inicioTexto ? dataBrParaIso(inicioTexto) : undefined;
+        const dataFimIso = fimTexto ? dataBrParaIso(fimTexto) : undefined;
+
+        if (dataInicioIso && dataFimIso && dataInicioIso > dataFimIso) {
             const msg = "A data inicial não pode ser posterior à data final.";
             if (Platform.OS === "web") window.alert(msg);
             else Alert.alert("Atenção", msg);
@@ -220,8 +243,8 @@ export function RelatoriosFinanceirosScreen() {
         }
 
         setFiltroAtivo({
-            data_inicio: dataInicioInput.trim() || undefined,
-            data_fim: dataFimInput.trim() || undefined
+            data_inicio: dataInicioIso,
+            data_fim: dataFimIso
         });
     }
 
@@ -374,29 +397,27 @@ export function RelatoriosFinanceirosScreen() {
                 {/* Campos de Data Completa quando Personalizado */}
                 {presetSelecionado === "personalizado" && (
                     <View style={styles.inputsDataLinha}>
-                        <View style={styles.campoData}>
-                            <Text style={styles.labelData}>De (AAAA-MM-DD):</Text>
-                            <TextInput
-                                style={styles.inputData}
-                                placeholder="Ex: 2026-01-01"
-                                placeholderTextColor={cores.textoSuave}
-                                value={dataInicioInput}
-                                onChangeText={setDataInicioInput}
-                                maxLength={10}
-                            />
-                        </View>
+                        <CampoData
+                            label="De:"
+                            placeholder="DD/MM/AAAA"
+                            placeholderTextColor={cores.textoSuave}
+                            value={dataInicioInput}
+                            onChangeText={setDataInicioInput}
+                            containerStyle={styles.campoData}
+                            labelStyle={styles.labelData}
+                            style={[styles.inputData, { marginBottom: 0, paddingVertical: 0 }]}
+                        />
 
-                        <View style={styles.campoData}>
-                            <Text style={styles.labelData}>Até (AAAA-MM-DD):</Text>
-                            <TextInput
-                                style={styles.inputData}
-                                placeholder="Ex: 2026-12-31"
-                                placeholderTextColor={cores.textoSuave}
-                                value={dataFimInput}
-                                onChangeText={setDataFimInput}
-                                maxLength={10}
-                            />
-                        </View>
+                        <CampoData
+                            label="Até:"
+                            placeholder="DD/MM/AAAA"
+                            placeholderTextColor={cores.textoSuave}
+                            value={dataFimInput}
+                            onChangeText={setDataFimInput}
+                            containerStyle={styles.campoData}
+                            labelStyle={styles.labelData}
+                            style={[styles.inputData, { marginBottom: 0, paddingVertical: 0 }]}
+                        />
 
                         <TouchableOpacity
                             style={styles.botaoAplicarData}

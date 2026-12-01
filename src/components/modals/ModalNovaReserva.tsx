@@ -7,9 +7,15 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
+import { CampoData } from "@/components/CampoData";
 import { EspacoComumItem, criarReserva } from "@/services/reservaService";
 import { BlocoItem } from "@/services/unidadeService";
 import { useTema } from "@/contexts/ThemeContext";
+import {
+  adicionarDiasBr,
+  dataBrParaIso,
+  validarDataBr,
+} from "@/utils/formatadores";
 
 const BLOCOS_VAZIOS: BlocoItem[] = [];
 
@@ -43,12 +49,6 @@ export function ModalNovaReserva({
 
   useEffect(() => {
     if (visivel && !estavaVisivelRef.current) {
-      const amanha = new Date();
-      amanha.setDate(amanha.getDate() + 1);
-      const ano = amanha.getFullYear();
-      const mes = String(amanha.getMonth() + 1).padStart(2, "0");
-      const dia = String(amanha.getDate()).padStart(2, "0");
-
       setEspacoId(espacos[0]?.id || "");
       if (unidadeFixaId) {
         setUnidadeId(unidadeFixaId);
@@ -56,7 +56,7 @@ export function ModalNovaReserva({
         const primeiraUnidade = blocos.flatMap((b) => b.unidades)[0];
         setUnidadeId(primeiraUnidade?.id || "");
       }
-      setDataReserva(`${ano}-${mes}-${dia}`);
+      setDataReserva(adicionarDiasBr(1));
       setHoraInicio("14:00");
       setHoraFim("18:00");
       setErro("");
@@ -80,8 +80,8 @@ export function ModalNovaReserva({
       setErro("Selecione uma unidade.");
       return;
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataReserva.trim())) {
-      setErro("Informe a data no formato AAAA-MM-DD.");
+    if (!validarDataBr(dataReserva)) {
+      setErro("Informe uma data válida no formato DD/MM/AAAA.");
       return;
     }
     if (
@@ -92,8 +92,9 @@ export function ModalNovaReserva({
       return;
     }
 
-    const inicioIso = `${dataReserva.trim()}T${horaInicio.trim()}:00-03:00`;
-    const fimIso = `${dataReserva.trim()}T${horaFim.trim()}:00-03:00`;
+    const dataIso = dataBrParaIso(dataReserva);
+    const inicioIso = `${dataIso}T${horaInicio.trim()}:00-03:00`;
+    const fimIso = `${dataIso}T${horaFim.trim()}:00-03:00`;
 
     try {
       setSalvando(true);
@@ -191,11 +192,8 @@ export function ModalNovaReserva({
         </>
       )}
 
-      <Text style={modalFormStyles.label}>Data (AAAA-MM-DD) *</Text>
-      <TextInput
-        style={modalFormStyles.input}
-        placeholder="2026-11-15"
-        placeholderTextColor={cores.textoTerciario}
+      <CampoData
+        label="Data *"
         value={dataReserva}
         onChangeText={(txt) => {
           setDataReserva(txt);

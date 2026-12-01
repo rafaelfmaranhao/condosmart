@@ -12,28 +12,13 @@ import { Aviso } from "@/services/avisoService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
+import { formatarDataHora } from "@/utils/formatadores";
 
 interface ModalDetalhesAvisoProps {
     visivel: boolean;
     aviso: Aviso | null;
     onFechar: () => void;
     onExcluir?: (id: string) => Promise<void> | void;
-}
-
-function formatarDataHora(dataString?: string) {
-    if (!dataString) return "";
-    try {
-        const data = new Date(dataString);
-        return data.toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    } catch {
-        return dataString;
-    }
 }
 
 export function ModalDetalhesAviso({

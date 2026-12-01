@@ -12,6 +12,8 @@ import { CategoriaItem, cadastrarReceita } from "@/services/financeiroService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
+import { CampoData } from "@/components/CampoData";
+import { dataBrParaIso, hojeBr, validarDataBr } from "@/utils/formatadores";
 
 interface ModalAdicionarSaldoProps {
     visivel: boolean;
@@ -35,13 +37,7 @@ export function ModalAdicionarSaldo({
     const [descricao, setDescricao] = useState("");
     const [valorTexto, setValorTexto] = useState("");
     const [categoriaId, setCategoriaId] = useState<string>("");
-    const [dataRecebimento, setDataRecebimento] = useState(() => {
-        const hoje = new Date();
-        const ano = hoje.getFullYear();
-        const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-        const dia = String(hoje.getDate()).padStart(2, "0");
-        return `${ano}-${mes}-${dia}`;
-    });
+    const [dataRecebimento, setDataRecebimento] = useState(() => hojeBr());
     const [salvando, setSalvando] = useState(false);
     const [dropdownAberto, setDropdownAberto] = useState(false);
 
@@ -64,8 +60,8 @@ export function ModalAdicionarSaldo({
             return;
         }
 
-        if (!dataRecebimento || dataRecebimento.length < 10) {
-            Alert.alert("Data inválida", "Informe a data no formato AAAA-MM-DD.");
+        if (!validarDataBr(dataRecebimento)) {
+            Alert.alert("Data inválida", "Informe uma data válida no formato DD/MM/AAAA.");
             return;
         }
 
@@ -78,7 +74,7 @@ export function ModalAdicionarSaldo({
                 categoria_id: catFinal,
                 descricao: descricao.trim(),
                 valor: valorNumerico,
-                data_recebimento: dataRecebimento
+                data_recebimento: dataBrParaIso(dataRecebimento)
             });
 
             // Limpa o formulário
@@ -175,11 +171,8 @@ export function ModalAdicionarSaldo({
             )}
 
             {/* Data de Recebimento */}
-            <Text style={formStyles.label}>Data da Entrada (AAAA-MM-DD)</Text>
-            <TextInput
-                style={formStyles.input}
-                placeholder="AAAA-MM-DD"
-                placeholderTextColor={cores.textoTerciario}
+            <CampoData
+                label="Data da Entrada"
                 value={dataRecebimento}
                 onChangeText={setDataRecebimento}
             />
