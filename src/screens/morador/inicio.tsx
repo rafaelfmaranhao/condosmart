@@ -15,10 +15,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
+import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
+import { Aviso, listarAviso } from "@/services/avisoService";
 import {
     EspacoComumItem,
     ReservaItem,
@@ -27,7 +29,10 @@ import {
     listarEspacos,
     listarReservas,
 } from "@/services/reservaService";
-import { formatarIntervaloReserva } from "@/utils/formatadores";
+import {
+    formatarDataHora,
+    formatarIntervaloReserva,
+} from "@/utils/formatadores";
 
 const ESPACOS_VAZIOS: EspacoComumItem[] = [];
 
@@ -77,7 +82,10 @@ export default function InicioMorador() {
     const [modalReservaVisivel, setModalReservaVisivel] = useState(false);
     const [espacos, setEspacos] = useState<EspacoComumItem[]>([]);
     const [reservas, setReservas] = useState<ReservaItem[]>([]);
+    const [ultimoAviso, setUltimoAviso] = useState<Aviso | null>(null);
+    const [avisoDetalhesVisivel, setAvisoDetalhesVisivel] = useState(false);
     const [carregandoReservas, setCarregandoReservas] = useState(true);
+    const [carregandoAviso, setCarregandoAviso] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [cancelandoId, setCancelandoId] = useState<string | null>(null);
     const [erroReserva, setErroReserva] = useState("");
@@ -94,9 +102,10 @@ export default function InicioMorador() {
             }
 
             try {
-                const [dadosEspacos, dadosReservas] = await Promise.all([
+                const [dadosEspacos, dadosReservas, dadosAvisos] = await Promise.all([
                     listarEspacos(usuario.condominioId).catch(() => [] as EspacoComumItem[]),
                     listarReservas(usuario.condominioId).catch(() => [] as ReservaItem[]),
+                    listarAviso(usuario.condominioId).catch(() => [] as Aviso[]),
                 ]);
 
                 setEspacos(dadosEspacos || []);
@@ -110,10 +119,17 @@ export default function InicioMorador() {
                     .sort((a, b) => new Date(b.inicio).getTime() - new Date(a.inicio).getTime());
 
                 setReservas(minhas);
+
+                const avisosOrdenados = [...(dadosAvisos || [])].sort(
+                    (a, b) =>
+                        new Date(b.criado_em || 0).getTime() - new Date(a.criado_em || 0).getTime()
+                );
+                setUltimoAviso(avisosOrdenados[0] ?? null);
             } catch (error) {
                 console.log("Erro ao carregar dados do morador:", error);
             } finally {
                 setCarregandoReservas(false);
+                setCarregandoAviso(false);
                 setRefreshing(false);
             }
         },
@@ -483,21 +499,71 @@ export default function InicioMorador() {
 
             <View style={[styles.cardMural, styles.sombra]}>
                 <View style={styles.cardMuralHeader}>
-                    <Ionicons
-                        name="notifications-outline"
-                        size={20}
-                        color={ehEscuro ? cores.primaria : cores.primariaEscura}
-                    />
+                    <View style={styles.cardReservasTituloRow}>
+                        <Ionicons
+                            name="notifications-outline"
+                            size={20}
+                            color={ehEscuro ? cores.primaria : cores.primariaEscura}
+                        />
+                        <Text style={styles.cardMuralTitulo}>Último Comunicado</Text>
+                    </View>
 
-                    <Text style={styles.cardMuralTitulo}>Último Comunicado</Text>
+                    <TouchableOpacity
+                        onPress={() => router.push("/morador/comunicacao")}
+                        activeOpacity={0.75}
+                    >
+                        <Text style={styles.verMuralTexto}>Ver mural</Text>
+                    </TouchableOpacity>
                 </View>
 
-                <Text style={styles.avisoTitulo}>Manutenção Preventiva</Text>
+                {carregandoAviso ? (
+                    <ActivityIndicator
+                        size="small"
+                        color={cores.primaria}
+                        style={{ marginVertical: 12 }}
+                    />
+                ) : ultimoAviso ? (
+                    <TouchableOpacity
+                        onPress={() => setAvisoDetalhesVisivel(true)}
+                        activeOpacity={0.75}
+                    >
+                        <View style={styles.avisoTituloLinha}>
+                            <Text style={styles.avisoTitulo} numberOfLines={2}>
+                                {ultimoAviso.titulo}
+                            </Text>
+                            {Boolean(ultimoAviso.destinatario_id) && (
+                                <View style={styles.badgeParticular}>
+                                    <Ionicons
+                                        name="person-outline"
+                                        size={11}
+                                        color={cores.roxo}
+                                    />
+                                    <Text style={styles.badgeParticularTexto}>
+                                        Particular
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
 
-                <Text style={styles.avisoTexto}>
-                    Fique atento aos comunicados oficiais da administração e comunicados
-                    de portaria através da aba Comunicação.
-                </Text>
+                        <Text style={styles.avisoTexto} numberOfLines={3}>
+                            {ultimoAviso.conteudo}
+                        </Text>
+
+                        {ultimoAviso.criado_em ? (
+                            <Text style={styles.avisoData}>
+                                {ultimoAviso.destinatario_id &&
+                                ultimoAviso.destinatario_id === usuario?.usuarioId
+                                    ? `Para você • ${formatarDataHora(ultimoAviso.criado_em)}`
+                                    : formatarDataHora(ultimoAviso.criado_em)}
+                            </Text>
+                        ) : null}
+                    </TouchableOpacity>
+                ) : (
+                    <Text style={styles.avisoTexto}>
+                        Nenhum comunicado publicado até o momento. Os avisos oficiais da
+                        administração aparecerão aqui e na aba Comunicação.
+                    </Text>
+                )}
             </View>
 
             <ModalNovaReserva
@@ -506,6 +572,12 @@ export default function InicioMorador() {
                 onSucesso={handleReservaSucesso}
                 espacos={espacos.length > 0 ? espacos : ESPACOS_VAZIOS}
                 unidadeFixaId={unidadeIdMorador}
+            />
+
+            <ModalDetalhesAviso
+                visivel={avisoDetalhesVisivel}
+                aviso={ultimoAviso}
+                onFechar={() => setAvisoDetalhesVisivel(false)}
             />
         </ScrollView>
     );
@@ -830,6 +902,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         cardMuralHeader: {
             flexDirection: "row",
             alignItems: "center",
+            justifyContent: "space-between",
             gap: 8,
             marginBottom: 10,
         },
@@ -840,11 +913,41 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             color: ehEscuro ? cores.primaria : cores.primariaEscura,
         },
 
+        verMuralTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.primaria,
+        },
+
+        avisoTituloLinha: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+            marginBottom: 4,
+        },
+
         avisoTitulo: {
+            flex: 1,
             fontSize: 15,
             fontFamily: "Inter_600SemiBold",
             color: cores.texto,
-            marginBottom: 4,
+        },
+
+        badgeParticular: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            backgroundColor: cores.roxoFundo,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 999,
+        },
+
+        badgeParticularTexto: {
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 11,
+            color: cores.roxo,
         },
 
         avisoTexto: {
@@ -852,5 +955,12 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             fontSize: 13,
             color: cores.textoSuave,
             lineHeight: 18,
+        },
+
+        avisoData: {
+            fontFamily: "Inter_400Regular",
+            fontSize: 11.5,
+            color: cores.textoTerciario,
+            marginTop: 8,
         },
     });
