@@ -1611,7 +1611,7 @@ export default function FinanceiroProprietario() {
                         <View style={styles.modalLinha}>
                             <Text style={styles.modalRotulo}>Unidade</Text>
                             <Text style={styles.modalDado}>
-                                Bloco {cobrancaCondoSelecionada.bloco} · Unid.{" "}
+                                {cobrancaCondoSelecionada.bloco} · Unid.{" "}
                                 {cobrancaCondoSelecionada.unidade}
                             </Text>
                         </View>

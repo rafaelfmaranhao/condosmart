@@ -137,7 +137,7 @@ export function ModalRegistrarEncomenda({
                     <Text style={styles.selecionadoTexto}>
                         Destino: Apto {unidadeSelecionada.numero}
                         {unidadeSelecionada.bloco
-                            ? ` • Bloco ${unidadeSelecionada.bloco}`
+                            ? ` • ${unidadeSelecionada.bloco}`
                             : ''}
                     </Text>
                 </View>

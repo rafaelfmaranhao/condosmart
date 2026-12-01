@@ -448,7 +448,7 @@ export default function InicioProprietario() {
                                                 {item.categoria}
                                             </Text>
                                             <Text style={styles.itemSub} numberOfLines={1}>
-                                                Bloco {item.bloco} · Unid. {item.unidade} · Vence{" "}
+                                                {item.bloco} · Unid. {item.unidade} · Vence{" "}
                                                 {formatarDataIso(item.data_vencimento)}
                                             </Text>
                                         </View>
@@ -488,7 +488,7 @@ export default function InicioProprietario() {
                 titulo="Detalhes da Cobrança"
                 subtitulo={
                     cobrancaSelecionada
-                        ? `Bloco ${cobrancaSelecionada.bloco} · Unidade ${cobrancaSelecionada.unidade}`
+                        ? `${cobrancaSelecionada.bloco} · Unidade ${cobrancaSelecionada.unidade}`
                         : undefined
                 }
                 icone="receipt-outline"
@@ -515,7 +515,7 @@ export default function InicioProprietario() {
                         <View style={styles.modalLinha}>
                             <Text style={styles.modalRotulo}>Unidade</Text>
                             <Text style={styles.modalDado}>
-                                Bloco {cobrancaSelecionada.bloco} · Unid.{" "}
+                                {cobrancaSelecionada.bloco} · Unid.{" "}
                                 {cobrancaSelecionada.unidade}
                             </Text>
                         </View>

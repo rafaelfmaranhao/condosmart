@@ -8,13 +8,12 @@ import {
     ActivityIndicator,
     RefreshControl,
     Modal,
-    Alert,
     Platform,
     useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Clipboard from "expo-clipboard";
+import { useFocusEffect } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
@@ -101,7 +100,6 @@ export function FinancasMorador() {
     const [refreshing, setRefreshing] = useState<boolean>(false);
 
     const [cobrancaSelecionada, setCobrancaSelecionada] = useState<CobrancaUnificada | null>(null);
-    const [codigoCopiado, setCodigoCopiado] = useState<boolean>(false);
 
     const jaCarregouRef = useRef(false);
     const contextoCarregadoRef = useRef<string | undefined>(undefined);
@@ -138,11 +136,31 @@ export function FinancasMorador() {
 
                 const listaCobrancas = cobrancasRes || [];
                 const cobrancasDoMorador = listaCobrancas.filter((item: any) => {
+                    if (item.unidade_id && usuario.unidadeId) {
+                        return (
+                            String(item.unidade_id).trim().toLowerCase() ===
+                            String(usuario.unidadeId).trim().toLowerCase()
+                        );
+                    }
+                    if (item.unidade && usuario.unidadeNome) {
+                        const mesmaUnidade =
+                            String(item.unidade).trim().toLowerCase() ===
+                            String(usuario.unidadeNome).trim().toLowerCase();
+                        const mesmoBloco =
+                            !item.bloco ||
+                            !usuario.bloco ||
+                            String(item.bloco).trim().toLowerCase() ===
+                                String(usuario.bloco).trim().toLowerCase();
+                        return mesmaUnidade && mesmoBloco;
+                    }
                     if (item.usuario_id && usuario.usuarioId) {
                         return String(item.usuario_id) === String(usuario.usuarioId);
                     }
                     if (item.morador && usuario.nome) {
-                        return item.morador.toLowerCase().trim() === usuario.nome.toLowerCase().trim();
+                        return (
+                            item.morador.toLowerCase().trim() ===
+                            usuario.nome.toLowerCase().trim()
+                        );
                     }
                     return true;
                 });
@@ -162,7 +180,29 @@ export function FinancasMorador() {
                 }
             }
         },
-        [usuario?.condominioId, usuario?.usuarioId, usuario?.vinculoId, usuario?.nome, periodoMes],
+        [
+            usuario?.condominioId,
+            usuario?.unidadeId,
+            usuario?.unidadeNome,
+            usuario?.bloco,
+            usuario?.usuarioId,
+            usuario?.nome,
+            usuario?.vinculoId,
+            periodoMes,
+        ],
+    );
+
+    const carregarDadosRef = useRef(carregarDadosFinanceiros);
+    useEffect(() => {
+        carregarDadosRef.current = carregarDadosFinanceiros;
+    }, [carregarDadosFinanceiros]);
+
+    useFocusEffect(
+        useCallback(() => {
+            if (jaCarregouRef.current) {
+                void carregarDadosRef.current(false, true, true);
+            }
+        }, [])
     );
 
     useEffect(() => {
@@ -193,21 +233,6 @@ export function FinancasMorador() {
         if (cat.includes("limp") || cat.includes("zelad")) return "sparkles-outline";
         if (cat.includes("inter") || cat.includes("ti") || cat.includes("soft")) return "wifi-outline";
         return "receipt-outline";
-    }
-
-    async function handleCopiarCodigoPagamento(item: CobrancaItem) {
-        const codigo =
-            (item as any).codigo_pix ||
-            (item as any).linha_digitavel ||
-            `CONDOSMART-${item.id.slice(0, 8).toUpperCase()}-VENC-${item.data_vencimento}`;
-
-        try {
-            await Clipboard.setStringAsync(codigo);
-            setCodigoCopiado(true);
-            setTimeout(() => setCodigoCopiado(false), 3000);
-        } catch {
-            Alert.alert("Código de Pagamento", codigo);
-        }
     }
 
     const prefixoMes = periodoMes
@@ -509,7 +534,6 @@ export function FinancasMorador() {
                                             style={[styles.itemLinha, index === 0 && { borderTopWidth: 0 }]}
                                             activeOpacity={0.7}
                                             onPress={() => {
-                                                setCodigoCopiado(false);
                                                 setCobrancaSelecionada(item);
                                             }}
                                         >
@@ -739,31 +763,14 @@ export function FinancasMorador() {
                                             </Text>
                                         </View>
 
-                                        {cobrancaSelecionada.statusNormalizado !== "pago" ? (
-                                            <TouchableOpacity
-                                                style={styles.botaoCopiarCodigo}
-                                                activeOpacity={0.8}
-                                                onPress={() => handleCopiarCodigoPagamento(cobrancaSelecionada.original)}
-                                            >
-                                                <Ionicons
-                                                    name={codigoCopiado ? "checkmark-circle" : "copy-outline"}
-                                                    size={18}
-                                                    color={cores.branco}
-                                                />
-                                                <Text style={styles.botaoCopiarCodigoTexto}>
-                                                    {codigoCopiado
-                                                        ? "Código copiado para a área de transferência!"
-                                                        : "Copiar Código PIX / Pagamento"}
-                                                </Text>
-                                            </TouchableOpacity>
-                                        ) : (
+                                        {cobrancaSelecionada.statusNormalizado === "pago" ? (
                                             <View style={styles.avisoQuitado}>
                                                 <Ionicons name="checkmark-circle" size={18} color={cores.sucesso} />
                                                 <Text style={styles.avisoQuitadoTexto}>
                                                     Esta taxa já foi baixada pela administração.
                                                 </Text>
                                             </View>
-                                        )}
+                                        ) : null}
                                     </>
                                 ) : (
                                     <>
@@ -1257,21 +1264,6 @@ const criarEstilos = (cores: PaletaTema) =>
             fontSize: 12.5,
             color: cores.texto,
             lineHeight: 18,
-        },
-        botaoCopiarCodigo: {
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cores.primaria,
-            borderRadius: 12,
-            paddingVertical: 13,
-            gap: 8,
-            marginTop: 18,
-        },
-        botaoCopiarCodigoTexto: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 13,
-            color: cores.branco,
         },
         avisoQuitado: {
             flexDirection: "row",

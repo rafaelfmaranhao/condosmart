@@ -141,14 +141,14 @@ export function TrocaCondominio({ condominioIdInicial, aoFechar, exibirBotao = t
                     >
                         <Text style={s.link}>Continuar como {nomePapel(unico.papel)}</Text>
 
-                        {unico.tipo === "unidade" && <Text style={s.descricao}>Bloco {unico.bloco} · Unidade {unico.unidade}</Text>}
+                        {unico.tipo === "unidade" && <Text style={s.descricao}>{unico.bloco} · Unidade {unico.unidade}</Text>}
                     </TouchableOpacity> : candidatos.map(v => <TouchableOpacity
                         key={v.vinculo_id}
                         disabled={salvando}
                         style={s.card}
                         onPress={() => void selecionar(v)}
                     >
-                        <Text style={s.link}>Bloco {v.bloco} · Unidade {v.unidade}</Text>
+                        <Text style={s.link}>{v.bloco} · Unidade {v.unidade}</Text>
                     </TouchableOpacity>)}
                     {candidatos.length > 1 && <Text style={s.descricao}>Escolha uma unidade para este perfil.</Text>}
                     <TouchableOpacity
