@@ -11,6 +11,7 @@ import { ModalBase } from "./ModalBase";
 import { Aviso } from "@/services/avisoService";
 import { PaletaTema } from "@/constants/theme";
 import { useTema, useEstilos } from "@/contexts/ThemeContext";
+import { useAuth } from "@/screens/auth/AuthContext";
 
 interface ModalDetalhesAvisoProps {
     visivel: boolean;
@@ -43,10 +44,17 @@ export function ModalDetalhesAviso({
 }: ModalDetalhesAvisoProps) {
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
+    const { usuario } = useAuth();
     const [excluindo, setExcluindo] = useState(false);
     const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
 
     if (!aviso) return null;
+
+    const ehParticular = Boolean(aviso.destinatario_id);
+    const paraVoce =
+        ehParticular &&
+        Boolean(usuario?.usuarioId) &&
+        String(aviso.destinatario_id) === String(usuario?.usuarioId);
 
     async function handleExcluir() {
         if (!aviso || !onExcluir) return;
@@ -74,9 +82,9 @@ export function ModalDetalhesAviso({
             onFechar={handleFechar}
             titulo={aviso.titulo}
             subtitulo={`Publicado em ${formatarDataHora(aviso.criado_em) || "Data indisponível"}`}
-            icone="megaphone-outline"
-            corDestaque={ehEscuro ? cores.primaria : "#1769A9"}
-            corIconeFundo={ehEscuro ? cores.primariaFundo : "#D1E6F7"}
+            icone={ehParticular ? "lock-closed-outline" : "megaphone-outline"}
+            corDestaque={ehParticular ? cores.roxo : ehEscuro ? cores.primaria : "#1769A9"}
+            corIconeFundo={ehParticular ? cores.roxoFundo : ehEscuro ? cores.primariaFundo : "#D1E6F7"}
             maxWidth={480}
             salvando={excluindo}
             rodapeCustomizado={
@@ -134,6 +142,17 @@ export function ModalDetalhesAviso({
                 )
             }
         >
+            {ehParticular && (
+                <View style={styles.bannerParticular}>
+                    <Ionicons name="lock-closed-outline" size={15} color={cores.roxo} />
+                    <Text style={styles.bannerParticularTexto}>
+                        {paraVoce
+                            ? "Aviso particular direcionado a você"
+                            : `Aviso particular enviado para ${aviso.destinatario_nome || "usuário"}`}
+                    </Text>
+                </View>
+            )}
+
             <View style={styles.conteudoContainer}>
                 <Text style={styles.conteudoTexto}>{aviso.conteudo}</Text>
             </View>
@@ -143,6 +162,24 @@ export function ModalDetalhesAviso({
 
 function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     return StyleSheet.create({
+        bannerParticular: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            backgroundColor: cores.roxoFundo,
+            borderWidth: 1,
+            borderColor: cores.roxoBorda,
+            borderRadius: 10,
+            paddingHorizontal: 12,
+            paddingVertical: 9,
+            marginBottom: 12,
+        },
+        bannerParticularTexto: {
+            flex: 1,
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 12.5,
+            color: cores.roxo,
+        },
         conteudoContainer: {
             backgroundColor: ehEscuro ? cores.superficieSecundaria : "#F7F9FC",
             borderRadius: 10,
@@ -170,7 +207,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         botaoPrincipalTexto: {
             color: cores.branco,
             fontFamily: "Inter_700Bold",
-            fontWeight: "600",
             fontSize: 14,
         },
         botaoExcluir: {
@@ -188,7 +224,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         botaoExcluirTexto: {
             color: cores.erro,
             fontFamily: "Inter_700Bold",
-            fontWeight: "600",
             fontSize: 14,
         },
         confirmacaoContainer: {

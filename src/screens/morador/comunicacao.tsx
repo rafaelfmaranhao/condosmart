@@ -13,11 +13,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
+import { AvisosCard } from "@/components/CardAvisos";
 import { CardEnquetes } from "@/components/CardEnquetes";
+import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalNovaOcorrencia } from "@/components/modals/ModalNovaOcorrencia";
 import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
+import { Aviso, listarAviso } from "@/services/avisoService";
 import {
   listarEnquetes,
   votarEnquete,
@@ -66,6 +69,8 @@ export default function ComunicacaoMorador() {
   const statusConfig = obterStatusConfig(cores, ehEscuro);
   const { usuario } = useAuth();
 
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null);
   const [enquetes, setEnquetes] = useState<EnqueteItem[]>([]);
   const [ocorrencias, setOcorrencias] = useState<OcorrenciaItem[]>([]);
   const [loadingEnquetes, setLoadingEnquetes] = useState(true);
@@ -78,6 +83,16 @@ export default function ComunicacaoMorador() {
   );
   const unidadeIdMorador =
     vinculoAtivo?.unidade_id || usuario?.vinculos?.[0]?.unidade_id;
+
+  const carregarAvisos = useCallback(async () => {
+    if (!usuario?.condominioId) return;
+    try {
+      const lista = await listarAviso(usuario.condominioId);
+      setAvisos(lista || []);
+    } catch (e) {
+      console.error("Erro ao buscar avisos:", e);
+    }
+  }, [usuario?.condominioId]);
 
   const carregarEnquetes = useCallback(async () => {
     if (!usuario?.condominioId) {
@@ -110,15 +125,16 @@ export default function ComunicacaoMorador() {
   }, [usuario?.condominioId]);
 
   useEffect(() => {
+    carregarAvisos();
     carregarEnquetes();
     carregarOcorrencias();
-  }, [carregarEnquetes, carregarOcorrencias]);
+  }, [carregarAvisos, carregarEnquetes, carregarOcorrencias]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([carregarEnquetes(), carregarOcorrencias()]);
+    await Promise.all([carregarAvisos(), carregarEnquetes(), carregarOcorrencias()]);
     setRefreshing(false);
-  }, [carregarEnquetes, carregarOcorrencias]);
+  }, [carregarAvisos, carregarEnquetes, carregarOcorrencias]);
 
   async function handleVotarEnquete(enqueteId: string, opcaoId: string) {
     await votarEnquete(enqueteId, opcaoId);
@@ -171,6 +187,11 @@ export default function ComunicacaoMorador() {
           {!ehDesktop && <BotaoTema compacto />}
         </View>
       </View>
+
+      <AvisosCard
+        avisos={avisos}
+        onSelecionarAviso={(aviso) => setAvisoSelecionado(aviso)}
+      />
 
       <CardEnquetes
         enquetes={enquetes}
@@ -273,6 +294,12 @@ export default function ComunicacaoMorador() {
           onSucesso={() => carregarOcorrencias()}
         />
       )}
+
+      <ModalDetalhesAviso
+        visivel={!!avisoSelecionado}
+        aviso={avisoSelecionado}
+        onFechar={() => setAvisoSelecionado(null)}
+      />
     </ScrollView>
   );
 }

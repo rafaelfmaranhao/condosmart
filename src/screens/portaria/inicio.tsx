@@ -14,15 +14,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
+import { AvisosCard } from '@/components/CardAvisos';
 import { BotaoTema } from '@/components/SeletorTema';
 import { PaletaTema } from '@/constants/theme';
 import { useEstilos, useTema } from '@/contexts/ThemeContext';
+import { Aviso, listarAviso } from '@/services/avisoService';
 import {
     portariaService,
     AcessoItem,
     EncomendaPendenteItem,
     UnidadePortaria,
 } from '@/services/portariaOperacaoService';
+import { ModalDetalhesAviso } from '@/components/modals/ModalDetalhesAviso';
 import { ModalRegistrarEntrada } from '@/components/modals/ModalRegistrarEntrada';
 import { ModalRegistrarEncomenda } from '@/components/modals/ModalRegistrarEncomenda';
 
@@ -39,6 +42,8 @@ export default function PortariaInicioScreen() {
     const [acessos, setAcessos] = useState<AcessoItem[]>([]);
     const [encomendas, setEncomendas] = useState<EncomendaPendenteItem[]>([]);
     const [unidades, setUnidades] = useState<UnidadePortaria[]>([]);
+    const [avisos, setAvisos] = useState<Aviso[]>([]);
+    const [avisoSelecionado, setAvisoSelecionado] = useState<Aviso | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [modalEntradaVisivel, setModalEntradaVisivel] = useState(false);
@@ -49,14 +54,16 @@ export default function PortariaInicioScreen() {
     const carregarDados = useCallback(async () => {
         if (!condominioId) return;
         try {
-            const [listaAcessos, listaEncomendas, listaUnidades] = await Promise.all([
+            const [listaAcessos, listaEncomendas, listaUnidades, listaAvisos] = await Promise.all([
                 portariaService.listarAcessosRecentes(condominioId),
                 portariaService.listarEncomendasPendentes(condominioId),
                 portariaService.listarUnidades(condominioId),
+                listarAviso(condominioId).catch(() => [] as Aviso[]),
             ]);
             setAcessos(listaAcessos);
             setEncomendas(listaEncomendas);
             setUnidades(listaUnidades);
+            setAvisos(listaAvisos || []);
         } catch (error) {
             console.error('Erro ao carregar painel da portaria:', error);
         } finally {
@@ -233,9 +240,21 @@ export default function PortariaInicioScreen() {
                                 ))
                             )}
                         </View>
+                        {avisos.length > 0 && (
+                            <AvisosCard
+                                avisos={avisos.slice(0, 4)}
+                                onSelecionarAviso={(aviso) => setAvisoSelecionado(aviso)}
+                            />
+                        )}
                     </>
                 )}
             </ScrollView>
+
+            <ModalDetalhesAviso
+                visivel={!!avisoSelecionado}
+                aviso={avisoSelecionado}
+                onFechar={() => setAvisoSelecionado(null)}
+            />
 
             <ModalRegistrarEntrada
                 visivel={modalEntradaVisivel}
