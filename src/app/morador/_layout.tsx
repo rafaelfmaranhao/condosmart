@@ -15,7 +15,6 @@ export default function MoradorLayout() {
     const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const isDesktop = Platform.OS === 'web' && width >= 768;
-    const espacoLateral = Platform.OS === 'web' && width >= 768 ? width * 0.14 : 0;
     const { usuario } = useAuth();
     const { cores } = useTema();
 
@@ -31,7 +30,7 @@ export default function MoradorLayout() {
                         headerShown: false,
 
                         sceneStyle: {
-                            paddingHorizontal: espacoLateral,
+                            paddingHorizontal: isDesktop ? width * 0.15 : 0,
                             backgroundColor: cores.fundo,
                         },
 
