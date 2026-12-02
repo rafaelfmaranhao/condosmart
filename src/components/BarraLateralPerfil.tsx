@@ -195,5 +195,5 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             marginLeft: 4,
         },
 
-        labelAtivo: { color: cores.primaria, fontWeight: "700" },
+        labelAtivo: { color: cores.primaria, fontFamily: "Inter_700Bold", },
     });

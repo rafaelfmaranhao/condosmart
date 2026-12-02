@@ -87,5 +87,3 @@ api.interceptors.response.use((response) => {
 )
 
 export default api
-// Adicione essa linha em services/api.ts
-console.log("URL da API em uso:", api.defaults.baseURL);

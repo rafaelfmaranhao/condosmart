@@ -321,7 +321,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     titulo: {
       fontFamily: "Inter_700Bold",
       fontSize: 24,
-      fontWeight: "800",
       color: cores.texto,
     },
     subtitulo: {
@@ -342,7 +341,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     botaoReclamacaoTexto: {
       color: cores.branco,
       fontSize: 13,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
     },
     secaoCard: {
       backgroundColor: cores.superficie,
@@ -364,7 +363,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     tituloSecao: {
       fontSize: 16,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
       color: cores.texto,
     },
     subtituloSecao: {
@@ -378,7 +377,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     vazioTexto: {
       fontSize: 14,
-      fontWeight: "600",
+      fontFamily: "Inter_600SemiBold",
       color: ehEscuro ? cores.textoSecundario : "#64748B",
     },
     vazioSubtexto: {
@@ -401,7 +400,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     ocorrenciaCategoria: {
       fontSize: 11,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
       color: ehEscuro ? cores.textoSuave : "#64748B",
       letterSpacing: 0.5,
     },
@@ -412,11 +411,11 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     statusBadgeTexto: {
       fontSize: 11,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
     },
     ocorrenciaTitulo: {
       fontSize: 15,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
       color: ehEscuro ? cores.texto : "#1E293B",
     },
     ocorrenciaDescricao: {
@@ -434,7 +433,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     respostaLabel: {
       fontSize: 11.5,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
       color: ehEscuro ? cores.primaria : cores.primariaEscura,
       marginBottom: 2,
     },

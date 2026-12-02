@@ -241,7 +241,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
       paddingVertical: 8,
       borderRadius: 8,
     },
-    botaoAddPorteiroTexto: { color: cores.branco, fontWeight: "600", fontSize: 13 },
+    botaoAddPorteiroTexto: { color: cores.branco, fontFamily: "Inter_600SemiBold", fontSize: 13 },
     boxColaborador: {
       backgroundColor: ehEscuro ? "#173A61" : cores.primariaEscura,
       borderWidth: ehEscuro ? 1 : 0,
@@ -282,7 +282,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
       paddingVertical: 5,
       borderRadius: 20,
     },
-    pillPorteiroTexto: { color: cores.branco, fontSize: 12, fontWeight: "500" },
+    pillPorteiroTexto: { color: cores.branco, fontSize: 12, fontFamily: "Inter_500Medium" },
     boxPendencias: {
       backgroundColor: ehEscuro ? cores.avisoFundo : "#ffefd1",
       borderWidth: 1,
@@ -316,7 +316,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     },
     itemEncomenda: { paddingVertical: 10 },
     itemDivisor: { borderBottomWidth: 1, borderBottomColor: ehEscuro ? cores.avisoBorda : "#f5d38c" },
-    aptoEncomendas: { fontSize: 14, fontWeight: "600", color: cores.texto },
+    aptoEncomendas: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: cores.texto },
     dataEncomendas: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
     textoVazioEncomendas: {
       fontSize: 13,

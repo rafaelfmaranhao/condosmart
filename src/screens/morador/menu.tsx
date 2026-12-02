@@ -217,12 +217,12 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         avatarTexto: {
             color: cores.branco,
             fontSize: 20,
-            fontWeight: "bold",
+            fontFamily: "Inter_700Bold",
         },
 
         usuarioNome: {
             fontSize: 16,
-            fontWeight: "bold",
+            fontFamily: "Inter_700Bold",
             color: cores.texto,
         },
 
@@ -243,7 +243,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
 
         badgePapelTexto: {
             fontSize: 11,
-            fontWeight: "600",
+            fontFamily: "Inter_600SemiBold",
             color: cores.primaria,
         },
 
@@ -265,7 +265,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
 
         botaoLogoutTexto: {
             fontSize: 15,
-            fontWeight: "bold",
+            fontFamily: "Inter_700Bold",
             color: ehEscuro ? cores.erro : "#DC2626",
         },
     });

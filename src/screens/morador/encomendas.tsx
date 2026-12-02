@@ -221,13 +221,13 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
     iconeBox: { padding: 10, borderRadius: 12 },
     iconePendente: { backgroundColor: ehEscuro ? cores.avisoFundo : "#FFF7E6" },
     iconeEntregue: { backgroundColor: ehEscuro ? cores.sucessoFundo : "#E6F9F0" },
-    descricao: { fontSize: 15, fontWeight: "600", color: cores.texto },
+    descricao: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: cores.texto },
     codigo: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
 
     badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
     badgePendente: { backgroundColor: ehEscuro ? cores.avisoFundo : "#FEF3C7" },
     badgeEntregue: { backgroundColor: ehEscuro ? cores.sucessoFundo : "#D1FAE5" },
-    badgeTexto: { fontSize: 11, fontWeight: "700" },
+    badgeTexto: { fontSize: 11, fontFamily: "Inter_700Bold" },
     badgeTextoPendente: { color: ehEscuro ? cores.aviso : "#D97706" },
     badgeTextoEntregue: { color: ehEscuro ? cores.sucesso : "#059669" },
 
@@ -238,9 +238,9 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
 
     loaderBox: { flex: 1, justifyContent: "center", alignItems: "center" },
     vazioBox: { alignItems: "center", justifyContent: "center", paddingVertical: 40, paddingHorizontal: 20 },
-    vazioTitulo: { fontSize: 16, fontWeight: "600", color: ehEscuro ? cores.textoSecundario : "#475569", marginTop: 12 },
+    vazioTitulo: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: ehEscuro ? cores.textoSecundario : "#475569", marginTop: 12 },
     vazioSubtitulo: { fontSize: 13, color: ehEscuro ? cores.textoSuave : "#94A3B8", textAlign: "center", marginTop: 4 },
     erroTexto: { fontSize: 14, color: ehEscuro ? cores.erro : "#EF4444", textAlign: "center", marginTop: 12, marginBottom: 16 },
     retryBotao: { backgroundColor: cores.primaria, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-    retryTexto: { color: cores.branco, fontWeight: "600" },
+    retryTexto: { color: cores.branco, fontFamily: "Inter_600SemiBold" },
   });

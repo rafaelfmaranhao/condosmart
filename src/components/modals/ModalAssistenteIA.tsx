@@ -330,13 +330,13 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     },
     headerTitulo: {
       fontSize: 15,
-      fontWeight: "700",
+      fontFamily: "Inter_700Bold",
       color: ehEscuro ? cores.texto : "#1E293B",
     },
     headerSubtitulo: {
       fontSize: 11.5,
       color: ehEscuro ? cores.sucesso : "#10B981",
-      fontWeight: "600",
+      fontFamily: "Inter_600Semibold",
     },
     headerAcoes: {
       flexDirection: "row",
@@ -401,7 +401,7 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     },
     sugestoesTitulo: {
       fontSize: 12,
-      fontWeight: "600",
+      fontFamily: "Inter_600SemiBold",
       color: ehEscuro ? cores.textoSuave : "#64748B",
       marginBottom: 6,
     },
@@ -421,7 +421,7 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
     sugestaoChipTexto: {
       fontSize: 12,
       color: ehEscuro ? cores.primaria : "#1769A9",
-      fontWeight: "600",
+      fontFamily: "Inter_600SemiBold",
     },
     inputBar: {
       flexDirection: "row",

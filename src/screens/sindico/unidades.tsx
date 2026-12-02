@@ -745,7 +745,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         cardVazioTitulo: {
             fontFamily: "Inter_700Bold",
             fontSize: 17,
-            fontWeight: "700",
             color: cores.texto,
             marginBottom: 6,
         },

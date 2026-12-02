@@ -527,7 +527,6 @@ function criarEstilos(cores: PaletaTema) {
         abaModoTextoAtivo: {
             fontFamily: "Inter_700Bold",
             color: cores.primaria,
-            fontWeight: "700",
         },
         opcoesEscopoLinha: {
             flexDirection: "row",

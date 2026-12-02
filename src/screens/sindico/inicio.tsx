@@ -839,6 +839,5 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             fontFamily: "Inter_700Bold",
             fontSize: 13.5,
             color: cores.branco,
-            fontWeight: "700",
         },
     });

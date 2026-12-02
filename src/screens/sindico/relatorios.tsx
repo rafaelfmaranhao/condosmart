@@ -262,14 +262,6 @@ export function RelatoriosFinanceirosScreen() {
         }));
     }
 
-    function handleImprimir() {
-        if (Platform.OS === "web") {
-            window.print();
-        } else {
-            Alert.alert("Exportar Relatório", "Para salvar em PDF ou imprimir, acesse o CondoSmart pelo navegador.");
-        }
-    }
-
     // Totais calculados
     const totalReceitas = relFluxo?.totais?.receitas_total ?? 0;
     const totalDespesasPagas = relFluxo?.totais?.despesas_pagas ?? 0;
@@ -309,16 +301,6 @@ export function RelatoriosFinanceirosScreen() {
                 </View>
 
                 {!ehDesktop && <BotaoTema compacto />}
-
-                {/* Botão de Imprimir (Precisa de ajuste) */}
-                {/* <TouchableOpacity
-                    style={styles.botaoImprimir}
-                    onPress={handleImprimir}
-                    activeOpacity={0.8}
-                >
-                    <Ionicons name="print-outline" size={17} color={cores.primaria} />
-                    <Text style={styles.botaoImprimirTexto}>Imprimir / PDF</Text>
-                </TouchableOpacity> */}
             </View>
 
             {/* Seletor de Período Opcional */}
@@ -1072,23 +1054,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
             fontFamily: "Inter_400Regular",
             fontSize: 12,
             color: cores.textoSuave,
-        },
-        botaoImprimir: {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: cores.superficie,
-            borderWidth: 1,
-            borderColor: cores.primaria,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 10,
-            gap: 6,
-            ...(Platform.OS === "web" ? { cursor: "pointer" as any } : {}),
-        },
-        botaoImprimirTexto: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 12,
-            color: cores.primaria,
         },
         cardFiltros: {
             backgroundColor: cores.superficie,

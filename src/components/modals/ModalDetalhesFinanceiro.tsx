@@ -155,7 +155,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         titulo: {
             fontFamily: "Inter_700Bold",
             fontSize: 20,
-            fontWeight: "700",
             color: cores.texto,
             marginBottom: 2,
         },
@@ -185,7 +184,6 @@ function criarEstilos(cores: PaletaTema, ehEscuro: boolean) {
         valorTexto: {
             fontFamily: "Inter_700Bold",
             fontSize: 22,
-            fontWeight: "800",
             color: cores.texto,
         },
         statusBadge: {

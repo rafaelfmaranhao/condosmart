@@ -180,7 +180,6 @@ const criarEstilos = (cores: PaletaTema) =>
         titulo: {
             fontFamily: "Inter_700Bold",
             fontSize: 24,
-            fontWeight: "800",
             color: cores.texto,
         },
         subtitulo: {

@@ -76,14 +76,12 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         cardTitulo: {
             fontFamily: "Inter_700Bold",
             fontSize: 14,
-            fontWeight: "700",
             color: cores.texto,
         },
         subtituloAction: {
             fontFamily: "Inter",
             fontSize: 12.5,
             color: ehEscuro ? cores.primaria : cores.primariaEscura,
-            fontWeight: "600",
         },
         linhaComBorda: {
             flexDirection: "row",
@@ -108,7 +106,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         },
         nomeVisitante: {
             fontSize: 13.5,
-            fontWeight: "600",
             color: cores.texto,
         },
         subtitulo: {
@@ -119,7 +116,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) =>
         horaTexto: {
             fontSize: 12.5,
             color: cores.texto,
-            fontWeight: "500",
         },
         textoVazio: {
             fontSize: 13,
