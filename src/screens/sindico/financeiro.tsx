@@ -9,7 +9,6 @@ import {
     RefreshControl,
     Alert,
     Platform,
-    useWindowDimensions
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,7 +31,6 @@ import { ModalNovaDespesa } from "@/components/modals/ModalNovaDespesa";
 import { ModalDetalhesFinanceiro } from "@/components/modals/ModalDetalhesFinanceiro";
 import { ModalAdicionarSaldo } from "@/components/modals/ModalAdicionarSaldo";
 import { ModalNovaCobranca } from "@/components/modals/ModalNovaCobranca";
-import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
 import { PaletaTema } from "@/constants/theme";
@@ -45,8 +43,6 @@ export function FinancasSindico() {
     const { usuario } = useAuth();
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [periodoMes, setPeriodoMes] = useState<PeriodoMes | null>(() => {
         const hoje = new Date();
@@ -238,7 +234,6 @@ export function FinancasSindico() {
                     </View>
                     <View style={styles.headerDireita}>
                         <SeletorPeriodo periodo={periodoMes} onChange={setPeriodoMes} />
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 

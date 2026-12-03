@@ -6,8 +6,6 @@ import {
     View,
     StyleSheet,
     ActivityIndicator,
-    Platform,
-    useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,7 +23,6 @@ import {
 import { obterEstruturaCondominio, BlocoItem } from "@/services/unidadeService";
 import { ModalNovoEspaco } from "@/components/modals/ModalNovoEspaco";
 import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
-import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
@@ -42,8 +39,6 @@ export function ReservasScreen() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [espacos, setEspacos] = useState<EspacoComumItem[]>([]);
     const [reservas, setReservas] = useState<ReservaItem[]>([]);
@@ -146,7 +141,6 @@ export function ReservasScreen() {
                             <Text style={styles.titulo}>Áreas Comuns & Reservas</Text>
                             <Text style={styles.subtitulo}>Gerencie espaços e solicitações do condomínio</Text>
                         </View>
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
 
                     {erroGeral ? (

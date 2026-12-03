@@ -7,8 +7,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  Platform,
-  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,7 +16,6 @@ import { AvisosCard } from "@/components/CardAvisos";
 import { CardEnquetes } from "@/components/CardEnquetes";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalNovaOcorrencia } from "@/components/modals/ModalNovaOcorrencia";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { Aviso, listarAviso } from "@/services/avisoService";
@@ -64,8 +61,6 @@ function obterStatusConfig(
 
 export default function ComunicacaoMorador() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const ehDesktop = Platform.OS === "web" && width >= 768;
   const { cores, ehEscuro } = useTema();
   const styles = useEstilos(criarEstilos);
   const statusConfig = obterStatusConfig(cores, ehEscuro);
@@ -175,7 +170,6 @@ export default function ComunicacaoMorador() {
             <Ionicons name="add-circle-outline" size={18} color={cores.branco} />
             <Text style={styles.botaoReclamacaoTexto}>Reclamação</Text>
           </TouchableOpacity>
-          {!ehDesktop && <BotaoTema compacto />}
         </View>
       </View>
 

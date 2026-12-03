@@ -6,14 +6,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
-  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ModalCadastrarPorteiro } from "@/components/modals/ModalCadastrarPorteiro";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { listarPorteiro, PorteiroItem } from "@/services/porteiroService";
@@ -26,8 +23,6 @@ export function PortariaSindicoScreen() {
   const { usuario } = useAuth();
   const { cores, ehEscuro } = useTema();
   const styles = useEstilos(criarEstilos);
-  const { width } = useWindowDimensions();
-  const ehDesktop = Platform.OS === "web" && width >= 768;
   const condominioId = usuario?.condominioId || "";
 
   const [modalVisivel, setModalVisivel] = useState(false);
@@ -104,7 +99,6 @@ export function PortariaSindicoScreen() {
               <Ionicons name="person-add" size={16} color={cores.branco} />
               <Text style={styles.botaoAddPorteiroTexto}>+ Porteiro</Text>
             </TouchableOpacity>
-            {!ehDesktop && <BotaoTema compacto />}
           </View>
         </View>
         <Text style={styles.subtitulo}>

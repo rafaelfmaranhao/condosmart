@@ -2,13 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Image,
-    Platform,
     RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
-    useWindowDimensions,
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +15,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { AvisosCard } from "@/components/CardAvisos";
 import { ModalBase } from "@/components/modals/ModalBase";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
-import { BotaoTema } from "@/components/SeletorTema";
 import { adaptarCorTema, PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
@@ -54,8 +51,6 @@ export default function InicioProprietario() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [dados, setDados] = useState<PainelProprietario | null>(null);
     const [avisos, setAvisos] = useState<Aviso[]>([]);
@@ -170,8 +165,6 @@ export default function InicioProprietario() {
                             </Text>
                         </View>
                     </View>
-
-                    {!ehDesktop && <BotaoTema compacto />}
                 </View>
 
                 {/* Banner de erro com tentativa de recarga */}

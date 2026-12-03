@@ -1,20 +1,17 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
-    Platform,
     RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
-    useWindowDimensions,
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
@@ -36,8 +33,6 @@ export default function UnidadesProprietario() {
     const { usuario, selecionarPerfil } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [dados, setDados] = useState<PainelProprietario | null>(null);
     const [loading, setLoading] = useState(true);
@@ -199,7 +194,6 @@ export default function UnidadesProprietario() {
                         {usuario?.condominioNome || "Imóveis vinculados neste condomínio"}
                     </Text>
                 </View>
-                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             {erroConsulta ? (

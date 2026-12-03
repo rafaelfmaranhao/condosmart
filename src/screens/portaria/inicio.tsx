@@ -8,14 +8,12 @@ import {
     RefreshControl,
     ActivityIndicator,
     Platform,
-    useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
 import { AvisosCard } from '@/components/CardAvisos';
-import { BotaoTema } from '@/components/SeletorTema';
 import { PaletaTema } from '@/constants/theme';
 import { useEstilos, useTema } from '@/contexts/ThemeContext';
 import { Aviso, listarAviso } from '@/services/avisoService';
@@ -35,8 +33,6 @@ export default function PortariaInicioScreen() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === 'web' && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [acessos, setAcessos] = useState<AcessoItem[]>([]);
@@ -107,7 +103,6 @@ export default function PortariaInicioScreen() {
                             <Text style={styles.preTitulo}>PORTARIA AGORA</Text>
                             <Text style={styles.titulo}>Controle de Portaria</Text>
                         </View>
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                     <Text style={styles.subtitulo}>
                         Olá, {usuario?.nome?.split(' ')[0] || 'Porteiro'} • Operação do turno

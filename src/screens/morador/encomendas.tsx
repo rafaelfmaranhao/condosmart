@@ -7,13 +7,10 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  Platform,
-  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/screens/auth/AuthContext";
-import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
@@ -21,8 +18,6 @@ import { listarMinhasEncomendas, Encomendas } from "@/services/encomendaService"
 
 export default function MoradorEncomendasScreen() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const ehDesktop = Platform.OS === "web" && width >= 768;
   const { cores, ehEscuro } = useTema();
   const styles = useEstilos(criarEstilos);
   const { usuario } = useAuth();
@@ -123,7 +118,6 @@ export default function MoradorEncomendasScreen() {
           <Text style={styles.titulo}>Minhas Encomendas</Text>
           <Text style={styles.subtitulo}>Acompanhe as encomendas recebidas na portaria</Text>
         </View>
-        {!ehDesktop && <BotaoTema compacto />}
       </View>
 
       {/* SEGMENTED CONTROL (ABAS DE FILTRO) */}

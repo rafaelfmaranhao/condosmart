@@ -9,7 +9,6 @@ import {
     RefreshControl,
     Alert,
     Platform,
-    useWindowDimensions
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,7 +25,6 @@ import { ModalNovoBloco } from "@/components/modals/ModalNovoBloco";
 import { ModalNovaUnidade } from "@/components/modals/ModalNovaUnidade";
 import { ModalVincularMorador } from "@/components/modals/ModalVincularMorador";
 import { ModalNovaCobranca } from "@/components/modals/ModalNovaCobranca";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 
@@ -35,8 +33,6 @@ export function UnidadesScreen() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [estrutura, setEstrutura] = useState<BlocoItem[]>([]);
@@ -233,8 +229,6 @@ export function UnidadesScreen() {
                             <Ionicons name="add" size={16} color={cores.branco} />
                             <Text style={styles.botaoNovaUnidadeTexto}>Unidade</Text>
                         </TouchableOpacity>
-
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 

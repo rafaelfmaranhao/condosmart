@@ -16,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
-import { BotaoTema } from "@/components/SeletorTema";
 import { CampoData } from "@/components/CampoData";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
@@ -90,7 +89,6 @@ export function RelatoriosFinanceirosScreen() {
     const styles = useEstilos(criarEstilos);
     const { width } = useWindowDimensions();
     const telaCompacta = width < 768;
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     useEffect(() => {
         if (!loadingAuth) {
@@ -299,8 +297,6 @@ export function RelatoriosFinanceirosScreen() {
                         <Text style={styles.subtitulo}>Balancete, evolução e inadimplência</Text>
                     </View>
                 </View>
-
-                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             {/* Seletor de Período Opcional */}

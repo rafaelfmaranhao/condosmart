@@ -9,13 +9,11 @@ import {
     ActivityIndicator,
     TextInput,
     Platform,
-    useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
-import { BotaoTema } from '@/components/SeletorTema';
 import { PaletaTema } from '@/constants/theme';
 import { useEstilos, useTema } from '@/contexts/ThemeContext';
 import {
@@ -32,8 +30,6 @@ export default function PortariaEncomendasScreen() {
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
     const modalFormStyles = useModalFormStyles();
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === 'web' && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [encomendas, setEncomendas] = useState<EncomendaPendenteItem[]>([]);
@@ -145,7 +141,6 @@ export default function PortariaEncomendasScreen() {
                                 <Ionicons name="add" size={18} color={cores.branco} />
                                 <Text style={styles.novoBtnTexto}>Receber</Text>
                             </TouchableOpacity>
-                            {!ehDesktop && <BotaoTema compacto />}
                         </View>
                     </View>
                     <Text style={styles.subtitulo}>

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Platform,
     RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,7 +12,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvisosCard } from "@/components/CardAvisos";
 import { CardEnquetes } from "@/components/CardEnquetes";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "@/screens/auth/AuthContext";
@@ -31,8 +28,6 @@ export default function ComunicacaoProprietario() {
     const { usuario } = useAuth();
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const condominio = usuario?.condominioId;
 
@@ -123,7 +118,6 @@ export default function ComunicacaoProprietario() {
                     <Text style={styles.titulo}>Comunicação</Text>
                     <Text style={styles.subtitulo}>Avisos, enquetes e comunicados</Text>
                 </View>
-                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             {erro ? (

@@ -59,23 +59,23 @@ export default function SindicoLayout() {
                     />
 
                     <Tabs.Screen
-                        name="financeiro"
+                        name="unidades"
                         options={{
-                            title: 'Financeiro',
+                            title: 'Unidades',
                             tabBarIcon: ({ color, size }) => <Ionicons
-                                name="receipt-outline"
-                                size={size}
-                                color={color}
+                            name="grid-outline"
+                            size={size}
+                            color={color}
                             />,
                         }}
                     />
 
                     <Tabs.Screen
-                        name="unidades"
+                        name="financeiro"
                         options={{
-                            title: 'Unidades',
+                            title: 'Financeiro',
                             tabBarIcon: ({ color, size }) => <Ionicons
-                                name="grid-outline"
+                                name="receipt-outline"
                                 size={size}
                                 color={color}
                             />,

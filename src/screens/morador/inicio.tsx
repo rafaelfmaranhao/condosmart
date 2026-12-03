@@ -6,7 +6,6 @@ import {
     TouchableOpacity,
     StyleSheet,
     Platform,
-    useWindowDimensions,
     RefreshControl,
     ActivityIndicator,
     Alert,
@@ -17,7 +16,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useAuth } from "@/screens/auth/AuthContext";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalNovaReserva } from "@/components/modals/ModalNovaReserva";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { Aviso, listarAviso } from "@/services/avisoService";
@@ -71,8 +69,6 @@ function obterMetaStatusReserva(status: StatusReserva, cores: PaletaTema) {
 
 export default function InicioMorador() {
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
     const { usuario } = useAuth();
@@ -208,8 +204,6 @@ export default function InicioMorador() {
                         Acompanhe os avisos e a movimentação do seu condomínio
                     </Text>
                 </View>
-
-                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             <TouchableOpacity

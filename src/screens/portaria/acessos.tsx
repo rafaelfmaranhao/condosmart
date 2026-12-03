@@ -8,13 +8,11 @@ import {
     RefreshControl,
     ActivityIndicator,
     Platform,
-    useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/screens/auth/AuthContext';
-import { BotaoTema } from '@/components/SeletorTema';
 import { PaletaTema } from '@/constants/theme';
 import { useEstilos, useTema } from '@/contexts/ThemeContext';
 import {
@@ -31,8 +29,6 @@ export default function PortariaAcessosScreen() {
     const { usuario } = useAuth();
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === 'web' && width >= 768;
     const condominioId = usuario?.condominioId;
 
     const [acessos, setAcessos] = useState<AcessoItem[]>([]);
@@ -118,7 +114,6 @@ export default function PortariaAcessosScreen() {
                                 <Ionicons name="add" size={18} color={cores.branco} />
                                 <Text style={styles.novoBtnTexto}>Entrada</Text>
                             </TouchableOpacity>
-                            {!ehDesktop && <BotaoTema compacto />}
                         </View>
                     </View>
                     <Text style={styles.subtitulo}>Entradas e saídas do condomínio</Text>

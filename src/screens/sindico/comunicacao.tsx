@@ -6,8 +6,6 @@ import {
     StyleSheet,
     ActivityIndicator,
     RefreshControl,
-    Platform,
-    useWindowDimensions,
 } from "react-native";
 import { useState, useCallback } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,7 +20,6 @@ import ModalAvisoComponent from "@/components/modals/ModalNovoAviso";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalNovaEnquete } from "@/components/modals/ModalNovaEnquete";
 import { ModalResponderOcorrencia } from "@/components/modals/ModalResponderOcorrencia";
-import { BotaoTema } from "@/components/SeletorTema";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "../auth/AuthContext";
@@ -73,8 +70,6 @@ export default function ComunicacaoScreen() {
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
     const statusConfig = obterStatusConfig(cores, ehEscuro);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [abaAtiva, setAbaAtiva] = useState<AbaComunicacao>("todos");
     const [filtroOcorrencia, setFiltroOcorrencia] = useState<FiltroStatusOcorrencia>("todas");
@@ -216,7 +211,6 @@ export default function ComunicacaoScreen() {
                         Avisos, enquetes e reclamações dos moradores
                     </Text>
                 </View>
-                {!ehDesktop && <BotaoTema compacto />}
             </View>
 
             <AbasSegmentadas

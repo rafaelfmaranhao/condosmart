@@ -8,14 +8,11 @@ import {
     ActivityIndicator,
     RefreshControl,
     Modal,
-    Platform,
-    useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
-import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
 import { PaletaTema } from "@/constants/theme";
@@ -79,8 +76,6 @@ function normalizarStatusParticular(status: Particular["status"]): StatusNormali
 
 export function FinancasMorador() {
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
     const { cores } = useTema();
     const styles = useEstilos(criarEstilos);
     const { usuario } = useAuth();
@@ -332,7 +327,6 @@ export function FinancasMorador() {
                     </View>
                     <View style={styles.headerAcoes}>
                         <SeletorPeriodo periodo={periodoMes} onChange={setPeriodoMes} />
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 

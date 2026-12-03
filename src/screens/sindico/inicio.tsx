@@ -10,8 +10,6 @@ import {
   ActivityIndicator,
   Image,
   RefreshControl,
-  Platform,
-  useWindowDimensions,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,7 +19,6 @@ import { AvisosCard } from "@/components/CardAvisos";
 import ModalAvisoComponent from "@/components/modals/ModalNovoAviso";
 import { ModalDetalhesAviso } from "@/components/modals/ModalDetalhesAviso";
 import { ModalAssistenteIA } from "@/components/modals/ModalAssistenteIA";
-import { BotaoTema } from "@/components/SeletorTema";
 import { adaptarCorTema, PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 import { useAuth } from "../auth/AuthContext";
@@ -42,8 +39,6 @@ export function SindicoDashboard() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [dados, setDados] = useState<DashboardData | null>(null);
@@ -178,7 +173,6 @@ export function SindicoDashboard() {
 
                     <View style={styles.headerAcoes}>
                         <ButtonAviso onPress={() => setModalAvisoVisivel(true)} />
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
-    Platform,
     RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
-    useWindowDimensions,
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +15,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { isAxiosError } from "axios";
 import { ModalBase, useModalFormStyles } from "@/components/modals/ModalBase";
 import { CampoData } from "@/components/CampoData";
-import { BotaoTema } from "@/components/SeletorTema";
 import { AbasSegmentadas } from "@/components/AbasSegmentadas";
 import { PeriodoMes, SeletorPeriodo } from "@/components/SeletorPeriodo";
 import { adaptarCorTema, PaletaTema } from "@/constants/theme";
@@ -402,8 +399,6 @@ export default function FinanceiroProprietario() {
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
     const styles = useEstilos(criarEstilos);
-    const { width } = useWindowDimensions();
-    const ehDesktop = Platform.OS === "web" && width >= 768;
 
     const [abaAtiva, setAbaAtiva] = useState<AbaFinanceiro>(
         aba === "condominio" ? "condominio" : "particulares",
@@ -673,7 +668,6 @@ export default function FinanceiroProprietario() {
                             onChange={handleAlterarPeriodo}
                             mesAbreviado
                         />
-                        {!ehDesktop && <BotaoTema compacto />}
                     </View>
                 </View>
 
