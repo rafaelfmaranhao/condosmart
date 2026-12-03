@@ -36,9 +36,9 @@ export default function ProprietarioLayout() {
                         tabBarInactiveTintColor: cores.textoSuave,
                         tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 10 },
                         tabBarStyle: {
-                            height: 58 + insets.bottom,
+                            height: 63 + insets.bottom,
                             paddingBottom: Math.max(insets.bottom, 6),
-                            paddingTop: 6,
+                            paddingTop: 4,
                             backgroundColor: cores.tabBarFundo,
                             borderTopColor: cores.tabBarBorda,
                         },

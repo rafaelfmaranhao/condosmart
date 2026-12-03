@@ -36,9 +36,9 @@ export default function PortariaLayout() {
                         tabBarActiveTintColor: cores.primaria,
                         tabBarInactiveTintColor: cores.textoSuave,
                         tabBarStyle: {
-                            height: 56 + insets.bottom,
-                            paddingBottom: insets.bottom > 0 ? insets.bottom : 6,
-                            paddingTop: 6,
+                            height: 63 + insets.bottom,
+                            paddingBottom: Math.max(insets.bottom, 6),
+                            paddingTop: 4,
                             width: '100%',
                             backgroundColor: cores.tabBarFundo,
                             borderTopColor: cores.tabBarBorda,
