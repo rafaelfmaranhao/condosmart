@@ -123,6 +123,36 @@ export function dataBrParaIso(valor: string): string {
     return valor.trim().split("/").reverse().join("-");
 }
 
+export function formatarCpfInput(texto: string): string {
+    const digitos = texto.replace(/\D/g, "").slice(0, 11);
+    if (digitos.length <= 3) return digitos;
+    if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+    if (digitos.length <= 9) {
+        return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+    }
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+}
+
+export function validarCpf(valor: string): boolean {
+    const digitos = valor.replace(/\D/g, "");
+    return digitos.length === 11;
+}
+
+export function formatarCNPJ(valor: string): string {
+    const limpo = valor.replace(/\D/g, "").slice(0, 14);
+
+    return limpo
+        .replace(/^(\d{2})(\d)/, "$1.$2")
+        .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/\.(\d{3})(\d)/, ".$1/$2")
+        .replace(/(\d{4})(\d)/, "$1-$2");
+}
+
+export function validarTamanhoCNPJ(cnpj: string): boolean {
+    const limpo = cnpj.replace(/\D/g, "");
+    return limpo.length === 14;
+}
+
 export function normalizarTexto(texto: string): string {
     return texto
         .normalize("NFD")

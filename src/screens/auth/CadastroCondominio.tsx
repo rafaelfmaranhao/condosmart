@@ -13,7 +13,7 @@ import {
 import { useRouter } from "expo-router";
 import { useAuth } from "./AuthContext";
 import { cadastrarCondominio } from "@/services/condominioService";
-import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
+import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/formatadores";
 import { PaletaTema } from "@/constants/theme";
 import { useEstilos, useTema } from "@/contexts/ThemeContext";
 

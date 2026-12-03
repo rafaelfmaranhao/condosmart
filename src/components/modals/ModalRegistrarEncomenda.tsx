@@ -135,7 +135,7 @@ export function ModalRegistrarEncomenda({
                 <View style={styles.selecionadoBanner}>
                     <Ionicons name="checkmark-circle" size={18} color={corTeal} />
                     <Text style={styles.selecionadoTexto}>
-                        Destino: Apto {unidadeSelecionada.numero}
+                        Destino: {unidadeSelecionada.numero}
                         {unidadeSelecionada.bloco
                             ? ` • ${unidadeSelecionada.bloco}`
                             : ''}
@@ -174,7 +174,7 @@ export function ModalRegistrarEncomenda({
                                             ativo && styles.unidadeChipTextoAtivo,
                                         ]}
                                     >
-                                        {u.bloco ? `${u.bloco} • ` : ''}Apto {u.numero}
+                                        {u.bloco ? `${u.bloco} • ` : ''}{u.numero}
                                     </Text>
                                 </TouchableOpacity>
                             );

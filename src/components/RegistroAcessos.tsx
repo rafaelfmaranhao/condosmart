@@ -45,7 +45,7 @@ export function RegistroAcessComponent({ acessos, carregando }: RegistroAcessCom
                             <View>
                                 <Text style={styles.nomeVisitante}>{visitante.nome_visitante}</Text>
                                 <Text style={styles.subtitulo}>
-                                    Apto {visitante.unidade_numero} • {visitante.tipo}
+                                    {visitante.unidade_numero} • {visitante.tipo}
                                 </Text>
                             </View>
                         </View>

@@ -16,6 +16,7 @@ import {
 } from '@/services/portariaOperacaoService';
 import { PaletaTema } from '@/constants/theme';
 import { useTema, useEstilos } from '@/contexts/ThemeContext';
+import { formatarCpfInput, validarCpf } from '@/utils/formatadores';
 import { ModalBase, useModalFormStyles } from './ModalBase';
 
 interface ModalRegistrarEntradaProps {
@@ -69,12 +70,22 @@ export function ModalRegistrarEntrada({
             return;
         }
 
+        if (!documento.trim()) {
+            setErroForm('Informe o CPF do visitante ou prestador.');
+            return;
+        }
+
+        if (!validarCpf(documento)) {
+            setErroForm('Informe um CPF com 11 dígitos (000.000.000-00).');
+            return;
+        }
+
         setErroForm('');
         setSalvando(true);
         try {
             await portariaService.registrarEntrada(condominioId, {
                 nome_visitante: nomeVisitante.trim(),
-                documento: documento.trim() || undefined,
+                documento: formatarCpfInput(documento),
                 tipo,
                 unidade_id: unidadeId,
                 observacao: observacao.trim() || undefined,
@@ -124,13 +135,18 @@ export function ModalRegistrarEntrada({
                 }}
             />
 
-            <Text style={modalFormStyles.label}>Documento (RG / CPF)</Text>
+            <Text style={modalFormStyles.label}>CPF *</Text>
             <TextInput
                 style={modalFormStyles.input}
-                placeholder="Opcional"
+                placeholder="000.000.000-00"
                 placeholderTextColor={cores.placeholder}
+                keyboardType="numeric"
+                maxLength={14}
                 value={documento}
-                onChangeText={setDocumento}
+                onChangeText={(t) => {
+                    setDocumento(formatarCpfInput(t));
+                    setErroForm('');
+                }}
             />
 
             <Text style={modalFormStyles.label}>Tipo de acesso</Text>
@@ -177,7 +193,7 @@ export function ModalRegistrarEntrada({
                 <Ionicons name="location-outline" size={16} color={cores.primaria} />
                 <Text style={styles.selecionadoTexto}>
                     {unidadeSelecionada
-                        ? `Apto ${unidadeSelecionada.numero}${
+                        ? `${unidadeSelecionada.numero}${
                               unidadeSelecionada.bloco
                                   ? ` • Bloco ${unidadeSelecionada.bloco}`
                                   : ''
@@ -226,7 +242,7 @@ export function ModalRegistrarEntrada({
                                         ativo && styles.unidadeChipTextoAtivo,
                                     ]}
                                 >
-                                    {u.bloco ? `${u.bloco} • ` : ''}Apto {u.numero}
+                                    {u.bloco ? `${u.bloco} • ` : ''}{u.numero}
                                 </Text>
                             </TouchableOpacity>
                         );

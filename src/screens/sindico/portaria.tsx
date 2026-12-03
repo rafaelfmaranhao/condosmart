@@ -174,7 +174,7 @@ export function PortariaSindicoScreen() {
             encomendas.map((p, index)=>(
               <View key={p.id} style={[styles.itemEncomenda, index < encomendas.length - 1 && styles.itemDivisor]}>
                 <Text style={styles.aptoEncomendas}>
-                  Apto {p.unidade_numero} - {p.descricao}
+                  {p.unidade_numero} - {p.descricao}
                 </Text>
                 <Text style={styles.dataEncomendas}>
                   Aguardando retirada desde {p.data_recebimento}

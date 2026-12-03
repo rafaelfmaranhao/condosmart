@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Text, TextInput } from "react-native";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { Condominio, cadastrarCondominio } from "@/services/condominioService";
-import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/cnpjValidator";
+import { formatarCNPJ, validarTamanhoCNPJ } from "@/utils/formatadores";
 import { useTema } from "@/contexts/ThemeContext";
 
 interface ModalCondominioProps {
