@@ -4,8 +4,7 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    StyleSheet,
-    ScrollView
+    StyleSheet
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlocoItem, criarUnidade } from "@/services/unidadeService";
@@ -118,11 +117,7 @@ export function ModalNovaUnidade({
                     </Text>
                 </View>
             ) : (
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={formStyles.chipsScroll}
-                >
+                <View style={formStyles.chipsWrap}>
                     {blocos.map((b) => {
                         const selecionado = b.id === blocoId;
                         return (
@@ -152,7 +147,7 @@ export function ModalNovaUnidade({
                             </TouchableOpacity>
                         );
                     })}
-                </ScrollView>
+                </View>
             )}
 
             {/* Número / Identificação */}

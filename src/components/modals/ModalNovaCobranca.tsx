@@ -305,11 +305,7 @@ export function ModalNovaCobranca({
                     </View>
 
                     <Text style={modalFormStyles.label}>Filtrar por Bloco (Opcional)</Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        style={modalFormStyles.chipsScroll}
-                    >
+                    <View style={modalFormStyles.chipsWrap}>
                         <TouchableOpacity
                             style={[
                                 modalFormStyles.chipItem,
@@ -349,16 +345,12 @@ export function ModalNovaCobranca({
                                 </TouchableOpacity>
                             );
                         })}
-                    </ScrollView>
+                    </View>
                 </>
             ) : (
                 <>
                     <Text style={modalFormStyles.label}>Selecione o Bloco</Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        style={modalFormStyles.chipsScroll}
-                    >
+                    <View style={modalFormStyles.chipsWrap}>
                         {blocos.map(b => {
                             const ativo = blocoIndividualId === b.id;
                             return (
@@ -384,7 +376,7 @@ export function ModalNovaCobranca({
                                 </TouchableOpacity>
                             );
                         })}
-                    </ScrollView>
+                    </View>
 
                     <Text style={modalFormStyles.label}>Selecione a Unidade</Text>
                     {!blocoSelecionadoObj || blocoSelecionadoObj.unidades.length === 0 ? (
@@ -392,45 +384,43 @@ export function ModalNovaCobranca({
                             Nenhuma unidade cadastrada neste bloco.
                         </Text>
                     ) : (
-                        <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={false}
-                            style={modalFormStyles.chipsScroll}
-                        >
-                            {blocoSelecionadoObj.unidades.map(u => {
-                                const ativo = unidadeIndividualId === u.id;
-                                return (
-                                    <TouchableOpacity
-                                        key={u.id}
-                                        style={[
-                                            modalFormStyles.chipItem,
-                                            ativo && modalFormStyles.chipItemAtivo
-                                        ]}
-                                        onPress={() => setUnidadeIndividualId(u.id)}
-                                    >
-                                        <Text
+                        <View style={modalFormStyles.chipsCaixa}>
+                            <ScrollView
+                                nestedScrollEnabled
+                                style={modalFormStyles.chipsCaixaScroll}
+                                contentContainerStyle={modalFormStyles.chipsCaixaGrid}
+                            >
+                                {blocoSelecionadoObj.unidades.map(u => {
+                                    const ativo = unidadeIndividualId === u.id;
+                                    return (
+                                        <TouchableOpacity
+                                            key={u.id}
                                             style={[
-                                                modalFormStyles.chipTexto,
-                                                ativo && modalFormStyles.chipTextoAtivo
+                                                modalFormStyles.chipItem,
+                                                ativo && modalFormStyles.chipItemAtivo
                                             ]}
+                                            onPress={() => setUnidadeIndividualId(u.id)}
                                         >
-                                            Unid. {u.numero}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
+                                            <Text
+                                                style={[
+                                                    modalFormStyles.chipTexto,
+                                                    ativo && modalFormStyles.chipTextoAtivo
+                                                ]}
+                                            >
+                                                Unid. {u.numero}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </ScrollView>
+                        </View>
                     )}
                 </>
             )}
 
             {/* Categoria da Cobrança */}
             <Text style={modalFormStyles.label}>Categoria da Cobrança</Text>
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={modalFormStyles.chipsScroll}
-            >
+            <View style={modalFormStyles.chipsWrap}>
                 {categoriasCobranca.map(cat => {
                     const isAtiva = cat.id === (categoriaId || categoriasCobranca[0]?.id);
                     return (
@@ -453,7 +443,7 @@ export function ModalNovaCobranca({
                         </TouchableOpacity>
                     );
                 })}
-            </ScrollView>
+            </View>
 
             {/* Valor */}
             <Text style={modalFormStyles.label}>

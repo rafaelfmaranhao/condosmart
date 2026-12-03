@@ -233,11 +233,7 @@ function ModalFormularioParticular({
                                 Nenhum morador ativo disponível nesta unidade.
                             </Text>
                         ) : (
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                style={formStyles.chipsScroll}
-                            >
+                            <View style={formStyles.chipsWrap}>
                                 {acao.opcoes.moradores.map((m) => {
                                     const ativo = escolha === m.id;
                                     return (
@@ -262,7 +258,7 @@ function ModalFormularioParticular({
                                         </TouchableOpacity>
                                     );
                                 })}
-                            </ScrollView>
+                            </View>
                         )}
 
                         <Text style={formStyles.label}>Descrição *</Text>
@@ -337,11 +333,7 @@ function ModalFormularioParticular({
                         />
 
                         <Text style={formStyles.label}>Forma de pagamento *</Text>
-                        <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={false}
-                            style={formStyles.chipsScroll}
-                        >
+                        <View style={formStyles.chipsWrap}>
                             {Object.entries(FORMAS_PAGAMENTO).map(([id, nome]) => {
                                 const ativo = escolha === id;
                                 return (
@@ -366,7 +358,7 @@ function ModalFormularioParticular({
                                     </TouchableOpacity>
                                 );
                             })}
-                        </ScrollView>
+                        </View>
                     </>
                 )}
 

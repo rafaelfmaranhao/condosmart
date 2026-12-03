@@ -34,7 +34,7 @@ function formatarMoeda(valor: number): string {
 }
 
 export function ReservasScreen() {
-    const [abaAtiva, setAbaAtiva] = useState<"pendentes" | "espacos" | "agenda">("pendentes");
+    const [abaAtiva, setAbaAtiva] = useState<"pendentes" | "agenda" | "espacos">("pendentes");
     const insets = useSafeAreaInsets();
     const { usuario } = useAuth();
     const { cores, ehEscuro } = useTema();
@@ -157,8 +157,8 @@ export function ReservasScreen() {
                                 titulo: "Pendentes",
                                 badge: reservasPendentes.length,
                             },
-                            { id: "espacos", titulo: `Espaços (${espacos.length})` },
                             { id: "agenda", titulo: `Agenda (${reservasAgenda.length})` },
+                            { id: "espacos", titulo: `Espaços (${espacos.length})` },
                         ]}
                         ativa={abaAtiva}
                         aoSelecionar={setAbaAtiva}
@@ -220,6 +220,85 @@ export function ReservasScreen() {
                                                         ) : (
                                                             <Text style={styles.textoBotaoAprovar}>Aprovar</Text>
                                                         )}
+                                                    </TouchableOpacity>
+                                                </View>
+                                            </View>
+                                        ))
+                                    )}
+                                </View>
+                            )}
+
+                            {abaAtiva === "agenda" && (
+                                <View>
+                                    {espacos.length > 0 && (
+                                        <TouchableOpacity
+                                            style={styles.botaoAdicionarEspaco}
+                                            onPress={() => setModalReservaVisivel(true)}
+                                        >
+                                            <Ionicons name="calendar-outline" size={20} color={cores.branco} />
+                                            <Text style={styles.textoBotaoAdicionar}>+ Agendar Nova Reserva</Text>
+                                        </TouchableOpacity>
+                                    )}
+                            
+                                    {reservasAgenda.length === 0 ? (
+                                        <View style={styles.agendaEmpty}>
+                                            <Ionicons name="calendar-outline" size={48} color={cores.textoSuave} />
+                                            <Text style={styles.agendaEmptyTexto}>
+                                                Nenhuma reserva agendada até o momento.
+                                            </Text>
+                                        </View>
+                                    ) : (
+                                        reservasAgenda.map((reserva) => (
+                                            <View key={reserva.id} style={styles.cardPendente}>
+                                                <View style={styles.cardHeader}>
+                                                    <View style={styles.areaInfo}>
+                                                        <Ionicons
+                                                            name="calendar-clear-outline"
+                                                            size={18}
+                                                            color={cores.primaria}
+                                                        />
+                                                        <Text style={styles.nomeArea}>{reserva.espaco_nome}</Text>
+                                                    </View>
+                                                    <View
+                                                        style={[
+                                                            styles.badgeRegra,
+                                                            reserva.status === "aprovada"
+                                                                ? styles.badgeStatusAprovada
+                                                                : styles.badgeRegraManual,
+                                                        ]}
+                                                    >
+                                                        <Text
+                                                            style={[
+                                                                styles.badgeRegraTexto,
+                                                                reserva.status === "aprovada"
+                                                                    ? styles.badgeStatusAprovadaTexto
+                                                                    : styles.badgeRegraTextoManual,
+                                                            ]}
+                                                        >
+                                                            {reserva.status === "aprovada" ? "Confirmada" : "Pendente"}
+                                                        </Text>
+                                                    </View>
+                                                </View>
+                            
+                                                <Text style={[styles.dataReserva, { marginTop: 6 }]}>
+                                                    {formatarIntervaloReserva(reserva.inicio, reserva.fim)}
+                                                </Text>
+                            
+                                                <View style={styles.divisor} />
+                            
+                                                <View style={styles.agendaFooter}>
+                                                    <View>
+                                                        <Text style={styles.nomeMorador}>{reserva.morador_nome}</Text>
+                                                        <Text style={styles.unidadeMorador}>
+                                                            {reserva.bloco} - {reserva.unidade}
+                                                        </Text>
+                                                    </View>
+                                                    <TouchableOpacity
+                                                        style={styles.botaoCancelarReserva}
+                                                        disabled={processandoId === reserva.id}
+                                                        onPress={() => handleCancelar(reserva.id)}
+                                                    >
+                                                        <Text style={styles.textoBotaoRecusar}>Cancelar</Text>
                                                     </TouchableOpacity>
                                                 </View>
                                             </View>
@@ -290,85 +369,6 @@ export function ReservasScreen() {
                                                 {espaco.descricao ? (
                                                     <Text style={styles.espacoDescricao}>{espaco.descricao}</Text>
                                                 ) : null}
-                                            </View>
-                                        ))
-                                    )}
-                                </View>
-                            )}
-
-                            {abaAtiva === "agenda" && (
-                                <View>
-                                    {espacos.length > 0 && (
-                                        <TouchableOpacity
-                                            style={styles.botaoAdicionarEspaco}
-                                            onPress={() => setModalReservaVisivel(true)}
-                                        >
-                                            <Ionicons name="calendar-outline" size={20} color={cores.branco} />
-                                            <Text style={styles.textoBotaoAdicionar}>+ Agendar Nova Reserva</Text>
-                                        </TouchableOpacity>
-                                    )}
-
-                                    {reservasAgenda.length === 0 ? (
-                                        <View style={styles.agendaEmpty}>
-                                            <Ionicons name="calendar-outline" size={48} color={cores.textoSuave} />
-                                            <Text style={styles.agendaEmptyTexto}>
-                                                Nenhuma reserva agendada até o momento.
-                                            </Text>
-                                        </View>
-                                    ) : (
-                                        reservasAgenda.map((reserva) => (
-                                            <View key={reserva.id} style={styles.cardPendente}>
-                                                <View style={styles.cardHeader}>
-                                                    <View style={styles.areaInfo}>
-                                                        <Ionicons
-                                                            name="calendar-clear-outline"
-                                                            size={18}
-                                                            color={cores.primaria}
-                                                        />
-                                                        <Text style={styles.nomeArea}>{reserva.espaco_nome}</Text>
-                                                    </View>
-                                                    <View
-                                                        style={[
-                                                            styles.badgeRegra,
-                                                            reserva.status === "aprovada"
-                                                                ? styles.badgeStatusAprovada
-                                                                : styles.badgeRegraManual,
-                                                        ]}
-                                                    >
-                                                        <Text
-                                                            style={[
-                                                                styles.badgeRegraTexto,
-                                                                reserva.status === "aprovada"
-                                                                    ? styles.badgeStatusAprovadaTexto
-                                                                    : styles.badgeRegraTextoManual,
-                                                            ]}
-                                                        >
-                                                            {reserva.status === "aprovada" ? "Confirmada" : "Pendente"}
-                                                        </Text>
-                                                    </View>
-                                                </View>
-
-                                                <Text style={[styles.dataReserva, { marginTop: 6 }]}>
-                                                    {formatarIntervaloReserva(reserva.inicio, reserva.fim)}
-                                                </Text>
-
-                                                <View style={styles.divisor} />
-
-                                                <View style={styles.agendaFooter}>
-                                                    <View>
-                                                        <Text style={styles.nomeMorador}>{reserva.morador_nome}</Text>
-                                                        <Text style={styles.unidadeMorador}>
-                                                            {reserva.bloco} - {reserva.unidade}
-                                                        </Text>
-                                                    </View>
-                                                    <TouchableOpacity
-                                                        style={styles.botaoCancelarReserva}
-                                                        disabled={processandoId === reserva.id}
-                                                        onPress={() => handleCancelar(reserva.id)}
-                                                    >
-                                                        <Text style={styles.textoBotaoRecusar}>Cancelar</Text>
-                                                    </TouchableOpacity>
-                                                </View>
                                             </View>
                                         ))
                                     )}

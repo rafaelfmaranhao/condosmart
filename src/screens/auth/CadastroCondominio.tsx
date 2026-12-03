@@ -179,7 +179,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
 
     titulo: {
         fontSize: 18,
-        fontWeight: '600',
+        fontFamily: "Inter_700Bold",
         color: cores.texto,
         marginBottom: 8,
     },
@@ -193,7 +193,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
 
     label: {
         fontSize: 12,
-        fontWeight: '600',
+        fontFamily: "Inter_600SemiBold",
         color: cores.texto,
         marginBottom: 6,
     },
@@ -227,7 +227,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
 
     botaoTexto: {
         color: cores.branco,
-        fontWeight: '600',
+        fontFamily: "Inter_600SemiBold",
         fontSize: 14,
     },
 });

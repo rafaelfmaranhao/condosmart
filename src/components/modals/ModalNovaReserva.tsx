@@ -56,7 +56,7 @@ export function ModalNovaReserva({
         const primeiraUnidade = blocos.flatMap((b) => b.unidades)[0];
         setUnidadeId(primeiraUnidade?.id || "");
       }
-      setDataReserva(adicionarDiasBr(1));
+      setDataReserva("");
       setHoraInicio("14:00");
       setHoraFim("18:00");
       setErro("");
@@ -127,11 +127,7 @@ export function ModalNovaReserva({
       onSalvar={handleSalvar}
     >
       <Text style={modalFormStyles.label}>Espaço Comum *</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={modalFormStyles.chipsScroll}
-      >
+      <View style={modalFormStyles.chipsWrap}>
         {espacos.map((e) => (
           <TouchableOpacity
             key={e.id}
@@ -154,41 +150,43 @@ export function ModalNovaReserva({
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
 
       {!unidadeFixaId && (
         <>
           <Text style={modalFormStyles.label}>Unidade *</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={modalFormStyles.chipsScroll}
-          >
-            {blocos.flatMap((bloco) =>
-              bloco.unidades.map((u) => (
-                <TouchableOpacity
-                  key={u.id}
-                  style={[
-                    modalFormStyles.chipItem,
-                    unidadeId === u.id && modalFormStyles.chipItemAtivo,
-                  ]}
-                  onPress={() => {
-                    setUnidadeId(u.id);
-                    if (erro) setErro("");
-                  }}
-                >
-                  <Text
+          <View style={modalFormStyles.chipsCaixa}>
+            <ScrollView
+              nestedScrollEnabled
+              style={modalFormStyles.chipsCaixaScroll}
+              contentContainerStyle={modalFormStyles.chipsCaixaGrid}
+            >
+              {blocos.flatMap((bloco) =>
+                bloco.unidades.map((u) => (
+                  <TouchableOpacity
+                    key={u.id}
                     style={[
-                      modalFormStyles.chipTexto,
-                      unidadeId === u.id && modalFormStyles.chipTextoAtivo,
+                      modalFormStyles.chipItem,
+                      unidadeId === u.id && modalFormStyles.chipItemAtivo,
                     ]}
+                    onPress={() => {
+                      setUnidadeId(u.id);
+                      if (erro) setErro("");
+                    }}
                   >
-                    {bloco.nome} - Ap {u.numero}
-                  </Text>
-                </TouchableOpacity>
-              ))
-            )}
-          </ScrollView>
+                    <Text
+                      style={[
+                        modalFormStyles.chipTexto,
+                        unidadeId === u.id && modalFormStyles.chipTextoAtivo,
+                      ]}
+                    >
+                      {bloco.nome} - {u.numero}
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
+          </View>
         </>
       )}
 

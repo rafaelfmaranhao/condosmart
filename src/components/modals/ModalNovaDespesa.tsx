@@ -4,7 +4,6 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    ScrollView,
     Alert,
     Platform,
     Switch
@@ -142,11 +141,7 @@ export function ModalNovaDespesa({
             />
 
             <Text style={formStyles.label}>Categoria</Text>
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={formStyles.chipsScroll}
-            >
+            <View style={formStyles.chipsWrap}>
                 {categorias.map(cat => {
                     const isAtiva = (cat.id === categoriaSelecionada);
                     return (
@@ -161,7 +156,7 @@ export function ModalNovaDespesa({
                         </TouchableOpacity>
                     );
                 })}
-            </ScrollView>
+            </View>
 
             <CampoData
                 label="Data de Vencimento"

@@ -166,13 +166,12 @@ export function formatarIntervaloReserva(inicioIso: string, fimIso: string): str
         const dtInicio = new Date(inicioIso);
         const dtFim = new Date(fimIso);
 
-        const dataCurta = dtInicio
-            .toLocaleDateString("pt-BR", {
-                day: "2-digit",
-                month: "short",
-                timeZone: "America/Sao_Paulo",
-            })
-            .replace(".", "");
+        const dataCompleta = dtInicio.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            timeZone: "America/Sao_Paulo",
+        });
 
         const horaInicio = dtInicio.toLocaleTimeString("pt-BR", {
             hour: "2-digit",
@@ -186,7 +185,7 @@ export function formatarIntervaloReserva(inicioIso: string, fimIso: string): str
             timeZone: "America/Sao_Paulo",
         });
 
-        return `${dataCurta} • ${horaInicio} - ${horaFim}`;
+        return `${dataCompleta} • ${horaInicio} - ${horaFim}`;
     } catch {
         return `${inicioIso} - ${fimIso}`;
     }

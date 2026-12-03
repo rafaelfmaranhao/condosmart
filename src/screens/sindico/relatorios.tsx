@@ -875,7 +875,7 @@ export function RelatoriosFinanceirosScreen() {
                                 <View style={styles.cardVazio}>
                                     <Ionicons name="checkmark-circle-outline" size={42} color={cores.sucesso} />
                                     <Text style={[styles.cardVazioTitulo, { color: cores.sucesso }]}>
-                                        Parabéns! Nenhuma inadimplência
+                                        Nenhuma inadimplência
                                     </Text>
                                     <Text style={styles.cardVazioSub}>
                                         Todas as unidades do condomínio estão com seus pagamentos em dia no período.

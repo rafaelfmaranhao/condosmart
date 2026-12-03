@@ -204,6 +204,28 @@ function criarModalFormStyles(cores: PaletaTema, ehEscuro = false) {
             marginBottom: 14,
             maxHeight: 40,
         },
+        chipsWrap: {
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 14,
+        },
+        chipsCaixa: {
+            backgroundColor: cores.superficieSecundaria,
+            borderWidth: 1,
+            borderColor: cores.borda,
+            borderRadius: 10,
+            padding: 8,
+            marginBottom: 14,
+        },
+        chipsCaixaScroll: {
+            maxHeight: 140,
+        },
+        chipsCaixaGrid: {
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+        },
         chipItem: {
             flexDirection: "row",
             alignItems: "center",
@@ -214,7 +236,6 @@ function criarModalFormStyles(cores: PaletaTema, ehEscuro = false) {
             backgroundColor: cores.chipFundo,
             borderWidth: 1,
             borderColor: cores.bordaForte,
-            marginRight: 8,
         },
         chipItemAtivo: {
             backgroundColor: cores.primaria,

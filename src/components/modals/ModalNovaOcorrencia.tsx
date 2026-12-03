@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import {
+  View,
   Text,
   TextInput,
-  ScrollView,
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
@@ -95,11 +95,7 @@ export function ModalNovaOcorrencia({
       onSalvar={handleSalvar}
     >
       <Text style={modalFormStyles.label}>Categoria *</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={modalFormStyles.chipsScroll}
-      >
+      <View style={modalFormStyles.chipsWrap}>
         {CATEGORIAS.map((cat) => (
           <TouchableOpacity
             key={cat.id}
@@ -119,7 +115,7 @@ export function ModalNovaOcorrencia({
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
 
       <Text style={modalFormStyles.label}>Assunto / Título *</Text>
       <TextInput
