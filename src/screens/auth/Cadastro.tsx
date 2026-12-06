@@ -68,7 +68,7 @@ export default function Cadastrar() {
                 keyboardShouldPersistTaps="handled"
             >
                 <View style={styles.card}>
-                    <Text style={styles.titulo}>Bem-vindo</Text>
+                    <Text style={styles.titulo}>Bem-Vindo</Text>
                     <Text style={styles.tagline}>Efetue seu cadastro</Text>
 
                     <Text style={styles.label}>Nome</Text>
@@ -76,7 +76,7 @@ export default function Cadastrar() {
                         value={nome}
                         style={styles.input}
                         onChangeText={setNome}
-                        placeholder="O seu nome completo"
+                        placeholder="Seu nome como preferir"
                         placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
                     />
 
@@ -168,7 +168,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
     titulo: {
         textAlign: 'center',
         fontSize: 22,
-        fontWeight: '700',
+        fontFamily: "Inter_700Bold",
         color: ehEscuro ? cores.primaria : cores.primariaEscura,
         marginBottom: 4,
     },
@@ -180,7 +180,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
     },
     label: {
         fontSize: 12,
-        fontWeight: '600',
+        fontFamily: "Inter_600SemiBold",
         color: cores.texto,
         marginBottom: 6,
     },
@@ -213,7 +213,7 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
     },
     botaoTexto: {
         color: cores.branco,
-        fontWeight: '600',
+        fontFamily: "Inter_500Medium",
         fontSize: 15,
     },
     areaLink: {
@@ -226,6 +226,6 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
     },
     linkDestaque: {
         color: ehEscuro ? cores.primaria : cores.primariaEscura,
-        fontWeight: '600',
+        fontFamily: "Inter_500Medium",
     },
 });

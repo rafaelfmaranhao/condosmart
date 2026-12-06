@@ -1,6 +1,7 @@
 import {
     View,
     Text,
+    Image,
     TextInput,
     TouchableOpacity,
     StyleSheet,
@@ -8,7 +9,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView
-
 } from "react-native";
 import { useState, } from "react";
 import { useRouter } from "expo-router";
@@ -46,7 +46,7 @@ export default function Login() {
             await salvarSessao(perfil);
             router.replace('/');
         } catch (e: any) {
-            setErro(e.message || 'Id ou senha invalido, tente novamente.')
+            setErro(e.message || 'E-mail ou senha invalido, tente novamente.')
         } finally {
             setCarregando(false)
         }
@@ -64,6 +64,15 @@ export default function Login() {
             >
                 {/* Cabeçalho Principal da Marca */}
 
+                <View style={styles.logoBox}>
+                    <Image
+                        source={require("@/assets/images/icon-192.png")}
+                        style={styles.logoImagem}
+                        resizeMode="contain"
+                        accessibilityLabel="Logo CondoSmart"
+                    />
+                </View>
+
                 <Text style={styles.logo}>CondoSmart</Text>
 
                 <Text style={styles.taglineHeader}>
@@ -75,11 +84,11 @@ export default function Login() {
 
                     <Text style={styles.taglineCard}>Efetue o login para acessar a área</Text>
 
-                    <Text style={styles.label}>ID ou E-mail</Text>
+                    <Text style={styles.label}>E-mail</Text>
 
                     <TextInput
                         style={styles.input}
-                        placeholder="Seu ID ou e-mail de acesso"
+                        placeholder="Seu E-mail de acesso"
                         placeholderTextColor={ehEscuro ? cores.placeholder : '#A0A0A0'}
                         value={id}
                         onChangeText={setId}
@@ -144,6 +153,32 @@ const criarEstilos = (cores: PaletaTema, ehEscuro: boolean) => StyleSheet.create
         justifyContent: 'center',
         alignItems: 'center',
         padding: 24,
+    },
+
+    logoBox: {
+        width: 72,
+        height: 72,
+        borderRadius: 18,
+        backgroundColor: '#FFFFFF',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: ehEscuro ? cores.borda : '#E2E0DA',
+        overflow: 'hidden',
+        elevation: 2,
+        shadowColor: cores.sombra,
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: ehEscuro ? 0.25 : 0.08,
+        shadowRadius: 6,
+    },
+
+    logoImagem: {
+        width: 60,
+        height: 60,
     },
 
     logo: {

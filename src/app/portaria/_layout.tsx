@@ -30,7 +30,7 @@ export default function PortariaLayout() {
                     screenOptions={{
                         headerShown: false,
                         sceneStyle: {
-                            paddingHorizontal: isDesktop ? width * 0.15 : 0,
+                            paddingHorizontal: isDesktop ? width * 0.16 : 0,
                             backgroundColor: cores.fundo,
                         },
                         tabBarActiveTintColor: cores.primaria,

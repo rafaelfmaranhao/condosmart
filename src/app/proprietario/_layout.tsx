@@ -30,7 +30,7 @@ export default function ProprietarioLayout() {
                         headerShown: false,
                         sceneStyle: {
                             backgroundColor: cores.fundo,
-                            paddingHorizontal: desktop ? width * 0.15 : 0,
+                            paddingHorizontal: desktop ? width * 0.16 : 0,
                         },
                         tabBarActiveTintColor: cores.primaria,
                         tabBarInactiveTintColor: cores.textoSuave,
