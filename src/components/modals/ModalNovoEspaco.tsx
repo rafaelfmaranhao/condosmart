@@ -3,6 +3,7 @@ import { View, Text, TextInput, Switch } from "react-native";
 import { ModalBase, useModalFormStyles } from "./ModalBase";
 import { criarEspaco } from "@/services/reservaService";
 import { useTema } from "@/contexts/ThemeContext";
+import { completarHoraInput, formatarHoraInput, validarHora } from "@/utils/formatadores";
 
 interface ModalNovoEspacoProps {
     visivel: boolean;
@@ -23,8 +24,8 @@ export function ModalNovoEspaco({
     const [descricao, setDescricao] = useState("");
     const [capacidade, setCapacidade] = useState("");
     const [taxa, setTaxa] = useState("0,00");
-    const [abertura, setAbertura] = useState("08:00");
-    const [fechamento, setFechamento] = useState("22:00");
+    const [abertura, setAbertura] = useState("");
+    const [fechamento, setFechamento] = useState("");
     const [requerAprovacao, setRequerAprovacao] = useState(true);
     const [erro, setErro] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -35,8 +36,8 @@ export function ModalNovoEspaco({
             setDescricao("");
             setCapacidade("");
             setTaxa("0,00");
-            setAbertura("08:00");
-            setFechamento("22:00");
+            setAbertura("");
+            setFechamento("");
             setRequerAprovacao(true);
             setErro("");
         }
@@ -60,6 +61,19 @@ export function ModalNovoEspaco({
             return;
         }
 
+        const aberturaFinal = abertura.trim() ? completarHoraInput(abertura) : "08:00";
+        const fechamentoFinal = fechamento.trim() ? completarHoraInput(fechamento) : "22:00";
+        if (abertura.trim() && aberturaFinal !== abertura) {
+            setAbertura(aberturaFinal);
+        }
+        if (fechamento.trim() && fechamentoFinal !== fechamento) {
+            setFechamento(fechamentoFinal);
+        }
+        if (!validarHora(aberturaFinal) || !validarHora(fechamentoFinal)) {
+            setErro("Informe horários válidos no formato HH:MM (Ex: 18:00)");
+            return;
+        }
+
         try {
             setSalvando(true);
             setErro("");
@@ -69,8 +83,8 @@ export function ModalNovoEspaco({
                 capacidade: capNumerica,
                 valor_taxa: valorNumerico,
                 requer_aprovacao: requerAprovacao,
-                horario_abertura: abertura.trim() || "08:00",
-                horario_fechamento: fechamento.trim() || "22:00",
+                horario_abertura: aberturaFinal,
+                horario_fechamento: fechamentoFinal,
             });
             onFechar();
             onSucesso();
@@ -146,8 +160,14 @@ export function ModalNovoEspaco({
                         style={modalFormStyles.input}
                         placeholder="08:00"
                         placeholderTextColor={cores.textoTerciario}
+                        keyboardType="numeric"
+                        maxLength={5}
                         value={abertura}
-                        onChangeText={setAbertura}
+                        onChangeText={(txt) => {
+                            setAbertura(formatarHoraInput(txt));
+                            if (erro) setErro("");
+                        }}
+                        onBlur={() => setAbertura((atual) => completarHoraInput(atual))}
                     />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -156,8 +176,14 @@ export function ModalNovoEspaco({
                         style={modalFormStyles.input}
                         placeholder="22:00"
                         placeholderTextColor={cores.textoTerciario}
+                        keyboardType="numeric"
+                        maxLength={5}
                         value={fechamento}
-                        onChangeText={setFechamento}
+                        onChangeText={(txt) => {
+                            setFechamento(formatarHoraInput(txt));
+                            if (erro) setErro("");
+                        }}
+                        onBlur={() => setFechamento((atual) => completarHoraInput(atual))}
                     />
                 </View>
             </View>

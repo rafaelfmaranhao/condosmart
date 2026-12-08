@@ -13,8 +13,11 @@ import { BlocoItem } from "@/services/unidadeService";
 import { useTema } from "@/contexts/ThemeContext";
 import {
   adicionarDiasBr,
+  completarHoraInput,
   dataBrParaIso,
+  formatarHoraInput,
   validarDataBr,
+  validarHora,
 } from "@/utils/formatadores";
 
 const BLOCOS_VAZIOS: BlocoItem[] = [];
@@ -41,8 +44,8 @@ export function ModalNovaReserva({
   const [espacoId, setEspacoId] = useState("");
   const [unidadeId, setUnidadeId] = useState("");
   const [dataReserva, setDataReserva] = useState("");
-  const [horaInicio, setHoraInicio] = useState("14:00");
-  const [horaFim, setHoraFim] = useState("18:00");
+  const [horaInicio, setHoraInicio] = useState("");
+  const [horaFim, setHoraFim] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const estavaVisivelRef = useRef(false);
@@ -57,8 +60,8 @@ export function ModalNovaReserva({
         setUnidadeId(primeiraUnidade?.id || "");
       }
       setDataReserva("");
-      setHoraInicio("14:00");
-      setHoraFim("18:00");
+      setHoraInicio("");
+      setHoraFim("");
       setErro("");
     }
     estavaVisivelRef.current = visivel;
@@ -84,17 +87,23 @@ export function ModalNovaReserva({
       setErro("Informe uma data válida no formato DD/MM/AAAA.");
       return;
     }
-    if (
-      !/^\d{2}:\d{2}$/.test(horaInicio.trim()) ||
-      !/^\d{2}:\d{2}$/.test(horaFim.trim())
-    ) {
-      setErro("Informe os horários no formato HH:MM.");
+    const horaInicioNormalizada = completarHoraInput(horaInicio);
+    const horaFimNormalizada = completarHoraInput(horaFim);
+    if (horaInicioNormalizada !== horaInicio) {
+      setHoraInicio(horaInicioNormalizada);
+    }
+    if (horaFimNormalizada !== horaFim) {
+      setHoraFim(horaFimNormalizada);
+    }
+
+    if (!validarHora(horaInicioNormalizada) || !validarHora(horaFimNormalizada)) {
+      setErro("Informe horários válidos no formato HH:MM (Ex: 18:00).");
       return;
     }
 
     const dataIso = dataBrParaIso(dataReserva);
-    const inicioIso = `${dataIso}T${horaInicio.trim()}:00-03:00`;
-    const fimIso = `${dataIso}T${horaFim.trim()}:00-03:00`;
+    const inicioIso = `${dataIso}T${horaInicioNormalizada}:00-03:00`;
+    const fimIso = `${dataIso}T${horaFimNormalizada}:00-03:00`;
 
     try {
       setSalvando(true);
@@ -206,11 +215,14 @@ export function ModalNovaReserva({
             style={modalFormStyles.input}
             placeholder="14:00"
             placeholderTextColor={cores.textoTerciario}
+            keyboardType="numeric"
+            maxLength={5}
             value={horaInicio}
             onChangeText={(txt) => {
-              setHoraInicio(txt);
+              setHoraInicio(formatarHoraInput(txt));
               if (erro) setErro("");
             }}
+            onBlur={() => setHoraInicio((atual) => completarHoraInput(atual))}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -219,11 +231,14 @@ export function ModalNovaReserva({
             style={modalFormStyles.input}
             placeholder="18:00"
             placeholderTextColor={cores.textoTerciario}
+            keyboardType="numeric"
+            maxLength={5}
             value={horaFim}
             onChangeText={(txt) => {
-              setHoraFim(txt);
+              setHoraFim(formatarHoraInput(txt));
               if (erro) setErro("");
             }}
+            onBlur={() => setHoraFim((atual) => completarHoraInput(atual))}
           />
         </View>
       </View>

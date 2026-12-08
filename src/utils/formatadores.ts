@@ -123,6 +123,29 @@ export function dataBrParaIso(valor: string): string {
     return valor.trim().split("/").reverse().join("-");
 }
 
+export function formatarHoraInput(texto: string): string {
+    const digitos = texto.replace(/\D/g, "").slice(0, 4);
+    if (digitos.length <= 2) return digitos;
+    return `${digitos.slice(0, 2)}:${digitos.slice(2)}`;
+}
+
+export function completarHoraInput(texto: string): string {
+    const digitos = texto.replace(/\D/g, "").slice(0, 4);
+    if (!digitos) return "";
+    if (digitos.length === 1) return `0${digitos}:00`;
+    if (digitos.length === 2) return `${digitos}:00`;
+    if (digitos.length === 3) return `${digitos.slice(0, 2)}:${digitos.slice(2)}0`;
+    return `${digitos.slice(0, 2)}:${digitos.slice(2)}`;
+}
+
+export function validarHora(valor: string): boolean {
+    const match = /^(\d{2}):(\d{2})$/.exec(valor.trim());
+    if (!match) return false;
+    const horas = Number(match[1]);
+    const minutos = Number(match[2]);
+    return horas >= 0 && horas <= 23 && minutos >= 0 && minutos <= 59;
+}
+
 export function formatarCpfInput(texto: string): string {
     const digitos = texto.replace(/\D/g, "").slice(0, 11);
     if (digitos.length <= 3) return digitos;
