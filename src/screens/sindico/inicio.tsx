@@ -385,7 +385,7 @@ export function SindicoDashboard() {
                     {resumoFin ? (
                         <>
                             <TouchableOpacity
-                                style={[styles.linhaComBorda, styles.primeiraLinha]}
+                                style={styles.linhaComBorda}
                                 activeOpacity={0.7}
                                 onPress={() => router.push("/sindico/financeiro")}
                             >

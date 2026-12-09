@@ -26,7 +26,7 @@ export function RegistroAcessComponent({ acessos, carregando }: RegistroAcessCom
                 </Text>
                 <TouchableOpacity>
                     <Text style={styles.subtitulo}>
-                        Ver mais
+                        
                     </Text>
                 </TouchableOpacity>
             </View>
